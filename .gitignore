@@ -1,0 +1,16 @@
+.env
+__pycache__/
+.venv/
+.pytest_cache/
+.gradle/
+build/
+local.properties
+.idea/
+*.aar
+*.ckpt
+*.mindir
+*.ms
+storage/datasets/*
+storage/models/*
+storage/reports/*
+!storage/**/.gitkeep

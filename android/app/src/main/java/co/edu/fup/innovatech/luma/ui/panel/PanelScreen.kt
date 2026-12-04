@@ -1,0 +1,23 @@
+package co.edu.fup.innovatech.luma.ui.panel
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+
+@Composable
+fun PanelScreen(onBack: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxSize().padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Text("Panel de equidad: sin métricas todavía")
+        // TODO: sensibilidad por grupo Fitzpatrick, IC 95 %, n y brecha
+        Button(onClick = onBack) { Text("Volver") }
+    }
+}

@@ -1,0 +1,4 @@
+name: model_a
+loss: cross_entropy
+image_size: 224
+seed: 42

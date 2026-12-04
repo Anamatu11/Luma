@@ -1,0 +1,5 @@
+max_sensitivity_gap: 0.10
+min_group_sensitivity: 0.75
+min_malignant_cases_per_group: null  # POR DEFINIR por el equipo
+confidence_level: 0.95
+groups: ["I-II", "III-IV", "V-VI"]

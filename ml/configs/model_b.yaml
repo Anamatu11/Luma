@@ -1,0 +1,4 @@
+name: model_b
+loss: weighted_by_class_and_group
+image_size: 224
+seed: 42

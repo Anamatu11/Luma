@@ -1,0 +1,3 @@
+# Fijar versiones según lo disponible en ModelArts
+mindspore
+mindcv
