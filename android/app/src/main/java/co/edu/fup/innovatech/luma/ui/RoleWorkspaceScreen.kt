@@ -1,0 +1,39 @@
+package co.edu.fup.innovatech.luma.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import co.edu.fup.innovatech.luma.domain.model.RoleFeature
+
+@Composable
+fun RoleWorkspaceScreen(feature: RoleFeature, onBack: () -> Unit) {
+    val description = when (feature) {
+        RoleFeature.VIEW_OWN_CASES ->
+            "La consulta de casos estará disponible cuando se conecte el servicio de casos."
+        RoleFeature.REVIEW_CASES ->
+            "La bandeja de revisión estará disponible cuando se conecten los casos y las revisiones."
+        RoleFeature.MANAGE_USERS ->
+            "La gestión de usuarios requiere autenticación y administración de usuarios en la API."
+        RoleFeature.SYSTEM_SETTINGS ->
+            "La configuración centralizada estará disponible al conectar los servicios de administración."
+        RoleFeature.CAPTURE_CASE ->
+            "Usa la captura para registrar un caso."
+        RoleFeature.VIEW_EQUITY ->
+            "Consulta el panel de equidad."
+    }
+
+    Column(
+        modifier = Modifier.fillMaxSize().padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Text(feature.title)
+        Text(description)
+        Button(onClick = onBack) { Text("Volver al inicio") }
+    }
+}

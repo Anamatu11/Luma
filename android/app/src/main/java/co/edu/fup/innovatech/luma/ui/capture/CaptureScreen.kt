@@ -18,7 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 
 @Composable
-fun CaptureScreen(onAnalyze: () -> Unit, onOpenPanel: () -> Unit) {
+fun CaptureScreen(onAnalyze: () -> Unit, onBack: () -> Unit) {
     var consent by remember { mutableStateOf(false) }
     Column(
         modifier = Modifier.fillMaxSize().padding(24.dp),
@@ -31,6 +31,6 @@ fun CaptureScreen(onAnalyze: () -> Unit, onOpenPanel: () -> Unit) {
         }
         // TODO: vista previa y captura con CameraX
         Button(onClick = onAnalyze, enabled = consent) { Text("Analizar") }
-        Button(onClick = onOpenPanel) { Text("Panel de equidad") }
+        Button(onClick = onBack) { Text("Volver al inicio") }
     }
 }
