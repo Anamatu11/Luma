@@ -14,3 +14,7 @@ storage/datasets/*
 storage/models/*
 storage/reports/*
 !storage/**/.gitkeep
+
+# Reportes de fallo de Java (JVM)
+hs_err_pid*.log
+replay_pid*.log
