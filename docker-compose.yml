@@ -1,0 +1,31 @@
+# Entorno local de desarrollo de LUMA.
+# Las credenciales se leen de .env (copiar .env.example); nunca se suben a Git.
+#
+#   docker compose up -d postgres
+#
+# Keycloak se agregará en el Sprint 3.
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: luma-postgres-dev
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?Definir POSTGRES_USER en .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Definir POSTGRES_PASSWORD en .env}
+      POSTGRES_DB: ${POSTGRES_DB:?Definir POSTGRES_DB en .env}
+    ports:
+      # Solo accesible desde este equipo.
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - luma-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  luma-postgres-data:
+    # Volumen ya creado; se reutiliza para no perder los datos existentes.
+    name: luma-postgres-data

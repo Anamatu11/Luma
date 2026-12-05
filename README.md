@@ -17,6 +17,12 @@ Apoyo al tamizaje de lesiones cutáneas con compuerta de equidad. Prototipo acad
 ## App Android
 Abrir la carpeta `android/` en Android Studio (JDK 17 o superior, Gradle 9.6.0, SDK 37).
 
+## Base de datos (Docker)
+    copy .env.example .env         (completar POSTGRES_PASSWORD y DATABASE_URL)
+    docker compose up -d postgres
+
+PostgreSQL 16 queda en `127.0.0.1:5432` (contenedor `luma-postgres-dev`, volumen `luma-postgres-data`).
+
 ## API
     cd api
     python -m venv .venv
