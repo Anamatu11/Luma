@@ -28,7 +28,11 @@ PostgreSQL 16 queda en `127.0.0.1:5432` (contenedor `luma-postgres-dev`, volumen
     python -m venv .venv
     .venv\Scripts\activate      (Linux/Mac: source .venv/bin/activate)
     pip install -r requirements.txt
+    alembic upgrade head        (crea o actualiza las tablas en PostgreSQL)
     uvicorn app.main:app --reload
+
+Para un cambio en las tablas: modificar `api/app/db/models/` y generar la migración con
+`alembic revision --autogenerate -m "descripción"`; revisarla antes de aplicarla.
 
 ## Orden de trabajo (Fase 1)
 1. pipeline  2. ml (Modelo A)  3. gate  4. ml (Modelo B)  5. exportar e integrar en android
