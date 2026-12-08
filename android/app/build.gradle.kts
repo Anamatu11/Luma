@@ -5,6 +5,9 @@ plugins {
     alias(libs.plugins.kotlin.kapt)
 }
 
+val releaseOidcIssuerUrl = providers.gradleProperty("lumaOidcIssuerUrl").orElse("").get()
+val releaseApiBaseUrl = providers.gradleProperty("lumaApiBaseUrl").orElse("").get()
+
 android {
     namespace = "co.edu.fup.innovatech.luma"
     compileSdk {
@@ -19,8 +22,26 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "0.1.0"
+        manifestPlaceholders["appAuthRedirectScheme"] = "co.edu.fup.innovatech.luma"
     }
-    buildFeatures { compose = true }
+    buildTypes {
+        debug {
+            buildConfigField(
+                "String",
+                "LUMA_OIDC_ISSUER_URL",
+                "\"http://localhost:8080/realms/luma\"",
+            )
+            buildConfigField("String", "LUMA_API_BASE_URL", "\"http://localhost:8000/\"")
+        }
+        release {
+            buildConfigField("String", "LUMA_OIDC_ISSUER_URL", "\"$releaseOidcIssuerUrl\"")
+            buildConfigField("String", "LUMA_API_BASE_URL", "\"$releaseApiBaseUrl\"")
+        }
+    }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -47,6 +68,10 @@ dependencies {
     implementation(libs.room.ktx)
     implementation(libs.sqlcipher.android)
     implementation(libs.sqlite)
+    implementation(libs.appauth)
+    implementation(libs.retrofit)
+    implementation(libs.retrofit.converter.gson)
+    implementation(libs.lifecycle.runtime.ktx)
     add("kapt", libs.room.compiler)
     add("kapt", libs.kotlin.metadata)
     testImplementation(libs.junit)

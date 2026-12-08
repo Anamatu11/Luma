@@ -1,6 +1,7 @@
 from functools import lru_cache
 from pathlib import Path
 
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # .env vive en la raíz del repositorio (junto a docker-compose.yml).
@@ -15,6 +16,11 @@ class Settings(BaseSettings):
     )
 
     database_url: str | None = None
+    oidc_issuer_url: str | None = None
+    oidc_jwks_url: str | None = None
+    oidc_audience: str | None = None
+    storage_encryption_key: SecretStr | None = None
+    storage_path: Path = REPO_ROOT / "storage" / "api"
 
 
 @lru_cache

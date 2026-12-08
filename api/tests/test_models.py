@@ -106,7 +106,7 @@ def test_same_case_id_cannot_be_saved_twice(db):
     [
         {"consent_analysis": False},
         {"approx_age": -1},
-        {"approx_age": 111},
+        {"approx_age": 40151},
         {"score_malignant": 1.5},
         {"score_benign": -0.1},
         {"score_non_neoplastic": 2.0},

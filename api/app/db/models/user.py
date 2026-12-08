@@ -19,8 +19,8 @@ class UserRole(StrEnum):
 class User(Base):
     """Usuario interno de LUMA.
 
-    La identidad la valida el proveedor OIDC (Keycloak, Sprint 3) y se enlaza por
-    (oidc_issuer, oidc_subject). El rol pertenece a LUMA, no al token ni a la app.
+    La API valida la identidad OIDC y la enlaza por (oidc_issuer, oidc_subject).
+    El rol pertenece a LUMA, no al token ni a la app.
     No se guardan contraseñas ni tokens.
     """
 

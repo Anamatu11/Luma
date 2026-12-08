@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.Image
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
@@ -22,6 +23,8 @@ import co.edu.fup.innovatech.luma.domain.model.UserSession
 fun RoleHomeScreen(
     session: UserSession,
     features: List<RoleFeature>,
+    isOidcAuthenticated: Boolean,
+    onSignOut: () -> Unit,
     onOpenFeature: (RoleFeature) -> Unit,
 ) {
     Column(
@@ -36,6 +39,11 @@ fun RoleHomeScreen(
         )
         Text("Hola, ${session.displayName}")
         Text("Rol: ${session.role.displayName}")
+        if (isOidcAuthenticated) {
+            TextButton(onClick = onSignOut) { Text("Cerrar sesión") }
+        } else {
+            Text("Perfil de prueba · no autenticado")
+        }
         features.forEach { feature ->
             Button(onClick = { onOpenFeature(feature) }) {
                 Text(feature.title)

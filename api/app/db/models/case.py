@@ -2,7 +2,17 @@ import uuid
 from datetime import datetime
 from enum import StrEnum
 
-from sqlalchemy import CheckConstraint, DateTime, Enum, Float, ForeignKey, SmallInteger, String, func
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    Enum,
+    Float,
+    ForeignKey,
+    Integer,
+    SmallInteger,
+    String,
+    func,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -32,6 +42,13 @@ class Evolution(StrEnum):
     FROM_1_TO_6_MONTHS = "FROM_1_TO_6_MONTHS"
     OVER_6_MONTHS = "OVER_6_MONTHS"
     UNKNOWN = "UNKNOWN"
+
+
+class TimeUnit(StrEnum):
+    DAYS = "DAYS"
+    WEEKS = "WEEKS"
+    MONTHS = "MONTHS"
+    YEARS = "YEARS"
 
 
 class Sex(StrEnum):
@@ -74,7 +91,16 @@ class Case(Base):
     __tablename__ = "cases"
     __table_args__ = (
         CheckConstraint("consent_analysis", name="consent_analysis_required"),
-        CheckConstraint("approx_age BETWEEN 0 AND 110", name="approx_age_range"),
+        CheckConstraint("approx_age BETWEEN 0 AND 40150", name="approx_age_range"),
+        CheckConstraint(
+            "(evolution_amount IS NULL AND evolution_unit IS NULL) OR "
+            "(evolution_amount IS NOT NULL AND evolution_unit IS NOT NULL)",
+            name="evolution_duration_pair",
+        ),
+        CheckConstraint(
+            "evolution_amount BETWEEN 1 AND 9999 OR evolution_amount IS NULL",
+            name="evolution_duration_range",
+        ),
         CheckConstraint("score_malignant BETWEEN 0 AND 1", name="score_malignant_range"),
         CheckConstraint("score_benign BETWEEN 0 AND 1", name="score_benign_range"),
         CheckConstraint(
@@ -86,11 +112,17 @@ class Case(Base):
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
     created_by_user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), index=True)
     health_facility: Mapped[str] = mapped_column(String(250), index=True)
+    health_facility_code: Mapped[str | None] = mapped_column(String(20))
 
     # F1.3 · Datos del caso
     body_zone: Mapped[BodyZone] = mapped_column(_enum(BodyZone, "body_zone"))
     evolution: Mapped[Evolution] = mapped_column(_enum(Evolution, "evolution"))
-    approx_age: Mapped[int] = mapped_column(SmallInteger)
+    approx_age: Mapped[int] = mapped_column(Integer)
+    approx_age_unit: Mapped[TimeUnit] = mapped_column(
+        _enum(TimeUnit, "age_unit"), default=TimeUnit.YEARS, server_default=TimeUnit.YEARS.value,
+    )
+    evolution_amount: Mapped[int | None] = mapped_column(SmallInteger)
+    evolution_unit: Mapped[TimeUnit | None] = mapped_column(_enum(TimeUnit, "evolution_unit"))
     sex: Mapped[Sex] = mapped_column(_enum(Sex, "sex"))
 
     # F1.2 · Consentimiento (sin datos personales; la evidencia está en consent_evidence).
@@ -110,6 +142,8 @@ class Case(Base):
 
     # Ubicación de la foto (clave en storage/ u OBS). Nunca la foto en sí.
     image_object_key: Mapped[str | None] = mapped_column(String(512))
+    image_media_type: Mapped[str | None] = mapped_column(String(32))
+    request_fingerprint: Mapped[str | None] = mapped_column(String(64))
     # Cuándo se borró la foto (sin consentimiento de investigación: tras la revisión).
     image_deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 

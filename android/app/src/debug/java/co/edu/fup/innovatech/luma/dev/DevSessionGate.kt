@@ -33,54 +33,123 @@ import co.edu.fup.innovatech.luma.R
 import co.edu.fup.innovatech.luma.domain.model.UserRole
 import co.edu.fup.innovatech.luma.domain.model.UserSession
 
-/**
- * Versión DEBUG: permite elegir un rol de prueba para revisar las pantallas de cada rol
- * antes de integrar el inicio de sesión OIDC (Sprint 3).
- * La versión de src/release no tiene sesión y mantiene la app cerrada.
- */
 @Composable
-fun DevSessionGate(content: @Composable (UserSession?) -> Unit) {
+fun DevSessionGate(
+    authenticatedSession: UserSession?,
+    isAuthenticating: Boolean,
+    authenticationError: String?,
+    onSignIn: () -> Unit,
+    onSignOut: () -> Unit,
+    content: @Composable (UserSession?, Boolean) -> Unit,
+) {
     var selectedRole by rememberSaveable { mutableStateOf<UserRole?>(null) }
-    val role = selectedRole
+    val realSession = authenticatedSession
 
-    if (role == null) {
-        DevRolePicker(onSelect = { selectedRole = it })
+    if (realSession != null) {
+        Column(Modifier.fillMaxSize()) {
+            SessionBanner(
+                title = "Sesión verificada · ${realSession.displayName}",
+                actionLabel = "Cerrar sesión",
+                onAction = {
+                    selectedRole = null
+                    onSignOut()
+                },
+            )
+            Box(
+                Modifier
+                    .weight(1f)
+                    .consumeWindowInsets(WindowInsets.statusBars),
+            ) {
+                content(realSession, true)
+            }
+        }
         return
     }
 
-    val session = DevSessions.forRole(role)
+    val role = selectedRole
+    if (role == null) {
+        DevRolePicker(
+            isAuthenticating = isAuthenticating,
+            authenticationError = authenticationError,
+            onSignIn = onSignIn,
+            onSelect = { selectedRole = it },
+        )
+        return
+    }
+
+    val testSession = DevSessions.forRole(role)
     Column(Modifier.fillMaxSize()) {
-        Surface(
-            color = MaterialTheme.colorScheme.surfaceVariant,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Row(
-                modifier = Modifier
-                    .statusBarsPadding()
-                    .padding(start = 16.dp, end = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = "Perfil de prueba · ${session.displayName}",
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                TextButton(onClick = { selectedRole = null }) { Text("Cambiar perfil") }
-            }
+        SessionBanner(
+            title = "Perfil de prueba · ${testSession.displayName}",
+            actionLabel = "Cambiar perfil",
+            onAction = { selectedRole = null },
+            secondaryAction = "Iniciar sesión real",
+            onSecondaryAction = onSignIn,
+            isAuthenticating = isAuthenticating,
+        )
+        if (authenticationError != null) {
+            Text(
+                text = authenticationError,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall,
+            )
         }
         Box(
             Modifier
                 .weight(1f)
                 .consumeWindowInsets(WindowInsets.statusBars),
         ) {
-            content(session)
+            content(testSession, false)
         }
     }
 }
 
 @Composable
-private fun DevRolePicker(onSelect: (UserRole) -> Unit) {
+private fun SessionBanner(
+    title: String,
+    actionLabel: String,
+    onAction: () -> Unit,
+    secondaryAction: String? = null,
+    onSecondaryAction: () -> Unit = {},
+    isAuthenticating: Boolean = false,
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier
+                .statusBarsPadding()
+                .padding(start = 16.dp, end = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = title,
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (secondaryAction != null) {
+                TextButton(
+                    onClick = onSecondaryAction,
+                    enabled = !isAuthenticating,
+                ) {
+                    Text(if (isAuthenticating) "Conectando…" else secondaryAction)
+                }
+            }
+            TextButton(onClick = onAction) { Text(actionLabel) }
+        }
+    }
+}
+
+@Composable
+private fun DevRolePicker(
+    isAuthenticating: Boolean,
+    authenticationError: String?,
+    onSignIn: () -> Unit,
+    onSelect: (UserRole) -> Unit,
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -96,15 +165,27 @@ private fun DevRolePicker(onSelect: (UserRole) -> Unit) {
                 .height(190.dp),
             contentScale = ContentScale.Fit,
         )
-        Text("Selecciona un perfil", style = MaterialTheme.typography.headlineSmall)
         Text(
-            "Perfiles temporales para probar la navegación. No son cuentas autenticadas " +
-                "y no están disponibles en la versión de producción.",
+            "Inicia sesión o selecciona un perfil de prueba",
+            style = MaterialTheme.typography.headlineSmall,
+        )
+        Text(
+            "Los perfiles temporales solo prueban navegación; no autentican llamadas al API.",
             style = MaterialTheme.typography.bodyMedium,
         )
+        Button(
+            onClick = onSignIn,
+            enabled = !isAuthenticating,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(if (isAuthenticating) "Conectando…" else "Iniciar sesión con LUMA")
+        }
+        if (authenticationError != null) {
+            Text(authenticationError, color = MaterialTheme.colorScheme.error)
+        }
         UserRole.entries.forEach { role ->
             Button(onClick = { onSelect(role) }, modifier = Modifier.fillMaxWidth()) {
-                Text(role.displayName)
+                Text("Probar ${role.displayName}")
             }
         }
     }

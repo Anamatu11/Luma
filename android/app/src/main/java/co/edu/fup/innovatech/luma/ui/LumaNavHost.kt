@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.Button
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
@@ -13,6 +14,8 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import co.edu.fup.innovatech.luma.data.remote.AccessTokenProvider
+import co.edu.fup.innovatech.luma.data.remote.LumaCasesRepository
 import co.edu.fup.innovatech.luma.domain.model.RoleFeature
 import co.edu.fup.innovatech.luma.domain.model.UserRole
 import co.edu.fup.innovatech.luma.domain.model.UserSession
@@ -39,6 +42,13 @@ private object Routes {
 fun LumaNavHost(
     session: UserSession? = null,
     promoterHomeState: PromoterHomeUiState = PromoterHomeUiState(),
+    isOidcAuthenticated: Boolean = false,
+    isAuthenticating: Boolean = false,
+    authenticationError: String? = null,
+    onSignIn: () -> Unit = {},
+    onSignOut: () -> Unit = {},
+    casesRepository: LumaCasesRepository? = null,
+    accessTokenProvider: AccessTokenProvider? = null,
 ) {
     Scaffold { padding ->
         key(session?.userId, session?.role) {
@@ -54,7 +64,11 @@ fun LumaNavHost(
                 modifier = Modifier.padding(padding),
             ) {
                 composable(Routes.SIGN_IN_REQUIRED) {
-                    SignInRequiredScreen()
+                    SignInRequiredScreen(
+                        isAuthenticating = isAuthenticating,
+                        authenticationError = authenticationError,
+                        onSignIn = onSignIn,
+                    )
                 }
                 if (session != null) {
                     composable(Routes.HOME) {
@@ -62,16 +76,23 @@ fun LumaNavHost(
                             PromoterHomeScreen(
                                 session = session,
                                 state = promoterHomeState,
+                                isOidcAuthenticated = isOidcAuthenticated,
+                                casesRepository = casesRepository,
+                                accessTokenProvider = accessTokenProvider,
                                 onNewCase = {
                                     if (session.role.canAccess(RoleFeature.CAPTURE_CASE)) {
                                         nav.navigate(Routes.INTAKE)
                                     }
                                 },
+                                onSignIn = onSignIn,
+                                onSignOut = onSignOut,
                             )
                         } else {
                             RoleHomeScreen(
                                 session = session,
                                 features = roleFeatures,
+                                isOidcAuthenticated = isOidcAuthenticated,
+                                onSignOut = onSignOut,
                                 onOpenFeature = { feature ->
                                     if (session.role.canAccess(feature)) {
                                         when (feature) {
@@ -125,15 +146,25 @@ fun LumaNavHost(
 }
 
 @Composable
-private fun SignInRequiredScreen() {
+private fun SignInRequiredScreen(
+    isAuthenticating: Boolean,
+    authenticationError: String?,
+    onSignIn: () -> Unit,
+) {
     Column(
         modifier = Modifier.fillMaxSize().padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Text("Inicia sesión para continuar")
         Text(
-            "El proveedor de identidad aún no está configurado. No se puede seleccionar un rol " +
+            "La cuenta se valida con el proveedor de identidad de LUMA. Los roles no se eligen " +
                 "desde la aplicación.",
         )
+        Button(onClick = onSignIn, enabled = !isAuthenticating) {
+            Text(if (isAuthenticating) "Conectando…" else "Iniciar sesión")
+        }
+        if (authenticationError != null) {
+            Text(authenticationError)
+        }
     }
 }

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.Image
 import androidx.compose.material.icons.Icons
@@ -33,7 +34,9 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -47,7 +50,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import co.edu.fup.innovatech.luma.R
+import co.edu.fup.innovatech.luma.data.remote.AccessTokenProvider
+import co.edu.fup.innovatech.luma.data.remote.LumaCasesRepository
+import co.edu.fup.innovatech.luma.data.remote.PromoterCaseStatus
+import co.edu.fup.innovatech.luma.data.remote.PromoterCaseSummary
 import co.edu.fup.innovatech.luma.domain.model.UserSession
+import kotlinx.coroutines.CancellationException
+import retrofit2.HttpException
+import java.io.IOException
 
 /**
  * Estado de F1.1. Todo es null mientras no exista la fuente real (Room, conectividad, API):
@@ -73,7 +83,12 @@ private enum class PromoterTab(val label: String, val icon: ImageVector) {
 fun PromoterHomeScreen(
     session: UserSession,
     state: PromoterHomeUiState,
+    isOidcAuthenticated: Boolean,
+    casesRepository: LumaCasesRepository?,
+    accessTokenProvider: AccessTokenProvider?,
     onNewCase: () -> Unit,
+    onSignIn: () -> Unit,
+    onSignOut: () -> Unit,
 ) {
     var selectedTab by remember { mutableStateOf(PromoterTab.HOME) }
 
@@ -120,9 +135,11 @@ fun PromoterHomeScreen(
                 onNewCase = onNewCase,
                 modifier = Modifier.padding(innerPadding),
             )
-            PromoterTab.CASES -> InformationTab(
-                title = "Mis casos",
-                message = "La lista de casos estará disponible cuando se implemente el almacenamiento local.",
+            PromoterTab.CASES -> MyCasesTab(
+                isOidcAuthenticated = isOidcAuthenticated,
+                casesRepository = casesRepository,
+                accessTokenProvider = accessTokenProvider,
+                onSignIn = onSignIn,
                 modifier = Modifier.padding(innerPadding),
             )
             PromoterTab.HELP -> InformationTab(
@@ -130,9 +147,10 @@ fun PromoterHomeScreen(
                 message = "La guía paso a paso se incorporará en una próxima iteración.",
                 modifier = Modifier.padding(innerPadding),
             )
-            PromoterTab.PROFILE -> InformationTab(
-                title = "Perfil",
-                message = "${session.displayName}\n${session.role.displayName}",
+            PromoterTab.PROFILE -> ProfileTab(
+                session = session,
+                isOidcAuthenticated = isOidcAuthenticated,
+                onSignOut = onSignOut,
                 modifier = Modifier.padding(innerPadding),
             )
         }
@@ -389,4 +407,162 @@ private fun InformationTab(
         Text(title, style = MaterialTheme.typography.headlineSmall)
         Text(message, style = MaterialTheme.typography.bodyLarge)
     }
+}
+
+private sealed interface MyCasesUiState {
+    data object Loading : MyCasesUiState
+    data object Empty : MyCasesUiState
+    data object SignInRequired : MyCasesUiState
+    data object ApiNotConfigured : MyCasesUiState
+    data class Loaded(val cases: List<PromoterCaseSummary>) : MyCasesUiState
+    data class Error(val message: String, val requiresSignIn: Boolean = false) : MyCasesUiState
+}
+
+@Composable
+private fun MyCasesTab(
+    isOidcAuthenticated: Boolean,
+    casesRepository: LumaCasesRepository?,
+    accessTokenProvider: AccessTokenProvider?,
+    onSignIn: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var retry by remember { mutableStateOf(0) }
+    var casesState by remember { mutableStateOf<MyCasesUiState>(MyCasesUiState.Loading) }
+
+    LaunchedEffect(retry, isOidcAuthenticated, casesRepository, accessTokenProvider) {
+        if (!isOidcAuthenticated || accessTokenProvider == null) {
+            casesState = MyCasesUiState.SignInRequired
+            return@LaunchedEffect
+        }
+        val repository = casesRepository
+        if (repository == null) {
+            casesState = MyCasesUiState.ApiNotConfigured
+            return@LaunchedEffect
+        }
+
+        casesState = MyCasesUiState.Loading
+        try {
+            val accessToken = accessTokenProvider.freshAccessToken()
+            val cases = repository.myCases(accessToken)
+            casesState = if (cases.isEmpty()) {
+                MyCasesUiState.Empty
+            } else {
+                MyCasesUiState.Loaded(cases)
+            }
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: HttpException) {
+            casesState = when (error.code()) {
+                401 -> MyCasesUiState.Error(
+                    "La sesión expiró o fue rechazada. Inicia sesión de nuevo.",
+                    requiresSignIn = true,
+                )
+                403 -> MyCasesUiState.Error("Esta cuenta no tiene permiso para consultar casos.")
+                else -> MyCasesUiState.Error("El API respondió con un error (${error.code()}).")
+            }
+        } catch (error: IOException) {
+            casesState = MyCasesUiState.Error(
+                "No fue posible conectar con el API. Verifica tu conexión e inténtalo otra vez.",
+            )
+        }
+    }
+
+    Column(
+        modifier = modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text("Mis casos", style = MaterialTheme.typography.headlineSmall)
+        when (val currentState = casesState) {
+            MyCasesUiState.Loading -> Text("Cargando casos…")
+            MyCasesUiState.Empty -> Text("Aún no tienes casos enviados al servidor.")
+            MyCasesUiState.SignInRequired -> {
+                Text("Inicia sesión con una cuenta habilitada para consultar tus casos.")
+                Button(onClick = onSignIn) { Text("Iniciar sesión") }
+            }
+            MyCasesUiState.ApiNotConfigured -> {
+                Text("El API de LUMA no está configurado en esta versión.")
+            }
+            is MyCasesUiState.Error -> {
+                Text(currentState.message, color = MaterialTheme.colorScheme.error)
+                if (currentState.requiresSignIn) {
+                    Button(onClick = onSignIn) { Text("Iniciar sesión") }
+                } else {
+                    TextButton(onClick = { retry++ }) { Text("Reintentar") }
+                }
+            }
+            is MyCasesUiState.Loaded -> {
+                LazyColumn(
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.weight(1f),
+                ) {
+                    items(currentState.cases) { case -> MyCaseCard(case) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MyCaseCard(case: PromoterCaseSummary) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text(
+                text = "Caso ${case.id.take(8)}",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Text(case.healthFacility, style = MaterialTheme.typography.bodyMedium)
+            Text(
+                "${case.bodyZone.toDisplayLabel()} · ${case.predictedClass?.toDisplayLabel() ?: "Sin clasificación"}",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Text(
+                "${case.status.toDisplayLabel()} · ${case.capturedAt.replace('T', ' ').take(16)}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                if (case.imageAvailable) "Imagen disponible" else "Sin imagen",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ProfileTab(
+    session: UserSession,
+    isOidcAuthenticated: Boolean,
+    onSignOut: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier.fillMaxSize().padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text("Perfil", style = MaterialTheme.typography.headlineSmall)
+        Text(session.displayName, style = MaterialTheme.typography.bodyLarge)
+        Text(session.role.displayName, style = MaterialTheme.typography.bodyMedium)
+        if (isOidcAuthenticated) {
+            Button(onClick = onSignOut) { Text("Cerrar sesión") }
+        } else {
+            Text("Perfil de prueba · no autenticado")
+        }
+    }
+}
+
+private fun String.toDisplayLabel(): String =
+    lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() }
+
+private fun PromoterCaseStatus.toDisplayLabel(): String = when (this) {
+    PromoterCaseStatus.SUBMITTED -> "Enviado"
+    PromoterCaseStatus.REVIEWED -> "Revisado"
 }

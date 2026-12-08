@@ -10,6 +10,20 @@ def test_health():
     assert client.get("/health").json() == {"status": "ok"}
 
 
+def test_case_routes_require_authentication():
+    response = client.get("/api/v1/cases/mine")
+
+    assert response.status_code == 401
+    assert response.headers["www-authenticate"] == "Bearer"
+
+
+def test_current_user_route_requires_authentication():
+    response = client.get("/api/v1/auth/me")
+
+    assert response.status_code == 401
+    assert response.headers["www-authenticate"] == "Bearer"
+
+
 def test_health_db_ok(monkeypatch):
     monkeypatch.setattr(main, "check_database", lambda: None)
     response = client.get("/health/db")

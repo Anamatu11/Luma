@@ -21,6 +21,7 @@ keystore.properties
 storage/datasets/*
 storage/models/*
 storage/reports/*
+storage/api/*
 !storage/**/.gitkeep
 
 # Reportes de fallo de Java (JVM)
