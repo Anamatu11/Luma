@@ -11,13 +11,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun PanelScreen(onBack: () -> Unit) {
+fun PanelScreen(
+    onBack: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
     Column(
-        modifier = Modifier.fillMaxSize().padding(24.dp),
+        modifier = modifier.fillMaxSize().padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Text("Panel de equidad: sin métricas todavía")
         // TODO: sensibilidad por grupo Fitzpatrick, IC 95 %, n y brecha
-        Button(onClick = onBack) { Text("Volver") }
+        if (onBack != null) {
+            Button(onClick = onBack) { Text("Volver") }
+        }
     }
 }

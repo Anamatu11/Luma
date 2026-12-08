@@ -6,7 +6,7 @@
 |---|---|
 | Promotor (`HEALTH_WORKER`) | Registro de casos y consulta de sus casos |
 | Especialista (`CLINICAL_REVIEWER`) | Bandeja de revisión |
-| Administrador (`ADMIN`) | Panel de equidad, usuarios y configuración |
+| Administrador (`ADMIN`) | Panel de equidad, versiones del modelo, usuarios, Puestos de Salud y configuración |
 
 La matriz de acceso vive en `UserRole`/`RoleFeature` dentro del dominio Android. La navegación solo registra pantallas autorizadas para el rol de la sesión, y se reinicia al cambiar usuario o rol. Estas comprobaciones son de experiencia de usuario: **no sustituyen la autorización del servidor**.
 
@@ -33,8 +33,9 @@ La API implementa `GET /api/v1/auth/me`, `POST /api/v1/cases`, `GET /api/v1/case
 autorizado a la imagen. Los archivos de imagen y firma se cifran en almacenamiento local con
 AES-256-GCM. F1.7 consulta los casos del usuario autenticado; no usa el selector debug como identidad.
 El envío móvil completo sigue pendiente de cámara e inferencia. La revisión clínica, la gestión de
-usuarios y la configuración siguen pendientes, sin datos falsos ni autenticación simulada. El panel
-de equidad también requiere métricas reales de la API.
+usuarios, las versiones del modelo, las métricas por Puesto de Salud y la configuración siguen
+pendientes de sus servicios, sin datos falsos ni autenticación simulada. El panel de equidad también
+requiere métricas reales de la API.
 
 ## Inicio del Promotor (F1.1)
 

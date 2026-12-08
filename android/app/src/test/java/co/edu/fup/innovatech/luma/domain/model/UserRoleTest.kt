@@ -19,7 +19,13 @@ class UserRoleTest {
             },
         )
         assertEquals(
-            setOf(RoleFeature.VIEW_EQUITY, RoleFeature.MANAGE_USERS, RoleFeature.SYSTEM_SETTINGS),
+            setOf(
+                RoleFeature.VIEW_EQUITY,
+                RoleFeature.VIEW_MODEL_VERSIONS,
+                RoleFeature.MANAGE_USERS,
+                RoleFeature.VIEW_HEALTH_FACILITIES,
+                RoleFeature.SYSTEM_SETTINGS,
+            ),
             RoleFeature.entries.filterTo(mutableSetOf()) { UserRole.ADMIN.canAccess(it) },
         )
     }
@@ -27,8 +33,10 @@ class UserRoleTest {
     @Test
     fun roleDoesNotReceiveAnotherRolesFeatures() {
         assertFalse(UserRole.HEALTH_WORKER.canAccess(RoleFeature.MANAGE_USERS))
+        assertFalse(UserRole.HEALTH_WORKER.canAccess(RoleFeature.VIEW_HEALTH_FACILITIES))
         assertFalse(UserRole.CLINICAL_REVIEWER.canAccess(RoleFeature.CAPTURE_CASE))
         assertFalse(UserRole.ADMIN.canAccess(RoleFeature.REVIEW_CASES))
         assertTrue(UserRole.ADMIN.canAccess(RoleFeature.VIEW_EQUITY))
+        assertTrue(UserRole.ADMIN.canAccess(RoleFeature.VIEW_HEALTH_FACILITIES))
     }
 }

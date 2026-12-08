@@ -18,8 +18,12 @@ fun RoleWorkspaceScreen(feature: RoleFeature, onBack: () -> Unit) {
             "La consulta de casos estará disponible cuando se conecte el servicio de casos."
         RoleFeature.REVIEW_CASES ->
             "La bandeja de revisión estará disponible cuando se conecten los casos y las revisiones."
+        RoleFeature.VIEW_MODEL_VERSIONS ->
+            "Las versiones del modelo estarán disponibles cuando se conecte el servicio administrativo."
         RoleFeature.MANAGE_USERS ->
             "La gestión de usuarios requiere autenticación y administración de usuarios en la API."
+        RoleFeature.VIEW_HEALTH_FACILITIES ->
+            "Las métricas de Puestos de Salud estarán disponibles cuando se conecte el servicio administrativo."
         RoleFeature.SYSTEM_SETTINGS ->
             "La configuración centralizada estará disponible al conectar los servicios de administración."
         RoleFeature.CAPTURE_CASE ->

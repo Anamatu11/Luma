@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import co.edu.fup.innovatech.luma.R
 import co.edu.fup.innovatech.luma.domain.model.UserRole
@@ -174,12 +175,10 @@ private fun DevRolePicker(
             contentScale = ContentScale.Fit,
         )
         Text(
-            "Inicia sesión o selecciona un perfil de prueba",
+            "Bienvenido",
+            modifier = Modifier.fillMaxWidth(),
             style = MaterialTheme.typography.headlineSmall,
-        )
-        Text(
-            "Los perfiles temporales solo prueban navegación; no autentican llamadas al API.",
-            style = MaterialTheme.typography.bodyMedium,
+            textAlign = TextAlign.Center,
         )
         Button(
             onClick = onSignIn,

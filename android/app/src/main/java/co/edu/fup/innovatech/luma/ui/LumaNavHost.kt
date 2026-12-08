@@ -22,6 +22,7 @@ import co.edu.fup.innovatech.luma.domain.model.RoleFeature
 import co.edu.fup.innovatech.luma.domain.model.UserRole
 import co.edu.fup.innovatech.luma.domain.model.UserSession
 import co.edu.fup.innovatech.luma.domain.model.canAccess
+import co.edu.fup.innovatech.luma.ui.admin.AdminHomeScreen
 import co.edu.fup.innovatech.luma.ui.capture.CaptureScreen
 import co.edu.fup.innovatech.luma.ui.capture.PromoterIntakeScreen
 import co.edu.fup.innovatech.luma.ui.panel.PanelScreen
@@ -89,6 +90,12 @@ fun LumaNavHost(
                                     }
                                 },
                                 onSignIn = onSignIn,
+                                onSignOut = onSignOut,
+                            )
+                        } else if (session.role == UserRole.ADMIN) {
+                            AdminHomeScreen(
+                                session = session,
+                                isOidcAuthenticated = isOidcAuthenticated,
                                 onSignOut = onSignOut,
                             )
                         } else {

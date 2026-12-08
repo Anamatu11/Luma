@@ -11,7 +11,9 @@ enum class RoleFeature(val title: String) {
     VIEW_OWN_CASES("Mis casos"),
     REVIEW_CASES("Bandeja de revisión"),
     VIEW_EQUITY("Panel de equidad"),
+    VIEW_MODEL_VERSIONS("Versiones"),
     MANAGE_USERS("Usuarios y roles"),
+    VIEW_HEALTH_FACILITIES("Puestos de salud"),
     SYSTEM_SETTINGS("Configuración"),
 }
 
@@ -21,6 +23,8 @@ fun UserRole.canAccess(feature: RoleFeature): Boolean = when (this) {
     UserRole.CLINICAL_REVIEWER -> feature == RoleFeature.REVIEW_CASES
     UserRole.ADMIN ->
         feature == RoleFeature.VIEW_EQUITY ||
+            feature == RoleFeature.VIEW_MODEL_VERSIONS ||
             feature == RoleFeature.MANAGE_USERS ||
+            feature == RoleFeature.VIEW_HEALTH_FACILITIES ||
             feature == RoleFeature.SYSTEM_SETTINGS
 }
