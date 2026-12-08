@@ -11,10 +11,10 @@
 | :--- | :--- | :--- |
 | **1** | **Responsabilidad única sobre Docker y base compartida** | Como **Ana María ya adelantó Docker**, ella sube e integra `docker-compose.yml` (PostgreSQL + Keycloak) y la conexión base `api/app/db/` en `develop`. Laura solo consume esa base lista para enchufar su modelo `clinical_reviews` y sus endpoints sin duplicar configuración. |
 | **2** | **Emulador Android sin bloqueo durante el desarrollo** | En **Sprint 0**, `src/main` mantiene el fallo cerrado estricto sin sesión, pero en **`src/debug`** (excluido del APK de producción) se habilita una sesión de desarrollo para que Ana pruebe *Promotor* y Laura pruebe *Especialista* desde el Sprint 1 sin esperar al login OIDC del Sprint 3. |
-| **3** | **Sin doble base de datos innecesaria para Especialista** | `Room + SQLCipher` en el teléfono lo implementa **Ana María** solo para la cola *offline* del Promotor. **Laura** no pierde tiempo creando bases locales en Android para el Especialista, porque el Especialista consulta casos multi-municipio desde FastAPI + PostgreSQL. |
+| **3** | **Sin doble base de datos innecesaria para Especialista** | `Room + SQLCipher` en el teléfono lo implementa **Ana María** para los borradores de ingreso y la cola *offline* del Promotor. **Laura** no pierde tiempo creando bases locales en Android para el Especialista, porque el Especialista consulta casos multi-municipio desde FastAPI + PostgreSQL. |
 | **4** | **Contrato completo de Caso desde el inicio (con imagen y OBS)** | Desde **Sprint 0/2**, los casos subidos a FastAPI incluyen la referencia de imagen (`storage/` local en Docker/dev y **Huawei Cloud OBS** en producción, nunca `BYTEA` en PostgreSQL) y los puntajes de las 3 clases (incluso cuando es `Inconclusive`), para que en `F2.2` Laura pueda mostrar la foto y las barras sin rehacer tablas después. |
 | **5** | **Keycloak compatible con Modo *Offline-First* y Emulador** | En **Sprint 3**, Ana configura Keycloak en Docker con `offline_access` y `adb reverse` (`localhost:8080` y `localhost:8000`) para evitar fallos de `issuer` (`10.0.2.2`), persistiendo la sesión local cifrada para que el Promotor nunca quede bloqueado en veredas sin internet. |
-| **6** | **Cifrado Android sin librerías deprecadas** | Para el almacenamiento local del Promotor se usa `net.zetetic:sqlcipher-android` (Room) y `AES-256-GCM` nativo con `AndroidKeyStore` en `context.filesDir/cases/` (evitando `androidx.security:security-crypto`, deprecada). |
+| **6** | **Cifrado Android sin librerías deprecadas** | Para el almacenamiento local del Promotor se usa `net.zetetic:sqlcipher-android` (Room) y `AES-256-GCM` nativo con `AndroidKeyStore` en `context.noBackupFilesDir/cases/` (evitando `androidx.security:security-crypto`, deprecada). |
 | **7** | **Idempotencia en sincronización rural** | El `UUID` del caso nace en el teléfono; `POST /api/v1/cases` verifica idempotencia por `case_id` para cumplir **≥ 99 % sin duplicados** aunque falle la señal a mitad del envío. |
 | **8** | **Integración completa con IA y Panel de Equidad (`F3.1`)** | Se fijan los puntos exactos donde entra el carril de IA (**Yefry**: `pipeline/`, `ml/`, `gate/`, modelo `.ms` MindSpore Lite y Panel `F3.1`) para que todos los módulos del documento funcionen juntos. |
 
@@ -30,6 +30,13 @@ flowchart LR
     B --> C3["dev_yefry: pipeline/ + ml/ (.ms) + gate/ + Panel (F3.1)"]
     C1 & C2 & C3 --> D["3. Integración limpia hacia develop sin pisar archivos"]
 ```
+
+### Regla de avance en paralelo
+
+- Los sprints tienen entregables por responsable. Cada persona puede iniciar el siguiente sprint cuando su propio DoD y sus dependencias directas estén cumplidos; no necesita esperar a que termine todo el carril de otra persona.
+- El avance individual y el del equipo se reportan por separado. Ana puede tener su Sprint 1 listo mientras el Sprint 1 global sigue en progreso por entregables pendientes de Laura o Yefry.
+- Ana puede avanzar con la API de casos de Sprint 2 en `dev_ana` mientras Laura termina F2.1/F2.2 en `dev_laura`. Laura puede trabajar con estados vacíos y de servicio no conectado, sin inventar casos; conectará sus pantallas cuando el contrato/API esté integrado.
+- Solo bloquean el trabajo las dependencias técnicas explícitas (por ejemplo, migración/base compartida antes de conectar endpoints). Los cambios de archivos compartidos se integran por PR según la regla de abajo; no deben impedir el desarrollo paralelo en archivos propios.
 
 - **Archivos exclusivos de Ana María (`dev_ana`):**
   - Infraestructura y base: `docker-compose.yml`, `infra/`, `api/app/db/base.py`, `api/app/db/session.py`, `api/app/db/models/user.py`, `api/app/db/models/case.py`, `api/app/core/auth.py`.

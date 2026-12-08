@@ -38,7 +38,7 @@ Para probar las pantallas de cada rol antes del inicio de sesión OIDC (Sprint 3
 
 | Source set | Comportamiento |
 |---|---|
-| `src/debug/.../dev/` | Muestra un selector de rol de prueba (Promotor, Especialista, Administrador) y una franja visible "MODO DESARROLLO" con opción *Cambiar rol*. |
+| `src/debug/.../dev/` | Muestra un selector de rol de prueba (Promotor, Especialista, Administrador) y una franja visible "Perfil de prueba" con opción *Cambiar perfil*. |
 | `src/release/.../dev/` | No crea sesión: la app queda en "Inicia sesión para continuar". |
 
 Como el código de `src/debug` no se compila en la variante `release`, el selector de rol nunca llega al APK de producción. Esta sesión **no es autenticación**: en el Sprint 3 la versión release recibirá la sesión validada por Keycloak.

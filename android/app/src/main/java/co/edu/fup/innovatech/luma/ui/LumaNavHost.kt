@@ -18,6 +18,7 @@ import co.edu.fup.innovatech.luma.domain.model.UserRole
 import co.edu.fup.innovatech.luma.domain.model.UserSession
 import co.edu.fup.innovatech.luma.domain.model.canAccess
 import co.edu.fup.innovatech.luma.ui.capture.CaptureScreen
+import co.edu.fup.innovatech.luma.ui.capture.PromoterIntakeScreen
 import co.edu.fup.innovatech.luma.ui.panel.PanelScreen
 import co.edu.fup.innovatech.luma.ui.promoter.PromoterHomeScreen
 import co.edu.fup.innovatech.luma.ui.promoter.PromoterHomeUiState
@@ -26,6 +27,7 @@ import co.edu.fup.innovatech.luma.ui.result.ResultScreen
 private object Routes {
     const val SIGN_IN_REQUIRED = "acceso-requerido"
     const val HOME = "inicio"
+    const val INTAKE = "ingreso"
     const val CAPTURE = "captura"
     const val RESULT = "resultado"
     const val PANEL = "panel"
@@ -62,7 +64,7 @@ fun LumaNavHost(
                                 state = promoterHomeState,
                                 onNewCase = {
                                     if (session.role.canAccess(RoleFeature.CAPTURE_CASE)) {
-                                        nav.navigate(Routes.CAPTURE)
+                                        nav.navigate(Routes.INTAKE)
                                     }
                                 },
                             )
@@ -73,7 +75,7 @@ fun LumaNavHost(
                                 onOpenFeature = { feature ->
                                     if (session.role.canAccess(feature)) {
                                         when (feature) {
-                                            RoleFeature.CAPTURE_CASE -> nav.navigate(Routes.CAPTURE)
+                                            RoleFeature.CAPTURE_CASE -> nav.navigate(Routes.INTAKE)
                                             RoleFeature.VIEW_EQUITY -> nav.navigate(Routes.PANEL)
                                             else -> nav.navigate(Routes.workspace(feature))
                                         }
@@ -83,6 +85,12 @@ fun LumaNavHost(
                         }
                     }
                     if (session.role.canAccess(RoleFeature.CAPTURE_CASE)) {
+                        composable(Routes.INTAKE) {
+                            PromoterIntakeScreen(
+                                onComplete = { nav.navigate(Routes.CAPTURE) },
+                                onBack = { nav.popBackStack(Routes.HOME, false) },
+                            )
+                        }
                         composable(Routes.CAPTURE) {
                             CaptureScreen(
                                 onAnalyze = { nav.navigate(Routes.RESULT) },

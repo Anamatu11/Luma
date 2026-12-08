@@ -17,13 +17,25 @@ class SkinCaseTest {
     private fun case(
         id: String = SkinCase.newId(),
         imagePath: String = "cases/foto.enc",
-        consentGiven: Boolean = true,
         modelVersion: String = "model-a-0.1",
         createdAt: Long = 1_764_806_400_000,
+        consentAnalysis: Boolean = true,
     ) = SkinCase(
         id = id,
         imagePath = imagePath,
-        consentGiven = consentGiven,
+        intake = CaseIntake(
+            id = id,
+            healthFacility = "Centro de salud",
+            bodyZone = BodyZone.TRUNK,
+            evolution = Evolution.UNKNOWN,
+            approxAge = 45,
+            sex = Sex.UNDISCLOSED,
+            consentAnalysis = consentAnalysis,
+            consentResearch = false,
+            consentMethod = ConsentMethod.VERBAL_WITH_WITNESS,
+            witnessName = "Testigo",
+            consentRecordedAt = createdAt,
+        ),
         classification = Classification.Inconclusive(scores),
         modelVersion = modelVersion,
         createdAt = createdAt,
@@ -50,7 +62,7 @@ class SkinCaseTest {
 
     @Test
     fun rejectsCaseWithoutConsent() {
-        assertThrows(IllegalArgumentException::class.java) { case(consentGiven = false) }
+        assertThrows(IllegalArgumentException::class.java) { case(consentAnalysis = false) }
     }
 
     @Test

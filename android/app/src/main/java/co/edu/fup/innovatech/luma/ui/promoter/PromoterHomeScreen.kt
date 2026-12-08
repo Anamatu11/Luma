@@ -4,18 +4,32 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.Image
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.HelpOutline
+import androidx.compose.material.icons.automirrored.outlined.List
+import androidx.compose.material.icons.outlined.CloudUpload
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.PersonOutline
+import androidx.compose.material.icons.outlined.Wifi
+import androidx.compose.material.icons.outlined.WifiOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -25,11 +39,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import co.edu.fup.innovatech.luma.R
 import co.edu.fup.innovatech.luma.domain.model.UserSession
 
 /**
@@ -45,11 +62,11 @@ data class PromoterHomeUiState(
     val healthFacility: String? = null,
 )
 
-private enum class PromoterTab(val label: String, val symbol: String) {
-    HOME("Inicio", "⌂"),
-    CASES("Mis casos", "≡"),
-    HELP("Ayuda", "?"),
-    PROFILE("Perfil", "○"),
+private enum class PromoterTab(val label: String, val icon: ImageVector) {
+    HOME("Inicio", Icons.Outlined.Home),
+    CASES("Mis casos", Icons.AutoMirrored.Outlined.List),
+    HELP("Ayuda", Icons.AutoMirrored.Outlined.HelpOutline),
+    PROFILE("Perfil", Icons.Outlined.PersonOutline),
 }
 
 @Composable
@@ -61,18 +78,36 @@ fun PromoterHomeScreen(
     var selectedTab by remember { mutableStateOf(PromoterTab.HOME) }
 
     Scaffold(
-        containerColor = Color(0xFFF5F6F8),
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             PromoterTopBar(state = state)
         },
         bottomBar = {
-            NavigationBar {
+            NavigationBar(
+                containerColor = MaterialTheme.colorScheme.surface,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+                tonalElevation = 0.dp,
+                windowInsets = WindowInsets(0.dp),
+            ) {
                 PromoterTab.entries.forEach { tab ->
                     NavigationBarItem(
                         selected = selectedTab == tab,
                         onClick = { selectedTab = tab },
-                        icon = { Text(tab.symbol, fontSize = 20.sp) },
+                        icon = {
+                            Icon(
+                                imageVector = tab.icon,
+                                contentDescription = null,
+                                modifier = Modifier.size(24.dp),
+                            )
+                        },
                         label = { Text(tab.label) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = MaterialTheme.colorScheme.primary,
+                            selectedTextColor = MaterialTheme.colorScheme.secondary,
+                            indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        ),
                     )
                 }
             }
@@ -106,50 +141,79 @@ fun PromoterHomeScreen(
 
 @Composable
 private fun PromoterTopBar(state: PromoterHomeUiState) {
-    Column {
+    Surface(
+        color = MaterialTheme.colorScheme.surface,
+        shadowElevation = 1.dp,
+    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(64.dp)
-                .padding(horizontal = 20.dp),
+                .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Text(
-                text = "LUMA",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = Color(0xFF172A3A),
+            Image(
+                painter = painterResource(R.drawable.luma_logo_horizontal),
+                contentDescription = "LUMA",
+                modifier = Modifier.width(100.dp).height(40.dp),
+                contentScale = ContentScale.Fit,
             )
             Row(
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 val connectionLabel = when (state.isConnected) {
                     true -> "Con conexión"
                     false -> "Sin conexión"
-                    null -> "Conexión no verificada"
+                    null -> "Sin verificar"
                 }
                 Surface(
                     shape = RoundedCornerShape(6.dp),
                     color = if (state.isConnected == true) {
-                        Color(0xFFE6F4EA)
+                        MaterialTheme.colorScheme.primaryContainer
                     } else {
-                        Color(0xFFE8E9EC)
+                        MaterialTheme.colorScheme.surfaceVariant
                     },
                 ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Icon(
+                            imageVector = when (state.isConnected) {
+                                true -> Icons.Outlined.Wifi
+                                false -> Icons.Outlined.WifiOff
+                                null -> Icons.Outlined.Wifi
+                            },
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            text = connectionLabel,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(3.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.CloudUpload,
+                        contentDescription = "Casos pendientes de envío",
+                        modifier = Modifier.size(18.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                     Text(
-                        text = connectionLabel,
-                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
+                        text = state.pendingUploads?.toString() ?: "—",
                         style = MaterialTheme.typography.labelMedium,
-                        color = Color(0xFF263746),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                Text(
-                    text = "En cola: ${state.pendingUploads?.toString() ?: "—"}",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = Color(0xFF263746),
-                )
             }
         }
     }
@@ -165,22 +229,22 @@ private fun HomeContent(
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
-            .padding(horizontal = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+            .padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(4.dp))
             Text(
                 text = "Hola, ${session.displayName}",
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
-                color = Color(0xFF172A3A),
+                color = MaterialTheme.colorScheme.onBackground,
             )
             state.healthFacility?.let { facility ->
                 Text(
                     text = facility,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = Color(0xFF586674),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
@@ -189,10 +253,10 @@ private fun HomeContent(
                 onClick = onNewCase,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(92.dp),
-                shape = RoundedCornerShape(8.dp),
+                    .height(64.dp),
+                shape = RoundedCornerShape(12.dp),
             ) {
-                Text("+   Nuevo caso", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text("+   Nuevo caso", fontSize = 18.sp, fontWeight = FontWeight.Bold)
             }
         }
         item {
@@ -214,7 +278,10 @@ private fun HomeContent(
             if (reviewCount != null && reviewCount > 0) {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surface,
+                    ),
                 ) {
                     Row(
                         modifier = Modifier
@@ -225,7 +292,7 @@ private fun HomeContent(
                     ) {
                         Text(
                             text = reviewCount.toString(),
-                            color = Color(0xFF557FA3),
+                            color = MaterialTheme.colorScheme.primary,
                             fontSize = 26.sp,
                             fontWeight = FontWeight.Bold,
                         )
@@ -246,7 +313,10 @@ private fun HomeContent(
             if (state.modelUpdateAvailable == true) {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFFEAF2FB)),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    ),
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
@@ -255,12 +325,12 @@ private fun HomeContent(
                         Text(
                             "Hay una nueva versión del modelo disponible",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = Color(0xFF234C70),
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
                         )
                         Text(
                             "La instalación del modelo estará disponible en una próxima iteración.",
                             style = MaterialTheme.typography.labelMedium,
-                            color = Color(0xFF234C70),
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
                         )
                     }
                 }
@@ -277,8 +347,11 @@ private fun SummaryCard(
     modifier: Modifier = Modifier,
 ) {
     Card(
-        modifier = modifier.height(112.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        modifier = modifier.height(104.dp),
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface,
+        ),
     ) {
         Column(
             modifier = Modifier
@@ -290,12 +363,12 @@ private fun SummaryCard(
                 text = value,
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
-                color = Color(0xFF172A3A),
+                color = MaterialTheme.colorScheme.primary,
             )
             Text(
                 text = label,
                 style = MaterialTheme.typography.bodyMedium,
-                color = Color(0xFF344454),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }

@@ -1,0 +1,120 @@
+package co.edu.fup.innovatech.luma.domain.model
+
+import java.util.UUID
+
+enum class BodyZone {
+    HEAD_NECK,
+    TRUNK,
+    RIGHT_ARM,
+    LEFT_ARM,
+    RIGHT_LEG,
+    LEFT_LEG,
+}
+
+enum class Evolution {
+    UNDER_1_MONTH,
+    FROM_1_TO_6_MONTHS,
+    OVER_6_MONTHS,
+    UNKNOWN,
+}
+
+enum class EvolutionUnit {
+    DAYS,
+    WEEKS,
+    MONTHS,
+    YEARS,
+}
+
+fun evolutionForDuration(amount: Int, unit: EvolutionUnit): Evolution {
+    require(amount in 1..9999) { "La duración debe estar entre 1 y 9999 unidades" }
+    val approximateDays = amount.toLong() * when (unit) {
+        EvolutionUnit.DAYS -> 1
+        EvolutionUnit.WEEKS -> 7
+        EvolutionUnit.MONTHS -> 30
+        EvolutionUnit.YEARS -> 365
+    }
+    return when {
+        approximateDays < 30 -> Evolution.UNDER_1_MONTH
+        approximateDays <= 180 -> Evolution.FROM_1_TO_6_MONTHS
+        else -> Evolution.OVER_6_MONTHS
+    }
+}
+
+private fun maximumApproximateAge(unit: EvolutionUnit) = when (unit) {
+    EvolutionUnit.DAYS -> 110 * 365
+    EvolutionUnit.WEEKS -> 110 * 365 / 7
+    EvolutionUnit.MONTHS -> 110 * 12
+    EvolutionUnit.YEARS -> 110
+}
+
+fun isValidApproximateAge(amount: Int, unit: EvolutionUnit): Boolean =
+    amount in 0..maximumApproximateAge(unit)
+
+enum class Sex {
+    FEMALE,
+    MALE,
+    UNDISCLOSED,
+}
+
+internal fun isCanonicalUuid(id: String): Boolean =
+    runCatching { UUID.fromString(id).toString() == id }.getOrDefault(false)
+
+enum class ConsentMethod {
+    SIGNATURE,
+    VERBAL_WITH_WITNESS,
+}
+
+data class CaseIntake(
+    val id: String,
+    val healthFacility: String,
+    val bodyZone: BodyZone,
+    val evolution: Evolution,
+    val approxAge: Int,
+    val approxAgeUnit: EvolutionUnit = EvolutionUnit.YEARS,
+    val sex: Sex,
+    val consentAnalysis: Boolean,
+    val consentResearch: Boolean,
+    val consentMethod: ConsentMethod,
+    val witnessName: String? = null,
+    val signatureEvidencePath: String? = null,
+    val consentTextVersion: String = CONSENT_TEXT_VERSION,
+    val consentRecordedAt: Long,
+    val healthFacilityCode: String? = null,
+    val evolutionAmount: Int? = null,
+    val evolutionUnit: EvolutionUnit? = null,
+) {
+    init {
+        require(isCanonicalUuid(id)) { "El id del caso debe ser un UUID en minúsculas" }
+        require(healthFacility.isNotBlank()) { "La sede de salud es obligatoria" }
+        require(healthFacility.length <= 250) { "La sede de salud excede 250 caracteres" }
+        require(healthFacilityCode == null || healthFacilityCode.length <= 20) {
+            "El código REPS excede 20 caracteres"
+        }
+        require(isValidApproximateAge(approxAge, approxAgeUnit)) {
+            "La edad aproximada debe ser equivalente a 110 años o menos"
+        }
+        require((evolutionAmount == null) == (evolutionUnit == null)) {
+            "La duración exacta requiere cantidad y unidad"
+        }
+        if (evolutionAmount != null && evolutionUnit != null) {
+            require(evolution == evolutionForDuration(evolutionAmount, evolutionUnit)) {
+                "La categoría debe corresponder a la duración exacta"
+            }
+        }
+        require(consentAnalysis) { "Se requiere autorización para el análisis" }
+        require(consentTextVersion.isNotBlank()) { "Debe indicarse la versión del consentimiento" }
+        require(consentRecordedAt > 0) { "La fecha del consentimiento no es válida" }
+        when (consentMethod) {
+            ConsentMethod.SIGNATURE -> require(!signatureEvidencePath.isNullOrBlank()) {
+                "La firma del consentimiento es obligatoria"
+            }
+            ConsentMethod.VERBAL_WITH_WITNESS -> require(!witnessName.isNullOrBlank()) {
+                "El nombre del testigo es obligatorio"
+            }
+        }
+    }
+
+    companion object {
+        const val CONSENT_TEXT_VERSION = "v4"
+    }
+}

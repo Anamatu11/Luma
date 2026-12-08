@@ -85,7 +85,7 @@ class Case(Base):
     # UUID creado en el teléfono: permite reenviar sin duplicar (idempotencia).
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
     created_by_user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), index=True)
-    health_facility: Mapped[str] = mapped_column(String(120), index=True)
+    health_facility: Mapped[str] = mapped_column(String(250), index=True)
 
     # F1.3 · Datos del caso
     body_zone: Mapped[BodyZone] = mapped_column(_enum(BodyZone, "body_zone"))
