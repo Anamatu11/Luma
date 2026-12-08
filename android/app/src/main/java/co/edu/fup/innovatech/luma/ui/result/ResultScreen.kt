@@ -16,8 +16,9 @@ fun ResultScreen(onBack: () -> Unit) {
         modifier = Modifier.fillMaxSize().padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text("Resultado no concluyente: modelo aún no instalado")
-        Text("Apoyo al tamizaje. No es un diagnóstico.")
+        Text("No se generó una clasificación: falta instalar el modelo aprobado.")
+        Text("La fotografía quedó guardada cifrada para este ingreso.")
+        Text("LUMA apoya el tamizaje; no reemplaza un diagnóstico médico.")
         Button(onClick = onBack) { Text("Volver") }
     }
 }

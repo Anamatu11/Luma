@@ -97,7 +97,7 @@ import java.util.UUID
 
 @Composable
 fun PromoterIntakeScreen(
-    onComplete: () -> Unit,
+    onComplete: (String) -> Unit,
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -453,7 +453,7 @@ fun PromoterIntakeScreen(
                                 evolutionUnit = evolutionDurationUnit,
                             )
                             intakeStore.save(intake, patientFullName.trim())
-                            onComplete()
+                            onComplete(intakeId)
                         } catch (error: IOException) {
                             encryptedSignaturePath?.let { encryptedFileStore.delete(it) }
                             saveError = error.localizedMessage ?: "No se pudo guardar el consentimiento."

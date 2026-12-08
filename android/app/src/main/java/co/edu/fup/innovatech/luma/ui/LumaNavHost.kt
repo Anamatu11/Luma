@@ -11,9 +11,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import co.edu.fup.innovatech.luma.data.remote.AccessTokenProvider
 import co.edu.fup.innovatech.luma.data.remote.LumaCasesRepository
 import co.edu.fup.innovatech.luma.domain.model.RoleFeature
@@ -31,9 +33,11 @@ private object Routes {
     const val SIGN_IN_REQUIRED = "acceso-requerido"
     const val HOME = "inicio"
     const val INTAKE = "ingreso"
-    const val CAPTURE = "captura"
+    const val CAPTURE = "captura/{intakeId}"
     const val RESULT = "resultado"
     const val PANEL = "panel"
+
+    fun capture(intakeId: String) = "captura/$intakeId"
 
     fun workspace(feature: RoleFeature) = "espacio/${feature.name}"
 }
@@ -108,12 +112,18 @@ fun LumaNavHost(
                     if (session.role.canAccess(RoleFeature.CAPTURE_CASE)) {
                         composable(Routes.INTAKE) {
                             PromoterIntakeScreen(
-                                onComplete = { nav.navigate(Routes.CAPTURE) },
+                                onComplete = { intakeId -> nav.navigate(Routes.capture(intakeId)) },
                                 onBack = { nav.popBackStack(Routes.HOME, false) },
                             )
                         }
-                        composable(Routes.CAPTURE) {
+                        composable(
+                            Routes.CAPTURE,
+                            arguments = listOf(navArgument("intakeId") { type = NavType.StringType }),
+                        ) { backStackEntry ->
                             CaptureScreen(
+                                intakeId = requireNotNull(
+                                    backStackEntry.arguments?.getString("intakeId"),
+                                ),
                                 onAnalyze = { nav.navigate(Routes.RESULT) },
                                 onBack = { nav.popBackStack(Routes.HOME, false) },
                             )
