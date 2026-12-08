@@ -21,8 +21,11 @@ def health_db() -> JSONResponse:
     """La API puede consultar PostgreSQL."""
     try:
         check_database()
-    except Exception:
-        # No se expone el detalle (puede contener la cadena de conexión).
-        logger.exception("Fallo al conectar con la base de datos")
+    except Exception as error:
+        # No registrar detalles que puedan incluir la cadena de conexión.
+        logger.error(
+            "Fallo al conectar con la base de datos (%s)",
+            type(error).__name__,
+        )
         return JSONResponse(status_code=503, content={"database": "unavailable"})
     return JSONResponse(content={"database": "ok"})

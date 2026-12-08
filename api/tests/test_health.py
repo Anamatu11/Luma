@@ -17,7 +17,7 @@ def test_health_db_ok(monkeypatch):
     assert response.json() == {"database": "ok"}
 
 
-def test_health_db_unavailable_hides_details(monkeypatch):
+def test_health_db_unavailable_hides_details(monkeypatch, caplog):
     def fail():
         raise RuntimeError("postgresql://usuario:secreto@host/db")
 
@@ -26,3 +26,4 @@ def test_health_db_unavailable_hides_details(monkeypatch):
     assert response.status_code == 503
     assert response.json() == {"database": "unavailable"}
     assert "secreto" not in response.text
+    assert "secreto" not in caplog.text
