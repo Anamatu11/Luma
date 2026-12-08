@@ -22,6 +22,12 @@ con SQLCipher. La firma se cifra como archivo AES-256-GCM protegido con AndroidK
 y el almacenamiento de fotos se integrarán en el Sprint 4. El nombre se conserva solo en el borrador
 local y se excluye del caso y de la cola de sincronización.
 
+La sesión OIDC y el perfil validado se guardan cifrados con AES-GCM y una llave de AndroidKeyStore
+en el directorio excluido de copias de seguridad. Se solicita `offline_access` para renovar tokens
+cuando vuelve la conexión. La sesión se elimina después de cinco minutos sin interacción; las
+llamadas protegidas al API siguen necesitando red. La cola de sincronización se implementa en el
+Sprint 5.
+
 El build `debug` apunta al Keycloak y API locales mediante `adb reverse`. Para generar un build
 `release`, proporciona URLs HTTPS del entorno desplegado:
 
@@ -39,6 +45,10 @@ solo para desarrollo; no debe desplegarse así en producción. Para probar Andro
 
     adb reverse tcp:8080 tcp:8080
     adb reverse tcp:8000 tcp:8000
+
+El cliente `luma-android` incluye el scope opcional `offline_access`. Si el realm `luma` ya existía
+antes de este cambio, agrégalo una vez desde la consola: **Clients → luma-android → Client scopes →
+Add client scope → offline_access → Optional**; Keycloak no vuelve a importar un realm existente.
 
 ## API
     cd api

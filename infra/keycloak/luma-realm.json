@@ -16,6 +16,9 @@
       "redirectUris": [
         "co.edu.fup.innovatech.luma:/oauth2redirect"
       ],
+      "optionalClientScopes": [
+        "offline_access"
+      ],
       "webOrigins": [],
       "attributes": {
         "pkce.code.challenge.method": "S256"

@@ -1,18 +1,13 @@
 package co.edu.fup.innovatech.luma.data.local
 
 import android.content.Context
-import android.security.keystore.KeyGenParameterSpec
-import android.security.keystore.KeyProperties
 import android.util.Base64
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.nio.ByteBuffer
-import java.security.KeyStore
 import java.security.SecureRandom
 import javax.crypto.Cipher
-import javax.crypto.KeyGenerator
-import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
 internal class DatabasePassphraseStore(context: Context) {
@@ -48,7 +43,7 @@ internal class DatabasePassphraseStore(context: Context) {
 
     private fun wrap(passphrase: ByteArray): ByteArray {
         val cipher = Cipher.getInstance(TRANSFORMATION)
-        cipher.init(Cipher.ENCRYPT_MODE, key())
+        cipher.init(Cipher.ENCRYPT_MODE, AndroidKeyStoreAesKey.getOrCreate(KEY_ALIAS))
         val iv = cipher.iv
         return ByteBuffer.allocate(MAGIC.size + iv.size + passphrase.size + TAG_BYTES)
             .put(MAGIC)
@@ -72,31 +67,16 @@ internal class DatabasePassphraseStore(context: Context) {
         val ciphertext = ByteArray(buffer.remaining())
         buffer.get(ciphertext)
         val cipher = Cipher.getInstance(TRANSFORMATION)
-        cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(TAG_BITS, iv))
-        return cipher.doFinal(ciphertext)
-    }
-
-    private fun key(): SecretKey {
-        val keyStore = KeyStore.getInstance(ANDROID_KEY_STORE).apply { load(null) }
-        (keyStore.getKey(KEY_ALIAS, null) as? SecretKey)?.let { return it }
-
-        val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEY_STORE)
-        generator.init(
-            KeyGenParameterSpec.Builder(
-                KEY_ALIAS,
-                KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT,
-            )
-                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-                .setKeySize(256)
-                .build(),
+        cipher.init(
+            Cipher.DECRYPT_MODE,
+            AndroidKeyStoreAesKey.getOrCreate(KEY_ALIAS),
+            GCMParameterSpec(TAG_BITS, iv),
         )
-        return generator.generateKey()
+        return cipher.doFinal(ciphertext)
     }
 
     companion object {
         const val DATABASE_NAME = "luma-cases.db"
-        const val ANDROID_KEY_STORE = "AndroidKeyStore"
         const val KEY_ALIAS = "luma-db-passphrase-wrap-v1"
         const val TRANSFORMATION = "AES/GCM/NoPadding"
         const val IV_BYTES = 12

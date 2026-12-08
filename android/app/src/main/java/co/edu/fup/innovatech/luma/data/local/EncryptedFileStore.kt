@@ -1,8 +1,6 @@
 package co.edu.fup.innovatech.luma.data.local
 
 import android.content.Context
-import android.security.keystore.KeyGenParameterSpec
-import android.security.keystore.KeyProperties
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
@@ -11,10 +9,7 @@ import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.IOException
 import java.io.InputStream
-import java.security.KeyStore
 import javax.crypto.Cipher
-import javax.crypto.KeyGenerator
-import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
 class EncryptedFileStore(context: Context) {
@@ -34,7 +29,7 @@ class EncryptedFileStore(context: Context) {
         if (destination.exists()) throw IOException("El archivo cifrado ya existe")
         val temporary = File(directory, "$name.tmp")
         val cipher = Cipher.getInstance(TRANSFORMATION)
-        cipher.init(Cipher.ENCRYPT_MODE, key())
+        cipher.init(Cipher.ENCRYPT_MODE, AndroidKeyStoreAesKey.getOrCreate(KEY_ALIAS))
         var completed = false
         try {
             FileOutputStream(temporary).use { output ->
@@ -69,7 +64,11 @@ class EncryptedFileStore(context: Context) {
             val iv = ByteArray(IV_BYTES)
             input.readFully(iv)
             val cipher = Cipher.getInstance(TRANSFORMATION)
-            cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(TAG_BITS, iv))
+            cipher.init(
+                Cipher.DECRYPT_MODE,
+                AndroidKeyStoreAesKey.getOrCreate(KEY_ALIAS),
+                GCMParameterSpec(TAG_BITS, iv),
+            )
             val ciphertext = ByteArrayOutputStream().use { buffer ->
                 input.copyTo(buffer)
                 buffer.toByteArray()
@@ -91,26 +90,7 @@ class EncryptedFileStore(context: Context) {
         return file
     }
 
-    private fun key(): SecretKey {
-        val keyStore = KeyStore.getInstance(ANDROID_KEY_STORE).apply { load(null) }
-        (keyStore.getKey(KEY_ALIAS, null) as? SecretKey)?.let { return it }
-
-        val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEY_STORE)
-        generator.init(
-            KeyGenParameterSpec.Builder(
-                KEY_ALIAS,
-                KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT,
-            )
-                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-                .setKeySize(256)
-                .build(),
-        )
-        return generator.generateKey()
-    }
-
     private companion object {
-        const val ANDROID_KEY_STORE = "AndroidKeyStore"
         const val KEY_ALIAS = "luma-case-files-v1"
         const val TRANSFORMATION = "AES/GCM/NoPadding"
         const val IV_BYTES = 12

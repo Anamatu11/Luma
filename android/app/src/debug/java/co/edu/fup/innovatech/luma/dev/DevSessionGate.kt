@@ -55,6 +55,14 @@ fun DevSessionGate(
                     onSignOut()
                 },
             )
+            if (authenticationError != null) {
+                Text(
+                    text = authenticationError,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
             Box(
                 Modifier
                     .weight(1f)
