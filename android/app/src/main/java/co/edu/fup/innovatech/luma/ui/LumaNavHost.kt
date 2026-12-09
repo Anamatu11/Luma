@@ -29,6 +29,7 @@ import co.edu.fup.innovatech.luma.ui.panel.PanelScreen
 import co.edu.fup.innovatech.luma.ui.promoter.PromoterHomeScreen
 import co.edu.fup.innovatech.luma.ui.promoter.PromoterHomeUiState
 import co.edu.fup.innovatech.luma.ui.result.ResultScreen
+import co.edu.fup.innovatech.luma.ui.review.SpecialistHomeScreen
 
 private object Routes {
     const val SIGN_IN_REQUIRED = "acceso-requerido"
@@ -96,6 +97,13 @@ fun LumaNavHost(
                             AdminHomeScreen(
                                 session = session,
                                 isOidcAuthenticated = isOidcAuthenticated,
+                                onSignOut = onSignOut,
+                            )
+                        } else if (session.role == UserRole.CLINICAL_REVIEWER) {
+                            SpecialistHomeScreen(
+                                session = session,
+                                isOidcAuthenticated = isOidcAuthenticated,
+                                onSignIn = onSignIn,
                                 onSignOut = onSignOut,
                             )
                         } else {

@@ -1,0 +1,515 @@
+package co.edu.fup.innovatech.luma.ui.review
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.rememberTransformableState
+import androidx.compose.foundation.gestures.transformable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import co.edu.fup.innovatech.luma.domain.model.FitzpatrickGroup
+import co.edu.fup.innovatech.luma.domain.model.LesionClass
+import co.edu.fup.innovatech.luma.domain.model.ReviewDraft
+import co.edu.fup.innovatech.luma.domain.model.ReviewableCaseSummary
+import java.util.Locale
+
+@Composable
+fun CaseReviewDetailScreen(
+    caseSummary: ReviewableCaseSummary,
+    draft: ReviewDraft,
+    submissionState: ReviewSubmissionUiState,
+    onDraftChange: (ReviewDraft) -> Unit,
+    onSubmit: () -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val isSubmitting = submissionState is ReviewSubmissionUiState.Submitting
+
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = {
+            Surface(
+                color = MaterialTheme.colorScheme.surface,
+                shadowElevation = 1.dp,
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    IconButton(onClick = onBack, enabled = !isSubmitting) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                            contentDescription = "Volver a la cola",
+                        )
+                    }
+                    Column {
+                        Text(
+                            text = "Caso #${caseSummary.caseId.take(4).uppercase(Locale.ROOT)} · " +
+                                caseSummary.healthFacility,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Text(
+                            text = "Volver a la cola",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        },
+        bottomBar = {
+            Surface(
+                color = MaterialTheme.colorScheme.surface,
+                shadowElevation = 4.dp,
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    if (draft.fitzpatrickGroup == null) {
+                        Text(
+                            text = "Elige el grupo Fitzpatrick para guardar",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = AmberHighPriorityText,
+                            fontWeight = FontWeight.Medium,
+                        )
+                    }
+                    if (submissionState is ReviewSubmissionUiState.Error) {
+                        Text(
+                            text = submissionState.message,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        OutlinedButton(
+                            onClick = onBack,
+                            enabled = !isSubmitting,
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text("Omitir por ahora")
+                        }
+                        Button(
+                            onClick = onSubmit,
+                            enabled = draft.canSubmit && !isSubmitting,
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text(if (isSubmitting) "Guardando…" else "Guardar revisión")
+                        }
+                    }
+                }
+            }
+        },
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            ZoomableLesionViewerCard(caseSummary = caseSummary)
+            CaseMetadataCard(caseSummary = caseSummary)
+            ModelScoresCard(caseSummary = caseSummary)
+            ClinicalReviewFormCard(
+                draft = draft,
+                enabled = !isSubmitting,
+                onDraftChange = onDraftChange,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ZoomableLesionViewerCard(caseSummary: ReviewableCaseSummary) {
+    var zoomScale by remember(caseSummary.caseId) { mutableFloatStateOf(LesionPhotoZoom.MIN) }
+    var panOffset by remember(caseSummary.caseId) { mutableStateOf(Offset.Zero) }
+    val transformState = rememberTransformableState { zoomChange, offsetChange, _ ->
+        val updatedScale = LesionPhotoZoom.clamp(zoomScale * zoomChange)
+        zoomScale = updatedScale
+        panOffset = if (updatedScale > LesionPhotoZoom.MIN) panOffset + offsetChange else Offset.Zero
+    }
+
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        shape = RoundedCornerShape(8.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(210.dp)
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                    .clipToBounds()
+                    .transformable(state = transformState),
+                contentAlignment = Alignment.Center,
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.graphicsLayer(
+                        scaleX = zoomScale,
+                        scaleY = zoomScale,
+                        translationX = panOffset.x,
+                        translationY = panOffset.y,
+                    ),
+                ) {
+                    Text(
+                        text = if (caseSummary.imageAvailable) {
+                            "Fotografía clínica · ${caseSummary.bodyZone.displayLabel()}"
+                        } else {
+                            "Fotografía no disponible en el servidor"
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Medium,
+                    )
+                    Text(
+                        text = if (caseSummary.imageAvailable) {
+                            "Se cargará por canal autenticado (Sprint 2)"
+                        } else {
+                            "Sin imagen adjunta o retirada tras política de privacidad"
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "Pellizca para ampliar",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    OutlinedButton(
+                        onClick = {
+                            zoomScale = LesionPhotoZoom.zoomOut(zoomScale)
+                            if (zoomScale == LesionPhotoZoom.MIN) panOffset = Offset.Zero
+                        },
+                        enabled = zoomScale > LesionPhotoZoom.MIN,
+                    ) {
+                        Text("−")
+                    }
+                    Text(
+                        text = String.format(Locale("es", "CO"), "%.1f×", zoomScale),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    OutlinedButton(
+                        onClick = { zoomScale = LesionPhotoZoom.zoomIn(zoomScale) },
+                        enabled = zoomScale < LesionPhotoZoom.MAX,
+                    ) {
+                        Text("+")
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CaseMetadataCard(caseSummary: ReviewableCaseSummary) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        shape = RoundedCornerShape(8.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text(
+                text = "Datos anónimos del caso",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+            )
+            MetadataRow("Zona", caseSummary.bodyZone.displayLabel())
+            MetadataRow("Evolución", caseSummary.evolution.displayLabel())
+            MetadataRow(
+                "Edad · sexo",
+                "${formatApproximateAge(caseSummary.approxAge, caseSummary.approxAgeUnit)} · " +
+                    caseSummary.sex.displayLabel(),
+            )
+            MetadataRow("Recibido", caseSummary.receivedAt.take(16).replace('T', ' '))
+        }
+    }
+}
+
+@Composable
+private fun MetadataRow(label: String, value: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodySmall,
+            fontWeight = FontWeight.Medium,
+        )
+    }
+}
+
+@Composable
+private fun ModelScoresCard(caseSummary: ReviewableCaseSummary) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        shape = RoundedCornerShape(8.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    text = "Resultado de la app",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Text(
+                    text = "${caseSummary.modelVersion} · MindSpore Lite",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (caseSummary.isInconclusive) {
+                Text(
+                    text = "Resultado orientativo no concluyente (baja certeza)",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = AmberHighPriorityText,
+                )
+            }
+            LesionClass.entries.forEach { lesion ->
+                val score = caseSummary.classScores[lesion]
+                val barColor = if (lesion == LesionClass.MALIGNANT) {
+                    AmberHighPriorityBorder
+                } else {
+                    MaterialTheme.colorScheme.primary
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(
+                            text = lesion.displayLabel(),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                        Text(
+                            text = formatProbabilityEs(score),
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                    LinearProgressIndicator(
+                        progress = { score },
+                        color = barColor,
+                        trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(6.dp)
+                            .clip(RoundedCornerShape(3.dp)),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ClinicalReviewFormCard(
+    draft: ReviewDraft,
+    enabled: Boolean,
+    onDraftChange: (ReviewDraft) -> Unit,
+) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        shape = RoundedCornerShape(8.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                text = "Tu revisión",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+            )
+
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = "Etiqueta clínica (preseleccionada con la predicción)",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    LesionClass.entries.forEach { lesion ->
+                        FilterChip(
+                            selected = draft.selectedLabel == lesion,
+                            onClick = { onDraftChange(draft.copy(selectedLabel = lesion)) },
+                            enabled = enabled,
+                            label = { Text(lesion.displayLabel()) },
+                        )
+                    }
+                }
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = "Grupo Fitzpatrick (obligatorio)",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FitzpatrickGroup.entries.forEach { group ->
+                        FilterChip(
+                            selected = draft.fitzpatrickGroup == group,
+                            onClick = { onDraftChange(draft.copy(fitzpatrickGroup = group)) },
+                            enabled = enabled,
+                            leadingIcon = {
+                                Box(
+                                    modifier = Modifier
+                                        .size(12.dp)
+                                        .clip(CircleShape)
+                                        .background(fitzpatrickSwatchColor(group)),
+                                )
+                            },
+                            label = { Text(group.code) },
+                        )
+                    }
+                }
+            }
+
+            OutlinedTextField(
+                value = draft.comment,
+                onValueChange = { text ->
+                    if (text.length <= ReviewDraft.MAX_COMMENT_LENGTH) {
+                        onDraftChange(draft.copy(comment = text))
+                    }
+                },
+                enabled = enabled,
+                label = { Text("Comentario clínico (opcional)") },
+                placeholder = { Text("Hallazgos, sugerencia de conducta…") },
+                supportingText = {
+                    Text("${draft.comment.length} / ${ReviewDraft.MAX_COMMENT_LENGTH} · No incluir datos personales")
+                },
+                minLines = 2,
+                maxLines = 4,
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Candidato para entrenamiento",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Medium,
+                    )
+                    Text(
+                        text = if (draft.canMarkAsTrainingCandidate) {
+                            "Tu revisión no reentrena el modelo automáticamente."
+                        } else {
+                            "No disponible: el paciente no autorizó uso en investigación."
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+                Switch(
+                    checked = draft.candidateForTraining,
+                    onCheckedChange = { checked ->
+                        if (draft.canMarkAsTrainingCandidate) {
+                            onDraftChange(draft.copy(candidateForTraining = checked))
+                        }
+                    },
+                    enabled = enabled && draft.canMarkAsTrainingCandidate,
+                )
+            }
+        }
+    }
+}
