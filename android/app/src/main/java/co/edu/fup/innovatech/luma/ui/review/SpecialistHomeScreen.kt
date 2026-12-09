@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import co.edu.fup.innovatech.luma.data.remote.review.ClinicalReviewRepository
 import co.edu.fup.innovatech.luma.data.remote.review.ReviewServiceResult
 import co.edu.fup.innovatech.luma.data.remote.review.UnconfiguredClinicalReviewRepository
+import co.edu.fup.innovatech.luma.domain.model.ClinicalReview
 import co.edu.fup.innovatech.luma.domain.model.ReviewDraft
 import co.edu.fup.innovatech.luma.domain.model.ReviewQueueFilter
 import co.edu.fup.innovatech.luma.domain.model.ReviewableCaseSummary
@@ -64,16 +65,22 @@ fun SpecialistHomeScreen(
     val coroutineScope = rememberCoroutineScope()
     var selectedTab by remember { mutableStateOf(SpecialistTab.QUEUE) }
     var filter by remember { mutableStateOf(ReviewQueueFilter()) }
-    var reloadTrigger by remember { mutableIntStateOf(0) }
+    var queueReloadTrigger by remember { mutableIntStateOf(0) }
+    var historyReloadTrigger by remember { mutableIntStateOf(0) }
+
     var queueState by remember { mutableStateOf<ReviewQueueUiState>(ReviewQueueUiState.Loading) }
+    var historyState by remember {
+        mutableStateOf<ReviewedHistoryUiState>(ReviewedHistoryUiState.Loading)
+    }
 
     var selectedCase by remember { mutableStateOf<ReviewableCaseSummary?>(null) }
     var activeDraft by remember { mutableStateOf<ReviewDraft?>(null) }
+    var confirmedReview by remember { mutableStateOf<ClinicalReview?>(null) }
     var submissionState by remember {
         mutableStateOf<ReviewSubmissionUiState>(ReviewSubmissionUiState.Idle)
     }
 
-    LaunchedEffect(session.userId, session.role, isOidcAuthenticated, reloadTrigger) {
+    LaunchedEffect(session.userId, session.role, isOidcAuthenticated, queueReloadTrigger) {
         if (!session.role.canAccess(RoleFeature.REVIEW_CASES)) {
             queueState = ReviewQueueUiState.ForbiddenRole
             return@LaunchedEffect
@@ -86,6 +93,52 @@ fun SpecialistHomeScreen(
             ReviewServiceResult.Forbidden -> ReviewQueueUiState.ForbiddenRole
             is ReviewServiceResult.Failure -> ReviewQueueUiState.Error(result.message)
         }
+    }
+
+    LaunchedEffect(
+        session.userId,
+        session.role,
+        isOidcAuthenticated,
+        selectedTab,
+        historyReloadTrigger,
+    ) {
+        if (selectedTab != SpecialistTab.REVIEWED) return@LaunchedEffect
+        if (!session.role.canAccess(RoleFeature.REVIEW_CASES)) {
+            historyState = ReviewedHistoryUiState.ForbiddenRole
+            return@LaunchedEffect
+        }
+        historyState = ReviewedHistoryUiState.Loading
+        historyState = when (val result = reviewRepository.fetchReviewedHistory()) {
+            is ReviewServiceResult.Success -> ReviewedHistoryUiState.Ready(result.data)
+            ReviewServiceResult.ServiceNotConnected -> ReviewedHistoryUiState.ServiceNotConnected
+            ReviewServiceResult.Unauthorized -> ReviewedHistoryUiState.SignInRequired
+            ReviewServiceResult.Forbidden -> ReviewedHistoryUiState.ForbiddenRole
+            is ReviewServiceResult.Failure -> ReviewedHistoryUiState.Error(result.message)
+        }
+    }
+
+    val savedReview = confirmedReview
+    if (savedReview != null) {
+        val remainingCases = (queueState as? ReviewQueueUiState.Ready)?.allCases.orEmpty()
+        val nextCase = pickNextCaseForReview(remainingCases, filter)
+        ReviewConfirmationScreen(
+            review = savedReview,
+            remainingQueueCount = remainingCases.size,
+            hasNextCase = nextCase != null,
+            onOpenNextCase = {
+                confirmedReview = null
+                if (nextCase != null) {
+                    selectedCase = nextCase
+                    activeDraft = createInitialReviewDraft(nextCase)
+                    submissionState = ReviewSubmissionUiState.Idle
+                }
+            },
+            onBackToQueue = {
+                confirmedReview = null
+                submissionState = ReviewSubmissionUiState.Idle
+            },
+        )
+        return
     }
 
     val openCase = selectedCase
@@ -108,20 +161,26 @@ fun SpecialistHomeScreen(
                 coroutineScope.launch {
                     when (val result = reviewRepository.submitReview(draftToSubmit)) {
                         is ReviewServiceResult.Success -> {
-                            submissionState = ReviewSubmissionUiState.Saved(result.data)
-                            val current = queueState
-                            if (current is ReviewQueueUiState.Ready) {
+                            val currentQueue = queueState
+                            if (currentQueue is ReviewQueueUiState.Ready) {
                                 queueState = ReviewQueueUiState.Ready(
-                                    current.allCases.filterNot { it.caseId == openCase.caseId },
+                                    currentQueue.allCases.filterNot { it.caseId == openCase.caseId },
+                                )
+                            }
+                            val currentHistory = historyState
+                            if (currentHistory is ReviewedHistoryUiState.Ready) {
+                                historyState = ReviewedHistoryUiState.Ready(
+                                    listOf(result.data) + currentHistory.reviews,
                                 )
                             }
                             selectedCase = null
                             activeDraft = null
                             submissionState = ReviewSubmissionUiState.Idle
+                            confirmedReview = result.data
                         }
                         ReviewServiceResult.ServiceNotConnected -> {
                             submissionState = ReviewSubmissionUiState.Error(
-                                "El servicio de revisiones aún no está conectado (Sprint 2).",
+                                "El servicio de revisiones aún no está conectado.",
                             )
                         }
                         ReviewServiceResult.Unauthorized -> {
@@ -232,18 +291,16 @@ fun SpecialistHomeScreen(
                             activeDraft = createInitialReviewDraft(chosen)
                             submissionState = ReviewSubmissionUiState.Idle
                         },
-                        onRetry = { reloadTrigger += 1 },
+                        onRetry = { queueReloadTrigger += 1 },
                         onSignIn = onSignIn,
                     )
                 }
                 SpecialistTab.REVIEWED -> {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        StatusMessageCard(
-                            title = "Historial de casos revisados (F2.4)",
-                            body = "El historial auditado de revisiones se habilitará al conectar " +
-                                "la API de revisiones y cerrar la vista F2.4.",
-                        )
-                    }
+                    ReviewedHistoryScreen(
+                        uiState = historyState,
+                        onRetry = { historyReloadTrigger += 1 },
+                        onSignIn = onSignIn,
+                    )
                 }
                 SpecialistTab.PROFILE -> {
                     Column(

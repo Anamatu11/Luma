@@ -3,9 +3,11 @@ package co.edu.fup.innovatech.luma.ui.review
 import co.edu.fup.innovatech.luma.domain.model.BodyZone
 import co.edu.fup.innovatech.luma.domain.model.CaseStatus
 import co.edu.fup.innovatech.luma.domain.model.ClassScores
+import co.edu.fup.innovatech.luma.domain.model.ClinicalReview
 import co.edu.fup.innovatech.luma.domain.model.Evolution
 import co.edu.fup.innovatech.luma.domain.model.FitzpatrickGroup
 import co.edu.fup.innovatech.luma.domain.model.LesionClass
+import co.edu.fup.innovatech.luma.domain.model.ReviewOutcome
 import co.edu.fup.innovatech.luma.domain.model.ReviewQueueFilter
 import co.edu.fup.innovatech.luma.domain.model.ReviewQueueSort
 import co.edu.fup.innovatech.luma.domain.model.ReviewableCaseSummary
@@ -90,6 +92,76 @@ class SpecialistReviewStateTest {
         assertEquals(1.0f, LesionPhotoZoom.zoomOut(1.0f), 0.001f)
         assertEquals(1.5f, LesionPhotoZoom.zoomIn(1.0f), 0.001f)
         assertEquals(3.0f, LesionPhotoZoom.zoomIn(3.0f), 0.001f)
+    }
+
+    @Test
+    fun pickNextCasePrefersActiveFilterAndFallsBackToGlobalPriority() {
+        val filterTimbio = ReviewQueueFilter(healthFacility = "Timbío")
+        val matchingFilter = pickNextCaseForReview(
+            remainingCases = listOf(casePiendamoMedium, caseTimbioBenign),
+            activeFilter = filterTimbio,
+        )
+        assertEquals(caseTimbioBenign.caseId, matchingFilter?.caseId)
+
+        val fallbackGlobal = pickNextCaseForReview(
+            remainingCases = listOf(casePiendamoMedium),
+            activeFilter = filterTimbio,
+        )
+        assertEquals(casePiendamoMedium.caseId, fallbackGlobal?.caseId)
+        assertNull(pickNextCaseForReview(emptyList(), filterTimbio))
+    }
+
+    @Test
+    fun summarizeReviewedHistoryAndFormatSubtitleMatchAuditCopy() {
+        val confirmed = ClinicalReview(
+            reviewId = "aaaa1111-1111-4111-8111-111111111111",
+            caseId = caseTimbioBenign.caseId,
+            reviewerUserId = "bbbb2222-2222-4222-8222-222222222222",
+            healthFacility = "Hospital Timbío",
+            predictedClass = LesionClass.BENIGN,
+            finalLabel = LesionClass.BENIGN,
+            fitzpatrickGroup = FitzpatrickGroup.III_IV,
+            outcome = ReviewOutcome.CONFIRMED,
+            comment = null,
+            candidateForTraining = false,
+            reviewedAt = "2026-12-09T16:00:00Z",
+        )
+        val correctedFromBenign = confirmed.copy(
+            reviewId = "cccc3333-3333-4333-8333-333333333333",
+            caseId = caseElTamboHigh.caseId,
+            healthFacility = "El Tambo",
+            predictedClass = LesionClass.BENIGN,
+            finalLabel = LesionClass.MALIGNANT,
+            fitzpatrickGroup = FitzpatrickGroup.V_VI,
+            outcome = ReviewOutcome.CORRECTED,
+        )
+        val correctedFromInconclusive = confirmed.copy(
+            reviewId = "dddd4444-4444-4444-8444-444444444444",
+            predictedClass = null,
+            finalLabel = LesionClass.NON_NEOPLASTIC,
+            fitzpatrickGroup = FitzpatrickGroup.I_II,
+            outcome = ReviewOutcome.CORRECTED,
+        )
+
+        val stats = summarizeReviewedHistory(
+            listOf(confirmed, correctedFromBenign, correctedFromInconclusive),
+        )
+        assertEquals(3, stats.totalCount)
+        assertEquals(2, stats.correctedCount)
+        assertEquals(1, stats.confirmedCount)
+
+        assertEquals(
+            "Confirmó la predicción · Fitzpatrick III–IV",
+            formatReviewComparisonSubtitle(confirmed),
+        )
+        assertEquals(
+            "App: Benigno → Maligno · Fitzpatrick V–VI",
+            formatReviewComparisonSubtitle(correctedFromBenign),
+        )
+        assertEquals(
+            "App: No concluyente → No neoplásico · Fitzpatrick I–II",
+            formatReviewComparisonSubtitle(correctedFromInconclusive),
+        )
     }
 
     private fun sampleCase(

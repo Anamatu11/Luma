@@ -7,6 +7,7 @@ import co.edu.fup.innovatech.luma.domain.model.Evolution
 import co.edu.fup.innovatech.luma.domain.model.EvolutionUnit
 import co.edu.fup.innovatech.luma.domain.model.LesionClass
 import co.edu.fup.innovatech.luma.domain.model.ReviewDraft
+import co.edu.fup.innovatech.luma.domain.model.ReviewOutcome
 import co.edu.fup.innovatech.luma.domain.model.ReviewQueueFilter
 import co.edu.fup.innovatech.luma.domain.model.ReviewQueueSort
 import co.edu.fup.innovatech.luma.domain.model.ReviewableCaseSummary
@@ -39,6 +40,23 @@ sealed interface ReviewSubmissionUiState {
     data class Saved(val review: ClinicalReview) : ReviewSubmissionUiState
     data class Error(val message: String) : ReviewSubmissionUiState
 }
+
+/** Estado visual explícito del historial de revisiones completadas (F2.4). */
+sealed interface ReviewedHistoryUiState {
+    data object Loading : ReviewedHistoryUiState
+    data object ServiceNotConnected : ReviewedHistoryUiState
+    data object SignInRequired : ReviewedHistoryUiState
+    data object ForbiddenRole : ReviewedHistoryUiState
+    data class Error(val message: String) : ReviewedHistoryUiState
+    data class Ready(val reviews: List<ClinicalReview>) : ReviewedHistoryUiState
+}
+
+/** Resumen cuantitativo de concordancia y correcciones mostradas en el encabezado de F2.4. */
+data class ReviewedHistoryStats(
+    val totalCount: Int,
+    val correctedCount: Int,
+    val confirmedCount: Int,
+)
 
 object LesionPhotoZoom {
     const val MIN: Float = 1.0f
@@ -77,6 +95,40 @@ fun filterAndSortReviewQueue(
             filtered.sortedByDescending { it.receivedAt }
     }
 }
+
+/**
+ * Selecciona el siguiente caso pendiente tras guardar una revisión en F2.3:
+ * prioriza primero dentro del filtro activo y, si ya no quedan en ese filtro, toma el más prioritario global.
+ */
+fun pickNextCaseForReview(
+    remainingCases: List<ReviewableCaseSummary>,
+    activeFilter: ReviewQueueFilter,
+): ReviewableCaseSummary? =
+    filterAndSortReviewQueue(remainingCases, activeFilter).firstOrNull()
+        ?: filterAndSortReviewQueue(
+            remainingCases,
+            ReviewQueueFilter(sortBy = activeFilter.sortBy),
+        ).firstOrNull()
+
+/** Calcula los conteos de total, corregidos y confirmados para F2.4. */
+fun summarizeReviewedHistory(reviews: List<ClinicalReview>): ReviewedHistoryStats {
+    val corrected = reviews.count { it.outcome == ReviewOutcome.CORRECTED }
+    return ReviewedHistoryStats(
+        totalCount = reviews.size,
+        correctedCount = corrected,
+        confirmedCount = reviews.size - corrected,
+    )
+}
+
+/** Formatea la línea de trazabilidad `App -> Especialista · Fitzpatrick` mostrada en F2.4. */
+fun formatReviewComparisonSubtitle(review: ClinicalReview): String =
+    if (review.outcome == ReviewOutcome.CONFIRMED) {
+        "Confirmó la predicción · Fitzpatrick ${review.fitzpatrickGroup.code}"
+    } else {
+        val originalLabel = review.predictedClass?.displayLabel() ?: "No concluyente"
+        "App: $originalLabel → ${review.finalLabel.displayLabel()} · " +
+            "Fitzpatrick ${review.fitzpatrickGroup.code}"
+    }
 
 /**
  * Inicializa el formulario F2.2 preseleccionando la clase sugerida por el modelo,
