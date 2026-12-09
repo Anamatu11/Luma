@@ -6,12 +6,14 @@ from fastapi.responses import JSONResponse
 from app.db.session import check_database
 from app.routers.auth import router as auth_router
 from app.routers.cases import router as cases_router
+from app.routers.reviews import router as reviews_router
 
 logger = logging.getLogger(__name__)
 
 app = FastAPI(title="LUMA API", version="0.1.0")
 app.include_router(auth_router)
 app.include_router(cases_router)
+app.include_router(reviews_router)
 
 
 @app.get("/health")

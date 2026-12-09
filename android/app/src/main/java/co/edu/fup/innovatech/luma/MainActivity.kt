@@ -17,6 +17,8 @@ import co.edu.fup.innovatech.luma.data.remote.AccessTokenProvider
 import co.edu.fup.innovatech.luma.data.remote.LumaCasesHttpApi
 import co.edu.fup.innovatech.luma.data.remote.LumaCasesRepository
 import co.edu.fup.innovatech.luma.data.remote.RetrofitLumaCasesRepository
+import co.edu.fup.innovatech.luma.data.remote.review.ClinicalReviewRepository
+import co.edu.fup.innovatech.luma.data.remote.review.RetrofitClinicalReviewRepository
 import co.edu.fup.innovatech.luma.dev.DevSessionGate
 import co.edu.fup.innovatech.luma.domain.model.UserSession
 import co.edu.fup.innovatech.luma.ui.LumaNavHost
@@ -134,6 +136,14 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private val reviewRepository: ClinicalReviewRepository by lazy {
+        RetrofitClinicalReviewRepository.createOrDefault(
+            baseUrl = BuildConfig.LUMA_API_BASE_URL,
+            accessTokenProvider = accessTokenProvider,
+            isAuthenticatedProvider = { authenticatedSession != null },
+        )
+    }
+
     private val authorizationLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult(),
     ) { result ->
@@ -205,6 +215,7 @@ class MainActivity : ComponentActivity() {
                         onSignOut = ::signOut,
                         casesRepository = casesRepository,
                         accessTokenProvider = accessTokenProvider,
+                        reviewRepository = reviewRepository,
                     )
                 }
             }

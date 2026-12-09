@@ -18,6 +18,8 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import co.edu.fup.innovatech.luma.data.remote.AccessTokenProvider
 import co.edu.fup.innovatech.luma.data.remote.LumaCasesRepository
+import co.edu.fup.innovatech.luma.data.remote.review.ClinicalReviewRepository
+import co.edu.fup.innovatech.luma.data.remote.review.UnconfiguredClinicalReviewRepository
 import co.edu.fup.innovatech.luma.domain.model.RoleFeature
 import co.edu.fup.innovatech.luma.domain.model.UserRole
 import co.edu.fup.innovatech.luma.domain.model.UserSession
@@ -55,6 +57,7 @@ fun LumaNavHost(
     onSignOut: () -> Unit = {},
     casesRepository: LumaCasesRepository? = null,
     accessTokenProvider: AccessTokenProvider? = null,
+    reviewRepository: ClinicalReviewRepository = UnconfiguredClinicalReviewRepository,
 ) {
     Scaffold { padding ->
         key(session?.userId, session?.role) {
@@ -105,6 +108,7 @@ fun LumaNavHost(
                                 isOidcAuthenticated = isOidcAuthenticated,
                                 onSignIn = onSignIn,
                                 onSignOut = onSignOut,
+                                reviewRepository = reviewRepository,
                             )
                         } else {
                             RoleHomeScreen(
