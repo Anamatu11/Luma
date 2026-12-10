@@ -25,13 +25,16 @@ interface ClinicalReviewRepository {
 
     suspend fun fetchCaseDetail(caseId: String): ReviewServiceResult<ReviewableCaseSummary>
 
+    /** Descarga en memoria RAM (sin caché en disco) la fotografía clínica autenticada para F2.2. */
+    suspend fun fetchCaseImage(caseId: String): ReviewServiceResult<ByteArray>
+
     suspend fun submitReview(draft: ReviewDraft): ReviewServiceResult<ClinicalReview>
 
     suspend fun fetchReviewedHistory(): ReviewServiceResult<List<ClinicalReview>>
 }
 
 /**
- * Implementación por defecto mientras el servicio remoto de revisiones no está conectado (Sprints 0–1).
+ * Implementación por defecto mientras el servicio remoto de revisiones no está conectado.
  * Nunca devuelve casos ficticios en código operativo.
  */
 object UnconfiguredClinicalReviewRepository : ClinicalReviewRepository {
@@ -42,6 +45,10 @@ object UnconfiguredClinicalReviewRepository : ClinicalReviewRepository {
     override suspend fun fetchCaseDetail(
         caseId: String,
     ): ReviewServiceResult<ReviewableCaseSummary> = ReviewServiceResult.ServiceNotConnected
+
+    override suspend fun fetchCaseImage(
+        caseId: String,
+    ): ReviewServiceResult<ByteArray> = ReviewServiceResult.ServiceNotConnected
 
     override suspend fun submitReview(
         draft: ReviewDraft,

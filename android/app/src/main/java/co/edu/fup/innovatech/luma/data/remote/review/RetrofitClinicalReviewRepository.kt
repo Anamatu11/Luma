@@ -18,6 +18,8 @@ import co.edu.fup.innovatech.luma.domain.model.Sex
 import com.google.gson.Gson
 import com.google.gson.annotations.SerializedName
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import retrofit2.HttpException
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
@@ -28,6 +30,8 @@ import retrofit2.http.POST
 import retrofit2.http.Path
 import retrofit2.http.Query
 import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URL
 
 internal interface ClinicalReviewHttpApi {
     @GET("api/v1/reviews/queue")
@@ -178,6 +182,57 @@ class RetrofitClinicalReviewRepository internal constructor(
         caseId: String,
     ): ReviewServiceResult<ReviewableCaseSummary> = executeAuthorizedCall { bearer ->
         api.fetchCaseDetail(authorization = bearer, caseId = caseId).toDomain(baseUrl)
+    }
+
+    override suspend fun fetchCaseImage(
+        caseId: String,
+    ): ReviewServiceResult<ByteArray> {
+        if (!isAuthenticatedProvider()) {
+            return ReviewServiceResult.Unauthorized
+        }
+        return try {
+            val token = accessTokenProvider.freshAccessToken()
+            if (token.isBlank()) {
+                return ReviewServiceResult.Unauthorized
+            }
+            withContext(Dispatchers.IO) {
+                val normalizedBase = if (baseUrl.endsWith("/")) baseUrl else "$baseUrl/"
+                val connection = (URL("${normalizedBase}api/v1/cases/$caseId/image")
+                    .openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    connectTimeout = 15_000
+                    readTimeout = 15_000
+                    useCaches = false
+                    setRequestProperty("Authorization", "Bearer $token")
+                }
+                try {
+                    when (val code = connection.responseCode) {
+                        200 -> {
+                            val bytes = connection.inputStream.use { it.readBytes() }
+                            if (bytes.isEmpty()) {
+                                ReviewServiceResult.Failure("La imagen recibida está vacía.")
+                            } else {
+                                ReviewServiceResult.Success(bytes)
+                            }
+                        }
+                        401 -> ReviewServiceResult.Unauthorized
+                        403 -> ReviewServiceResult.Forbidden
+                        404 -> ReviewServiceResult.Failure("La fotografía ya no está disponible.")
+                        else -> ReviewServiceResult.Failure(
+                            "No fue posible descargar la fotografía ($code).",
+                        )
+                    }
+                } finally {
+                    connection.disconnect()
+                }
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (ioError: IOException) {
+            ReviewServiceResult.Failure(
+                ioError.message ?: "Error de red al descargar la fotografía.",
+            )
+        }
     }
 
     override suspend fun submitReview(

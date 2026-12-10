@@ -1,6 +1,11 @@
 package co.edu.fup.innovatech.luma.ui.review
 
+import android.graphics.BitmapFactory
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.rememberTransformableState
 import androidx.compose.foundation.gestures.transformable
@@ -56,6 +61,14 @@ import co.edu.fup.innovatech.luma.domain.model.ReviewDraft
 import co.edu.fup.innovatech.luma.domain.model.ReviewableCaseSummary
 import java.util.Locale
 
+/** Estado de la fotografía clínica en F2.2; los bytes viven solo en memoria, nunca en disco. */
+sealed interface CaseImageUiState {
+    data object NotRequested : CaseImageUiState
+    data object Loading : CaseImageUiState
+    class Loaded(val bytes: ByteArray) : CaseImageUiState
+    data class Unavailable(val message: String) : CaseImageUiState
+}
+
 @Composable
 fun CaseReviewDetailScreen(
     caseSummary: ReviewableCaseSummary,
@@ -64,6 +77,7 @@ fun CaseReviewDetailScreen(
     onDraftChange: (ReviewDraft) -> Unit,
     onSubmit: () -> Unit,
     onBack: () -> Unit,
+    imageState: CaseImageUiState = CaseImageUiState.NotRequested,
     modifier: Modifier = Modifier,
 ) {
     val isSubmitting = submissionState is ReviewSubmissionUiState.Submitting
@@ -161,7 +175,7 @@ fun CaseReviewDetailScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            ZoomableLesionViewerCard(caseSummary = caseSummary)
+            ZoomableLesionViewerCard(caseSummary = caseSummary, imageState = imageState)
             CaseMetadataCard(caseSummary = caseSummary)
             ModelScoresCard(caseSummary = caseSummary)
             ClinicalReviewFormCard(
@@ -174,7 +188,15 @@ fun CaseReviewDetailScreen(
 }
 
 @Composable
-private fun ZoomableLesionViewerCard(caseSummary: ReviewableCaseSummary) {
+private fun ZoomableLesionViewerCard(
+    caseSummary: ReviewableCaseSummary,
+    imageState: CaseImageUiState,
+) {
+    val decodedBitmap = remember(imageState) {
+        (imageState as? CaseImageUiState.Loaded)?.bytes?.let { bytes ->
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
+        }
+    }
     var zoomScale by remember(caseSummary.caseId) { mutableFloatStateOf(LesionPhotoZoom.MIN) }
     var panOffset by remember(caseSummary.caseId) { mutableStateOf(Offset.Zero) }
     val transformState = rememberTransformableState { zoomChange, offsetChange, _ ->
@@ -203,33 +225,50 @@ private fun ZoomableLesionViewerCard(caseSummary: ReviewableCaseSummary) {
                     .transformable(state = transformState),
                 contentAlignment = Alignment.Center,
             ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.graphicsLayer(
-                        scaleX = zoomScale,
-                        scaleY = zoomScale,
-                        translationX = panOffset.x,
-                        translationY = panOffset.y,
-                    ),
-                ) {
-                    Text(
-                        text = if (caseSummary.imageAvailable) {
-                            "Fotografía clínica · ${caseSummary.bodyZone.displayLabel()}"
-                        } else {
-                            "Fotografía no disponible en el servidor"
-                        },
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Medium,
-                    )
-                    Text(
-                        text = if (caseSummary.imageAvailable) {
-                            "Se cargará por canal autenticado (Sprint 2)"
-                        } else {
-                            "Sin imagen adjunta o retirada tras política de privacidad"
-                        },
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                val zoomLayer = Modifier.graphicsLayer(
+                    scaleX = zoomScale,
+                    scaleY = zoomScale,
+                    translationX = panOffset.x,
+                    translationY = panOffset.y,
+                )
+                when {
+                    decodedBitmap != null -> {
+                        Image(
+                            bitmap = decodedBitmap,
+                            contentDescription = "Fotografía clínica · ${caseSummary.bodyZone.displayLabel()}",
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.fillMaxSize().then(zoomLayer),
+                        )
+                    }
+                    imageState is CaseImageUiState.Loading -> {
+                        CircularProgressIndicator(modifier = Modifier.size(28.dp), strokeWidth = 2.dp)
+                    }
+                    else -> {
+                        val detail = when {
+                            !caseSummary.imageAvailable ->
+                                "Sin imagen adjunta o retirada tras política de privacidad"
+                            imageState is CaseImageUiState.Unavailable -> imageState.message
+                            imageState is CaseImageUiState.Loaded ->
+                                "No fue posible decodificar la imagen recibida"
+                            else -> "Inicia sesión OIDC para descargar la foto por canal autenticado"
+                        }
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                text = if (caseSummary.imageAvailable) {
+                                    "Fotografía clínica · ${caseSummary.bodyZone.displayLabel()}"
+                                } else {
+                                    "Fotografía no disponible en el servidor"
+                                },
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Medium,
+                            )
+                            Text(
+                                text = detail,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
                 }
             }
 

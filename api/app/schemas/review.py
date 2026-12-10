@@ -106,3 +106,21 @@ class ReviewResponse(BaseModel):
     comment: str | None = None
     candidate_for_training: bool
     reviewed_at: datetime
+
+
+class FacilityReviewSummaryResponse(BaseModel):
+    """Conteo agregado por sede para coordinar con Administración (Sprint 5A).
+
+    No expone datos personales y distingue explícitamente casos de personas únicas.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    health_facility: str
+    health_facility_code: str | None = None
+    received_count: int = Field(ge=0)
+    pending_review_count: int = Field(ge=0)
+    reviewed_count: int = Field(ge=0)
+    confirmed_count: int = Field(ge=0)
+    corrected_count: int = Field(ge=0)
+    unique_people_label: str = "No disponible"

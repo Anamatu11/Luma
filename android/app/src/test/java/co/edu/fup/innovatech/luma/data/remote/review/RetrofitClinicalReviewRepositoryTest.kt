@@ -76,25 +76,35 @@ class RetrofitClinicalReviewRepositoryTest {
                     val method = parts.getOrElse(0) { "GET" }
                     val path = parts.getOrElse(1) { "/" }.substringBefore("?")
                     val code = nextStatusCode
-                    val bodyJson = when {
-                        code != 200 && code != 201 -> """{"detail":"error"}"""
-                        method == "GET" && path.endsWith("/queue") -> "[${sampleCaseJson()}]"
-                        method == "GET" && path.contains("/cases/") -> sampleCaseJson()
-                        method == "POST" && path.contains("/cases/") -> sampleReviewJson()
-                        else -> "[]"
+                    val isImageRequest = method == "GET" && path.endsWith("/image")
+                    val contentType: String
+                    val bodyBytes: ByteArray
+                    if (isImageRequest && code == 200) {
+                        contentType = "image/png"
+                        bodyBytes = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)
+                    } else {
+                        contentType = "application/json"
+                        val bodyJson = when {
+                            code != 200 && code != 201 -> """{"detail":"error"}"""
+                            method == "GET" && path.endsWith("/queue") -> "[${sampleCaseJson()}]"
+                            method == "GET" && path.contains("/cases/") -> sampleCaseJson()
+                            method == "POST" && path.contains("/cases/") -> sampleReviewJson()
+                            else -> "[]"
+                        }
+                        bodyBytes = bodyJson.toByteArray(Charsets.UTF_8)
                     }
-                    val bodyBytes = bodyJson.toByteArray(Charsets.UTF_8)
                     val statusReason = when (code) {
                         200 -> "OK"
                         201 -> "Created"
                         401 -> "Unauthorized"
                         403 -> "Forbidden"
+                        404 -> "Not Found"
                         409 -> "Conflict"
                         else -> "Error"
                     }
                     val headers =
                         "HTTP/1.1 $code $statusReason\r\n" +
-                            "Content-Type: application/json\r\n" +
+                            "Content-Type: $contentType\r\n" +
                             "Content-Length: ${bodyBytes.size}\r\n" +
                             "Connection: close\r\n\r\n"
                     val out = socket.getOutputStream()
@@ -127,6 +137,7 @@ class RetrofitClinicalReviewRepositoryTest {
         )
         assertEquals(ReviewServiceResult.Unauthorized, repository.fetchPendingQueue())
         assertEquals(ReviewServiceResult.Unauthorized, repository.fetchCaseDetail(sampleCaseId))
+        assertEquals(ReviewServiceResult.Unauthorized, repository.fetchCaseImage(sampleCaseId))
         assertEquals(ReviewServiceResult.Unauthorized, repository.submitReview(draft))
         assertEquals(ReviewServiceResult.Unauthorized, repository.fetchReviewedHistory())
         assertEquals(0, callCount.get())
@@ -191,6 +202,26 @@ class RetrofitClinicalReviewRepositoryTest {
             ),
         )
         assertTrue(conflict is ReviewServiceResult.Failure)
+    }
+
+    @Test
+    fun fetchCaseImageDownloadsBytesWithBearerAndHandles404() = runBlocking {
+        val repository = RetrofitClinicalReviewRepository.createOrDefault(
+            baseUrl = baseUrl,
+            accessTokenProvider = AccessTokenProvider { "oidc-specialist-img-jwt" },
+            isAuthenticatedProvider = { true },
+        )
+
+        nextStatusCode = 200
+        val imageResult = repository.fetchCaseImage(sampleCaseId)
+        assertTrue(imageResult is ReviewServiceResult.Success)
+        val bytes = (imageResult as ReviewServiceResult.Success).data
+        assertEquals(8, bytes.size)
+        assertEquals("Bearer oidc-specialist-img-jwt", lastAuthHeader.get())
+
+        nextStatusCode = 404
+        val deletedResult = repository.fetchCaseImage(sampleCaseId)
+        assertTrue(deletedResult is ReviewServiceResult.Failure)
     }
 
     private fun sampleCaseJson() = """

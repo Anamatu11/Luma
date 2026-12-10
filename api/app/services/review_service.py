@@ -2,7 +2,7 @@ import logging
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import case as sql_case, select
+from sqlalchemy import case as sql_case, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -12,6 +12,7 @@ from app.db.models.review import ClinicalReview
 from app.db.models.user import User
 from app.schemas.review import (
     ReviewCreateRequest,
+    ReviewOutcome,
     compute_review_outcome,
     ensure_training_consent,
 )
@@ -198,3 +199,63 @@ def list_completed_reviews(
         .limit(limit),
     ).all()
     return [review_response_data(review, case) for review, case in rows]
+
+
+def summarize_facility_review_states(
+    db: Session,
+    *,
+    received_from: datetime | None = None,
+    received_to: datetime | None = None,
+) -> list[dict[str, object]]:
+    """Agrega casos recibidos, pendientes (SUBMITTED) y validados (REVIEWED) por sede."""
+    query = (
+        select(
+            Case.health_facility,
+            Case.health_facility_code,
+            func.count(Case.id).label("received_count"),
+            func.sum(
+                sql_case((Case.status == CaseStatus.SUBMITTED, 1), else_=0),
+            ).label("pending_review_count"),
+            func.sum(
+                sql_case((Case.status == CaseStatus.REVIEWED, 1), else_=0),
+            ).label("reviewed_count"),
+            func.sum(
+                sql_case(
+                    (ClinicalReview.outcome == ReviewOutcome.CONFIRMED, 1),
+                    else_=0,
+                ),
+            ).label("confirmed_count"),
+            func.sum(
+                sql_case(
+                    (ClinicalReview.outcome == ReviewOutcome.CORRECTED, 1),
+                    else_=0,
+                ),
+            ).label("corrected_count"),
+        )
+        .outerjoin(ClinicalReview, ClinicalReview.case_id == Case.id)
+        .where(Case.consent_analysis.is_(True))
+    )
+    if received_from is not None:
+        query = query.where(Case.received_at >= received_from)
+    if received_to is not None:
+        query = query.where(Case.received_at <= received_to)
+
+    rows = db.execute(
+        query.group_by(Case.health_facility, Case.health_facility_code).order_by(
+            Case.health_facility.asc(),
+        ),
+    ).all()
+
+    return [
+        {
+            "health_facility": row.health_facility,
+            "health_facility_code": row.health_facility_code,
+            "received_count": int(row.received_count or 0),
+            "pending_review_count": int(row.pending_review_count or 0),
+            "reviewed_count": int(row.reviewed_count or 0),
+            "confirmed_count": int(row.confirmed_count or 0),
+            "corrected_count": int(row.corrected_count or 0),
+            "unique_people_label": "No disponible",
+        }
+        for row in rows
+    ]

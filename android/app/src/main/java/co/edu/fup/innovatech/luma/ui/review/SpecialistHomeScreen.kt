@@ -79,6 +79,7 @@ fun SpecialistHomeScreen(
     var submissionState by remember {
         mutableStateOf<ReviewSubmissionUiState>(ReviewSubmissionUiState.Idle)
     }
+    var imageState by remember { mutableStateOf<CaseImageUiState>(CaseImageUiState.NotRequested) }
 
     LaunchedEffect(session.userId, session.role, isOidcAuthenticated, queueReloadTrigger) {
         if (!session.role.canAccess(RoleFeature.REVIEW_CASES)) {
@@ -117,6 +118,26 @@ fun SpecialistHomeScreen(
         }
     }
 
+    LaunchedEffect(selectedCase?.caseId, selectedCase?.imageAvailable, isOidcAuthenticated) {
+        val currentCase = selectedCase
+        if (currentCase == null || !currentCase.imageAvailable) {
+            imageState = CaseImageUiState.NotRequested
+            return@LaunchedEffect
+        }
+        imageState = CaseImageUiState.Loading
+        imageState = when (val result = reviewRepository.fetchCaseImage(currentCase.caseId)) {
+            is ReviewServiceResult.Success -> CaseImageUiState.Loaded(result.data)
+            ReviewServiceResult.ServiceNotConnected ->
+                CaseImageUiState.Unavailable("Servicio de imágenes no conectado")
+            ReviewServiceResult.Unauthorized ->
+                CaseImageUiState.Unavailable("Inicia sesión OIDC para ver la fotografía")
+            ReviewServiceResult.Forbidden ->
+                CaseImageUiState.Unavailable("Tu rol no tiene permiso para ver esta imagen")
+            is ReviewServiceResult.Failure ->
+                CaseImageUiState.Unavailable(result.message)
+        }
+    }
+
     val savedReview = confirmedReview
     if (savedReview != null) {
         val remainingCases = (queueState as? ReviewQueueUiState.Ready)?.allCases.orEmpty()
@@ -148,6 +169,7 @@ fun SpecialistHomeScreen(
             caseSummary = openCase,
             draft = openDraft,
             submissionState = submissionState,
+            imageState = imageState,
             onDraftChange = { updated ->
                 activeDraft = updated
                 if (submissionState is ReviewSubmissionUiState.Error) {
@@ -175,6 +197,7 @@ fun SpecialistHomeScreen(
                             }
                             selectedCase = null
                             activeDraft = null
+                            imageState = CaseImageUiState.NotRequested
                             submissionState = ReviewSubmissionUiState.Idle
                             confirmedReview = result.data
                         }
@@ -202,6 +225,7 @@ fun SpecialistHomeScreen(
             onBack = {
                 selectedCase = null
                 activeDraft = null
+                imageState = CaseImageUiState.NotRequested
                 submissionState = ReviewSubmissionUiState.Idle
             },
         )

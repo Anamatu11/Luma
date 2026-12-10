@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -11,6 +12,7 @@ from app.db.models.case import LesionClass
 from app.db.models.user import User, UserRole
 from app.db.session import get_db
 from app.schemas.review import (
+    FacilityReviewSummaryResponse,
     ReviewableCaseResponse,
     ReviewCreateRequest,
     ReviewResponse,
@@ -23,6 +25,7 @@ from app.services.review_service import (
     list_completed_reviews,
     list_pending_review_cases,
     submit_clinical_review,
+    summarize_facility_review_states,
 )
 
 router = APIRouter(
@@ -114,6 +117,21 @@ def get_reviewed_history(
 ) -> list[ReviewResponse]:
     rows = list_completed_reviews(db, limit=limit, offset=offset)
     return [ReviewResponse(**row) for row in rows]
+
+
+@router.get("/facility-summary", response_model=list[FacilityReviewSummaryResponse])
+def get_facility_review_summary(
+    _admin: Annotated[User, Depends(require_role(UserRole.ADMIN))],
+    db: Annotated[Session, Depends(get_db)],
+    received_from: datetime | None = Query(default=None),
+    received_to: datetime | None = Query(default=None),
+) -> list[FacilityReviewSummaryResponse]:
+    rows = summarize_facility_review_states(
+        db,
+        received_from=received_from,
+        received_to=received_to,
+    )
+    return [FacilityReviewSummaryResponse(**row) for row in rows]
 
 
 __all__ = ["router"]
