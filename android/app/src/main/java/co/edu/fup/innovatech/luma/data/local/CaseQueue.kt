@@ -12,4 +12,7 @@ interface CaseQueue {
 
 interface CaseIntakeStore {
     suspend fun save(intake: CaseIntake, patientFullName: String)
+
+    /** Datos del ingreso sin el nombre del paciente, o null si no existe el borrador. */
+    suspend fun find(id: String): CaseIntake?
 }
