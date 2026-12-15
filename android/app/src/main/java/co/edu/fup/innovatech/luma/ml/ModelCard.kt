@@ -1,9 +1,11 @@
 package co.edu.fup.innovatech.luma.ml
 
 import co.edu.fup.innovatech.luma.domain.model.LesionClass
-import com.google.gson.JsonObject
-import com.google.gson.JsonParseException
-import com.google.gson.JsonParser
+import co.edu.fup.innovatech.luma.ml.CardJson.array
+import co.edu.fup.innovatech.luma.ml.CardJson.check
+import co.edu.fup.innovatech.luma.ml.CardJson.float
+import co.edu.fup.innovatech.luma.ml.CardJson.obj
+import co.edu.fup.innovatech.luma.ml.CardJson.string
 
 /**
  * Datos del modelo empaquetado (`assets/model_card.json`), entregados por la canalización y la
@@ -29,8 +31,6 @@ data class ModelCard(
 
     companion object {
         const val APPROVED_GATE_STATUS = "publishable"
-        private const val EXPECTED_LAYOUT = "NHWC"
-        private const val EXPECTED_RANGE = "RGB 0..1"
         private const val MAX_MODEL_VERSION_LENGTH = 64
         private val OUTPUT_LABELS = mapOf(
             "Maligno" to LesionClass.MALIGNANT,
@@ -40,13 +40,7 @@ data class ModelCard(
 
         /** @throws InvalidModelCardException si la tarjeta no cumple el contrato que usa la app. */
         fun parse(json: String): ModelCard {
-            val root = try {
-                JsonParser.parseString(json).asJsonObject
-            } catch (error: JsonParseException) {
-                throw InvalidModelCardException("La tarjeta del modelo no es un JSON válido", error)
-            } catch (error: IllegalStateException) {
-                throw InvalidModelCardException("La tarjeta del modelo no es un objeto JSON", error)
-            }
+            val root = CardJson.parseRoot(json, "del modelo")
 
             val modelVersion = root.string("model").trim()
             check(modelVersion.isNotEmpty() && modelVersion.length <= MAX_MODEL_VERSION_LENGTH) {
@@ -59,18 +53,7 @@ data class ModelCard(
                 "El umbral de maligno debe estar entre 0 y 1"
             }
             val gateStatus = root.obj("gate").string("status")
-
-            val input = root.obj("input")
-            val shape = input.array("shape").map { it.asInt }
-            check(shape.size == 4 && shape[0] == 1 && shape[3] == 3 && shape[1] == shape[2]) {
-                "La entrada del modelo debe tener forma [1, N, N, 3]"
-            }
-            check(input.string("layout") == EXPECTED_LAYOUT) {
-                "La entrada del modelo debe estar en formato $EXPECTED_LAYOUT"
-            }
-            check(input.string("range") == EXPECTED_RANGE) {
-                "La entrada del modelo debe estar en el rango $EXPECTED_RANGE"
-            }
+            val inputSize = CardJson.inputSize(root)
 
             val classOrder = root.array("output").map { label ->
                 OUTPUT_LABELS[label.asString]
@@ -85,34 +68,9 @@ data class ModelCard(
                 tau = tau,
                 malignantThreshold = malignantThreshold,
                 gateStatus = gateStatus,
-                inputSize = shape[1],
+                inputSize = inputSize,
                 classOrder = classOrder,
             )
         }
-
-        private fun check(condition: Boolean, message: () -> String) {
-            if (!condition) throw InvalidModelCardException(message())
-        }
-
-        private fun JsonObject.obj(name: String): JsonObject =
-            get(name)?.takeIf { it.isJsonObject }?.asJsonObject ?: missing(name)
-
-        private fun JsonObject.array(name: String) =
-            get(name)?.takeIf { it.isJsonArray }?.asJsonArray ?: missing(name)
-
-        private fun JsonObject.string(name: String): String =
-            get(name)?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }?.asString
-                ?: missing(name)
-
-        private fun JsonObject.float(name: String): Float =
-            get(name)?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }?.asFloat
-                ?.takeIf { it.isFinite() }
-                ?: missing(name)
-
-        private fun missing(name: String): Nothing =
-            throw InvalidModelCardException("Falta el campo \"$name\" en la tarjeta del modelo")
     }
 }
-
-class InvalidModelCardException(message: String, cause: Throwable? = null) :
-    IllegalArgumentException(message, cause)

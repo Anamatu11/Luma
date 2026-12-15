@@ -53,7 +53,7 @@ class MainActivity : ComponentActivity() {
     private val isLocalDebugIssuer: Boolean
         get() {
             val issuer = Uri.parse(BuildConfig.LUMA_OIDC_ISSUER_URL)
-            return BuildConfig.DEBUG &&
+            return BuildConfig.LUMA_ALLOW_LOCAL_HTTP_ISSUER &&
                 issuer.scheme == "http" &&
                 issuer.host == "localhost" &&
                 issuer.port == 8080

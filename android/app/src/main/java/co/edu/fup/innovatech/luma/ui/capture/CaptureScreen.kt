@@ -146,6 +146,10 @@ fun CaptureScreen(
     ) {
         Text("Captura guiada (F1.4)", style = MaterialTheme.typography.headlineSmall)
         Text("Centra la lesión, evita reflejos y mantén el teléfono quieto.")
+        Text(
+            "Fotografía solo la lesión sobre la piel; no fotografíes pantallas, papeles ni objetos.",
+            style = MaterialTheme.typography.bodySmall,
+        )
 
         if (hasCameraPermission) {
             AndroidView(
