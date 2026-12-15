@@ -1,0 +1,48 @@
+{
+  "model": "Detector piel v0.1",
+  "date": "2026-12-15",
+  "threshold": 0.36012765765190125,
+  "input": {
+    "shape": [
+      1,
+      224,
+      224,
+      3
+    ],
+    "layout": "NHWC",
+    "range": "RGB 0..1",
+    "crop": "centrado cuadrado, 224x224"
+  },
+  "output": [
+    "Piel",
+    "No piel"
+  ],
+  "groups": {
+    "I-II": {
+      "n_images": 3117,
+      "rejection_rate": 0.0019249278152069298,
+      "ci_low": 0.0008824889517505114,
+      "ci_high": 0.004193577709242472
+    },
+    "III-IV": {
+      "n_images": 2526,
+      "rejection_rate": 0.0035629453681710215,
+      "ci_low": 0.0018756057306447567,
+      "ci_high": 0.0067579782850501376
+    },
+    "V-VI": {
+      "n_images": 742,
+      "rejection_rate": 0.004043126684636119,
+      "ci_low": 0.0013759354275382765,
+      "ci_high": 0.011819359659246905
+    }
+  },
+  "negatives": {
+    "n_images": 1103,
+    "acceptance_rate": 0.003626473254759746
+  },
+  "gate": {
+    "status": "publishable",
+    "reason": "Rechazo <= 2 % por grupo, brecha <= 1 punto, INT8 sin pérdida > 1 punto y aceptación de no piel <= 5 %"
+  }
+}

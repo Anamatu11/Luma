@@ -1,10 +1,12 @@
-Modelo que empaqueta la app (MindSpore Lite, INT8, máx. 50 MB).
+Modelos que empaqueta la app (MindSpore Lite 2.9.0, INT8).
 
-- `luma.ms`: modelo convertido.
-- `model_card.json`: versión, umbral `tau`, formato de entrada/salida y estado de la compuerta.
+- `luma.ms` + `model_card.json`: clasificador (maligno, benigno, no neoplásico). La tarjeta trae
+  versión, umbrales (`threshold`, `tau`), formato de entrada/salida y estado de la compuerta.
+- `skin_detector.ms` + `skin_detector_card.json`: detector "piel / no piel" que se usa antes del
+  clasificador. Si la foto no es de piel, la app pide tomar otra.
 
-Para actualizarlo, reemplazar los dos archivos conservando estos nombres. La app debe leer
-`gate.status` de `model_card.json`: solo un modelo con la compuerta aprobada puede mostrar
-resultados al Promotor.
+Para actualizar un modelo, reemplazar su `.ms` y su tarjeta conservando estos nombres. La app lee
+`gate.status`: solo un modelo con la compuerta `publishable` puede usarse.
 
-Versión actual: Modelo A mnv3l_v2_ddi v0.1 (2026-12-14), compuerta `publishable`.
+Versiones actuales: Modelo A mnv3l_v2_ddi v0.1 y Detector piel v0.1 (2026-12-15), ambos
+`publishable`.

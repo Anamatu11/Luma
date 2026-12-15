@@ -5,9 +5,11 @@ import android.database.sqlite.SQLiteException
 import android.os.SystemClock
 import co.edu.fup.innovatech.luma.data.local.EncryptedFileStore
 import co.edu.fup.innovatech.luma.data.local.RoomCaseQueue
+import co.edu.fup.innovatech.luma.domain.model.Classification
 import co.edu.fup.innovatech.luma.domain.model.SkinCase
 import co.edu.fup.innovatech.luma.ml.InvalidModelCardException
 import co.edu.fup.innovatech.luma.ml.MindSporeSkinClassifier
+import co.edu.fup.innovatech.luma.ml.MindSporeSkinDetector
 import co.edu.fup.innovatech.luma.ml.ModelNotApprovedException
 import co.edu.fup.innovatech.luma.ml.jpegToModelInput
 import kotlinx.coroutines.Dispatchers
@@ -27,12 +29,16 @@ sealed interface AnalysisState {
         val analysisMillis: Long,
     ) : AnalysisState
 
+    /** El detector no reconoció la foto como piel: no se clasifica ni se guarda el caso. */
+    data object NotSkin : AnalysisState
+
     data class Failed(val message: String) : AnalysisState
 }
 
 /**
- * F1.5: analiza en el teléfono la foto cifrada de un ingreso y guarda el caso en la cola local
- * (pendiente de envío). No necesita internet.
+ * F1.5: analiza en el teléfono la foto cifrada de un ingreso. Primero confirma con el detector
+ * que la foto sea de piel; después la clasifica y guarda el caso en la cola local (pendiente de
+ * envío). No necesita internet.
  */
 class CaseAnalyzer(context: Context) {
     private val appContext = context.applicationContext
@@ -45,28 +51,24 @@ class CaseAnalyzer(context: Context) {
         val imagePath = fileStore.pathFor(imageName(intakeId))
         val jpeg = withContext(Dispatchers.IO) { fileStore.decrypt(imagePath) }
 
-        val (classification, modelVersion, elapsed) = withContext(Dispatchers.Default) {
-            MindSporeSkinClassifier.load(appContext).use { classifier ->
-                val started = SystemClock.elapsedRealtime()
-                val pixels = jpegToModelInput(jpeg, classifier.card.inputSize)
-                val result = classifier.classify(pixels)
-                Triple(result, classifier.card.modelVersion, SystemClock.elapsedRealtime() - started)
+        when (val outcome = withContext(Dispatchers.Default) { runModels(jpeg) }) {
+            ModelOutcome.NotSkin -> AnalysisState.NotSkin
+            is ModelOutcome.Classified -> {
+                val case = SkinCase(
+                    id = intakeId,
+                    imagePath = imagePath,
+                    intake = intake,
+                    classification = outcome.classification,
+                    modelVersion = outcome.modelVersion,
+                    createdAt = System.currentTimeMillis(),
+                )
+                caseStore.enqueue(case)
+                AnalysisState.Completed(case, outcome.classification.toResultVariant(), outcome.millis)
             }
         }
-
-        val case = SkinCase(
-            id = intakeId,
-            imagePath = imagePath,
-            intake = intake,
-            classification = classification,
-            modelVersion = modelVersion,
-            createdAt = System.currentTimeMillis(),
-        )
-        caseStore.enqueue(case)
-        AnalysisState.Completed(case, classification.toResultVariant(), elapsed)
     } catch (error: ModelNotApprovedException) {
         AnalysisState.Failed(
-            "El modelo instalado (${error.card.modelVersion}) no está aprobado por la Compuerta " +
+            "El modelo instalado (${error.modelVersion}) no está aprobado por la Compuerta " +
                 "de equidad; no se muestran resultados.",
         )
     } catch (error: InvalidModelCardException) {
@@ -81,6 +83,37 @@ class CaseAnalyzer(context: Context) {
         AnalysisState.Failed("No se pudo leer o guardar el caso en el almacenamiento local.")
     } catch (error: IllegalArgumentException) {
         AnalysisState.Failed(error.localizedMessage ?: "El resultado del modelo no es válido.")
+    }
+
+    /** Borra la foto rechazada por el detector para poder tomar otra en el mismo ingreso. */
+    suspend fun discardPhoto(intakeId: String) {
+        withContext(Dispatchers.IO) { fileStore.delete(fileStore.pathFor(imageName(intakeId))) }
+    }
+
+    private fun runModels(jpeg: ByteArray): ModelOutcome {
+        val started = SystemClock.elapsedRealtime()
+        val isSkin = MindSporeSkinDetector.load(appContext).use { detector ->
+            detector.check(jpegToModelInput(jpeg, detector.card.inputSize)).isSkin
+        }
+        if (!isSkin) return ModelOutcome.NotSkin
+        return MindSporeSkinClassifier.load(appContext).use { classifier ->
+            val classification = classifier.classify(jpegToModelInput(jpeg, classifier.card.inputSize))
+            ModelOutcome.Classified(
+                classification = classification,
+                modelVersion = classifier.card.modelVersion,
+                millis = SystemClock.elapsedRealtime() - started,
+            )
+        }
+    }
+
+    private sealed interface ModelOutcome {
+        data object NotSkin : ModelOutcome
+
+        data class Classified(
+            val classification: Classification,
+            val modelVersion: String,
+            val millis: Long,
+        ) : ModelOutcome
     }
 
     companion object {
