@@ -1,5 +1,9 @@
 package co.edu.fup.innovatech.luma.ui.promoter
 
+import java.time.OffsetDateTime
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.DateTimeParseException
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -520,11 +524,11 @@ private fun MyCaseCard(case: PromoterCaseSummary) {
             )
             Text(case.healthFacility, style = MaterialTheme.typography.bodyMedium)
             Text(
-                "${case.bodyZone.toDisplayLabel()} · ${case.predictedClass?.toDisplayLabel() ?: "Sin clasificación"}",
+                "${bodyZoneLabel(case.bodyZone)} · ${predictedClassLabel(case.predictedClass)}",
                 style = MaterialTheme.typography.bodyMedium,
             )
             Text(
-                "${case.status.toDisplayLabel()} · ${case.capturedAt.replace('T', ' ').take(16)}",
+                "${case.status.toDisplayLabel()} · ${localDateTimeLabel(case.capturedAt)}",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -559,10 +563,36 @@ private fun ProfileTab(
     }
 }
 
-private fun String.toDisplayLabel(): String =
-    lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() }
+internal fun bodyZoneLabel(bodyZone: String): String = when (bodyZone) {
+    "HEAD_NECK" -> "Cabeza y cuello"
+    "TRUNK" -> "Tronco"
+    "RIGHT_ARM" -> "Brazo derecho"
+    "LEFT_ARM" -> "Brazo izquierdo"
+    "RIGHT_LEG" -> "Pierna derecha"
+    "LEFT_LEG" -> "Pierna izquierda"
+    else -> bodyZone
+}
 
+internal fun predictedClassLabel(predictedClass: String?): String = when (predictedClass) {
+    "MALIGNANT" -> "Posible maligno"
+    "BENIGN" -> "Benigno"
+    "NON_NEOPLASTIC" -> "No neoplásico"
+    null -> "No concluyente"
+    else -> predictedClass
+}
+
+/** Fecha ISO-8601 de la API mostrada en la zona horaria del teléfono. */
+internal fun localDateTimeLabel(isoDateTime: String, zone: ZoneId = ZoneId.systemDefault()): String =
+    try {
+        OffsetDateTime.parse(isoDateTime).atZoneSameInstant(zone).format(DATE_TIME_FORMAT)
+    } catch (error: DateTimeParseException) {
+        isoDateTime.replace('T', ' ').take(16)
+    }
+
+private val DATE_TIME_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")
+
+/** Etiquetas acordadas en docs/requisitos/sprint0_contratos.md. */
 private fun PromoterCaseStatus.toDisplayLabel(): String = when (this) {
-    PromoterCaseStatus.SUBMITTED -> "Enviado"
-    PromoterCaseStatus.REVIEWED -> "Revisado"
+    PromoterCaseStatus.SUBMITTED -> "En revisión"
+    PromoterCaseStatus.REVIEWED -> "Validado por dermatólogo"
 }

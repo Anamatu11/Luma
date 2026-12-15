@@ -43,13 +43,13 @@ private val NeutralContent = Color(0xFF6B4A00)
 
 /** F1.6: resultado del análisis local (variantes A, B y C). */
 @Composable
-fun ResultScreen(intakeId: String, onRetake: () -> Unit, onBack: () -> Unit) {
+fun ResultScreen(intakeId: String, ownerUserId: String, onRetake: () -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val analyzer = remember(context) { CaseAnalyzer(context) }
     var state by remember(intakeId) { mutableStateOf<AnalysisState>(AnalysisState.Analyzing) }
     var retakeError by remember(intakeId) { mutableStateOf<String?>(null) }
-    LaunchedEffect(intakeId) { state = analyzer.analyze(intakeId) }
+    LaunchedEffect(intakeId) { state = analyzer.analyze(intakeId, ownerUserId) }
 
     Column(
         modifier = Modifier
@@ -156,7 +156,7 @@ private fun CompletedResult(result: AnalysisState.Completed) {
     ScoreBars(result.case.classification.scores)
 
     Text(
-        "Caso guardado y cifrado en el teléfono, pendiente de envío.",
+        "Caso guardado y cifrado en el teléfono. Se enviará al servidor cuando haya conexión y una sesión activa.",
         style = MaterialTheme.typography.bodyMedium,
     )
     Text(

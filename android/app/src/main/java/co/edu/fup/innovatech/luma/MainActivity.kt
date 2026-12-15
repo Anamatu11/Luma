@@ -14,6 +14,8 @@ import androidx.lifecycle.lifecycleScope
 import co.edu.fup.innovatech.luma.data.local.EncryptedAuthSessionStore
 import co.edu.fup.innovatech.luma.data.local.SessionInactivityPolicy
 import co.edu.fup.innovatech.luma.data.remote.AccessTokenProvider
+import co.edu.fup.innovatech.luma.data.remote.LumaAuthConfig
+import co.edu.fup.innovatech.luma.sync.CaseSyncWorker
 import co.edu.fup.innovatech.luma.data.remote.LumaCasesHttpApi
 import co.edu.fup.innovatech.luma.data.remote.LumaCasesRepository
 import co.edu.fup.innovatech.luma.data.remote.RetrofitLumaCasesRepository
@@ -26,7 +28,6 @@ import co.edu.fup.innovatech.luma.ui.theme.LumaTheme
 import com.google.gson.Gson
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
-import net.openid.appauth.AppAuthConfiguration
 import net.openid.appauth.AuthState
 import net.openid.appauth.AuthorizationException
 import net.openid.appauth.AuthorizationRequest
@@ -35,47 +36,17 @@ import net.openid.appauth.AuthorizationService
 import net.openid.appauth.AuthorizationServiceConfiguration
 import net.openid.appauth.CodeVerifierUtil
 import net.openid.appauth.ResponseTypeValues
-import net.openid.appauth.connectivity.ConnectionBuilder
-import net.openid.appauth.connectivity.DefaultConnectionBuilder
 import org.json.JSONException
 import retrofit2.HttpException
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import java.io.IOException
-import java.net.HttpURLConnection
-import java.net.URL
 
 class MainActivity : ComponentActivity() {
     private lateinit var authorizationService: AuthorizationService
     private val authSessionStore by lazy { EncryptedAuthSessionStore(this) }
     private val inactivityHandler = Handler(Looper.getMainLooper())
     private val inactivityLogoutRunnable = Runnable { expireSessionForInactivity() }
-    private val isLocalDebugIssuer: Boolean
-        get() {
-            val issuer = Uri.parse(BuildConfig.LUMA_OIDC_ISSUER_URL)
-            return BuildConfig.LUMA_ALLOW_LOCAL_HTTP_ISSUER &&
-                issuer.scheme == "http" &&
-                issuer.host == "localhost" &&
-                issuer.port == 8080
-        }
-    private val authorizationConnectionBuilder: ConnectionBuilder by lazy {
-        ConnectionBuilder { uri ->
-            when {
-                uri.scheme == "https" -> DefaultConnectionBuilder.INSTANCE.openConnection(uri)
-                isLocalDebugIssuer &&
-                    uri.scheme == "http" &&
-                    uri.host == "localhost" &&
-                    uri.port == 8080 -> {
-                    (URL(uri.toString()).openConnection() as HttpURLConnection).apply {
-                        connectTimeout = 15_000
-                        readTimeout = 10_000
-                        instanceFollowRedirects = false
-                    }
-                }
-                else -> throw IOException("Solo se permite HTTP para Keycloak local en debug")
-            }
-        }
-    }
     private var authState = AuthState()
     private var authenticatedSession by mutableStateOf<UserSession?>(null)
     private var isAuthenticating by mutableStateOf(false)
@@ -192,11 +163,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         restoreAuthSession()
-        val appAuthConfiguration = AppAuthConfiguration.Builder()
-            .setConnectionBuilder(authorizationConnectionBuilder)
-            .setSkipIssuerHttpsCheck(isLocalDebugIssuer)
-            .build()
-        authorizationService = AuthorizationService(this, appAuthConfiguration)
+        authorizationService = AuthorizationService(this, LumaAuthConfig.appAuthConfiguration())
         setContent {
             LumaTheme {
                 DevSessionGate(
@@ -233,6 +200,8 @@ class MainActivity : ComponentActivity() {
         lastUserInteractionAtMillis = now
         persistCurrentSession()
         scheduleInactivityLogout()
+        // Envía los casos que quedaron pendientes mientras no había conexión o sesión.
+        CaseSyncWorker.schedule(this)
     }
 
     override fun onUserInteraction() {
@@ -292,7 +261,7 @@ class MainActivity : ComponentActivity() {
                     )
                 }
             },
-            authorizationConnectionBuilder,
+            LumaAuthConfig.connectionBuilder,
         )
     }
 
@@ -317,6 +286,7 @@ class MainActivity : ComponentActivity() {
                 }
                 authenticatedSession = session
                 authenticationError = null
+                CaseSyncWorker.schedule(this@MainActivity)
             } catch (error: HttpException) {
                 authenticatedSession = null
                 authenticationError = when (error.code()) {

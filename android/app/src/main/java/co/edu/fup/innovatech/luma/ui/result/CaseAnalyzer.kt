@@ -12,6 +12,7 @@ import co.edu.fup.innovatech.luma.ml.MindSporeSkinClassifier
 import co.edu.fup.innovatech.luma.ml.MindSporeSkinDetector
 import co.edu.fup.innovatech.luma.ml.ModelNotApprovedException
 import co.edu.fup.innovatech.luma.ml.jpegToModelInput
+import co.edu.fup.innovatech.luma.sync.CaseSyncWorker
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.IOException
@@ -45,7 +46,7 @@ class CaseAnalyzer(context: Context) {
     private val caseStore = RoomCaseQueue(appContext)
     private val fileStore = EncryptedFileStore(appContext)
 
-    suspend fun analyze(intakeId: String): AnalysisState = try {
+    suspend fun analyze(intakeId: String, ownerUserId: String): AnalysisState = try {
         val intake = caseStore.find(intakeId)
             ?: return AnalysisState.Failed("No se encontraron los datos de este ingreso.")
         val imagePath = fileStore.pathFor(imageName(intakeId))
@@ -62,7 +63,8 @@ class CaseAnalyzer(context: Context) {
                     modelVersion = outcome.modelVersion,
                     createdAt = System.currentTimeMillis(),
                 )
-                caseStore.enqueue(case)
+                caseStore.enqueue(case, ownerUserId)
+                CaseSyncWorker.schedule(appContext)
                 AnalysisState.Completed(case, outcome.classification.toResultVariant(), outcome.millis)
             }
         }
