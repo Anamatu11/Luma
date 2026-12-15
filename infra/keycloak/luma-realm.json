@@ -16,6 +16,14 @@
       "redirectUris": [
         "co.edu.fup.innovatech.luma:/oauth2redirect"
       ],
+      "defaultClientScopes": [
+        "basic",
+        "acr",
+        "web-origins",
+        "roles",
+        "profile",
+        "email"
+      ],
       "optionalClientScopes": [
         "offline_access"
       ],
