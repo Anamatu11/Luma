@@ -53,6 +53,12 @@ class EncryptedFileStore(context: Context) {
         }
     }
 
+    /** Ruta del archivo cifrado que [encrypt] crea con este nombre. */
+    fun pathFor(name: String): String {
+        require(FILE_NAME.matches(name)) { "El nombre del archivo no es válido" }
+        return File(directory, "$name.enc").absolutePath
+    }
+
     fun decrypt(path: String): ByteArray {
         val encryptedFile = ownedFile(path)
         DataInputStream(FileInputStream(encryptedFile)).use { input ->
