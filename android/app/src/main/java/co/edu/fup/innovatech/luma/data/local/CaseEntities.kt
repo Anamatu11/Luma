@@ -112,6 +112,10 @@ data class QueuedCaseEntity(
     val modelVersion: String,
     val createdAt: Long,
     val syncedAt: Long? = null,
+    /** Usuario de LUMA que creó el caso; solo esa cuenta puede enviarlo. */
+    val ownerUserId: String? = null,
+    /** Motivo del último rechazo permanente del servidor, si lo hubo. */
+    val lastSyncError: String? = null,
 ) {
     fun toDomain(): SkinCase {
         val scores = ClassScores(
@@ -160,7 +164,7 @@ data class QueuedCaseEntity(
     }
 
     companion object {
-        fun fromDomain(case: SkinCase) = QueuedCaseEntity(
+        fun fromDomain(case: SkinCase, ownerUserId: String? = null) = QueuedCaseEntity(
             id = case.id,
             imagePath = case.imagePath,
             healthFacility = case.intake.healthFacility,
@@ -189,6 +193,7 @@ data class QueuedCaseEntity(
             scoreNonNeoplastic = case.classification.scores[LesionClass.NON_NEOPLASTIC],
             modelVersion = case.modelVersion,
             createdAt = case.createdAt,
+            ownerUserId = ownerUserId,
         )
     }
 }
