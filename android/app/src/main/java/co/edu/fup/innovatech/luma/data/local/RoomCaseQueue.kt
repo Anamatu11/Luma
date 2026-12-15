@@ -35,4 +35,8 @@ class RoomCaseQueue(context: Context) : CaseQueue, CaseIntakeStore {
                 .save(CaseIntakeEntity.fromDomain(intake, patientFullName))
         }
     }
+
+    override suspend fun find(id: String): CaseIntake? = withContext(Dispatchers.IO) {
+        LumaDatabase.getInstance(appContext).caseIntakeDao().find(id)?.toDomain()
+    }
 }

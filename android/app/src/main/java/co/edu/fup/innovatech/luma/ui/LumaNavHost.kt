@@ -38,10 +38,12 @@ private object Routes {
     const val HOME = "inicio"
     const val INTAKE = "ingreso"
     const val CAPTURE = "captura/{intakeId}"
-    const val RESULT = "resultado"
+    const val RESULT = "resultado/{intakeId}"
     const val PANEL = "panel"
 
     fun capture(intakeId: String) = "captura/$intakeId"
+
+    fun result(intakeId: String) = "resultado/$intakeId"
 
     fun workspace(feature: RoleFeature) = "espacio/${feature.name}"
 }
@@ -139,16 +141,30 @@ fun LumaNavHost(
                             Routes.CAPTURE,
                             arguments = listOf(navArgument("intakeId") { type = NavType.StringType }),
                         ) { backStackEntry ->
+                            val intakeId = requireNotNull(
+                                backStackEntry.arguments?.getString("intakeId"),
+                            )
                             CaptureScreen(
-                                intakeId = requireNotNull(
-                                    backStackEntry.arguments?.getString("intakeId"),
-                                ),
-                                onAnalyze = { nav.navigate(Routes.RESULT) },
+                                intakeId = intakeId,
+                                onAnalyze = {
+                                    // La foto ya quedó guardada: no se vuelve al ingreso ni a la cámara.
+                                    nav.navigate(Routes.result(intakeId)) {
+                                        popUpTo(Routes.HOME)
+                                    }
+                                },
                                 onBack = { nav.popBackStack(Routes.HOME, false) },
                             )
                         }
-                        composable(Routes.RESULT) {
-                            ResultScreen(onBack = { nav.popBackStack(Routes.HOME, false) })
+                        composable(
+                            Routes.RESULT,
+                            arguments = listOf(navArgument("intakeId") { type = NavType.StringType }),
+                        ) { backStackEntry ->
+                            ResultScreen(
+                                intakeId = requireNotNull(
+                                    backStackEntry.arguments?.getString("intakeId"),
+                                ),
+                                onBack = { nav.popBackStack(Routes.HOME, false) },
+                            )
                         }
                     }
                     if (session.role.canAccess(RoleFeature.VIEW_EQUITY)) {

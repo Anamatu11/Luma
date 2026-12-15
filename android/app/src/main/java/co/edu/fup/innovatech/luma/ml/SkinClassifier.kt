@@ -2,8 +2,11 @@ package co.edu.fup.innovatech.luma.ml
 
 import co.edu.fup.innovatech.luma.domain.model.Classification
 
-/** Contrato de inferencia local. La implementación con MindSpore Lite va en este paquete. */
+/** Contrato de inferencia local. */
 interface SkinClassifier {
-    /** @param pixels imagen 224x224 ya normalizada */
+    /** Tarjeta del modelo cargado: versión, umbrales y tamaño de entrada. */
+    val card: ModelCard
+
+    /** @param pixels imagen [ModelCard.inputSize] x [ModelCard.inputSize] en NHWC, RGB 0..1 */
     fun classify(pixels: FloatArray): Classification
 }
