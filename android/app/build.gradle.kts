@@ -49,6 +49,13 @@ android {
     androidResources { noCompress += "ms" }
 }
 
+// Fija el bytecode de Kotlin en 17 para que coincida con Java sin depender del JDK instalado.
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    }
+}
+
 dependencies {
     // AAR de MindSpore Lite: se copia a app/libs (ver libs/README.md)
     implementation(fileTree("libs") { include("*.aar") })
