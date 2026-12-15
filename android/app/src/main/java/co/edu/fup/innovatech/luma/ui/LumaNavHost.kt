@@ -159,10 +159,16 @@ fun LumaNavHost(
                             Routes.RESULT,
                             arguments = listOf(navArgument("intakeId") { type = NavType.StringType }),
                         ) { backStackEntry ->
+                            val intakeId = requireNotNull(
+                                backStackEntry.arguments?.getString("intakeId"),
+                            )
                             ResultScreen(
-                                intakeId = requireNotNull(
-                                    backStackEntry.arguments?.getString("intakeId"),
-                                ),
+                                intakeId = intakeId,
+                                onRetake = {
+                                    nav.navigate(Routes.capture(intakeId)) {
+                                        popUpTo(Routes.HOME)
+                                    }
+                                },
                                 onBack = { nav.popBackStack(Routes.HOME, false) },
                             )
                         }
