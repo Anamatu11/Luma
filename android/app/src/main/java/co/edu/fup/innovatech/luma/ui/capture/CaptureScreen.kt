@@ -42,6 +42,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import co.edu.fup.innovatech.luma.data.local.EncryptedFileStore
+import co.edu.fup.innovatech.luma.ui.result.CaseAnalyzer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -121,7 +122,7 @@ fun CaptureScreen(
             captureError = null
             try {
                 withContext(Dispatchers.IO) {
-                    encryptedFileStore.encrypt("lesion_$intakeId", jpegBytes)
+                    encryptedFileStore.encrypt(CaseAnalyzer.imageName(intakeId), jpegBytes)
                 }
                 onAnalyze()
             } catch (error: IOException) {
