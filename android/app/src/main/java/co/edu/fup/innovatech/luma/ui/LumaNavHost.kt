@@ -30,6 +30,7 @@ import co.edu.fup.innovatech.luma.ui.capture.PromoterIntakeScreen
 import co.edu.fup.innovatech.luma.ui.panel.PanelScreen
 import co.edu.fup.innovatech.luma.ui.promoter.PromoterHomeScreen
 import co.edu.fup.innovatech.luma.ui.promoter.PromoterHomeUiState
+import co.edu.fup.innovatech.luma.ui.promoter.rememberPromoterHomeState
 import co.edu.fup.innovatech.luma.ui.result.ResultScreen
 import co.edu.fup.innovatech.luma.ui.review.SpecialistHomeScreen
 
@@ -86,7 +87,7 @@ fun LumaNavHost(
                         if (session.role == UserRole.HEALTH_WORKER) {
                             PromoterHomeScreen(
                                 session = session,
-                                state = promoterHomeState,
+                                state = rememberPromoterHomeState(promoterHomeState, session.userId),
                                 isOidcAuthenticated = isOidcAuthenticated,
                                 casesRepository = casesRepository,
                                 accessTokenProvider = accessTokenProvider,
@@ -164,6 +165,7 @@ fun LumaNavHost(
                             )
                             ResultScreen(
                                 intakeId = intakeId,
+                                ownerUserId = session.userId,
                                 onRetake = {
                                     nav.navigate(Routes.capture(intakeId)) {
                                         popUpTo(Routes.HOME)
