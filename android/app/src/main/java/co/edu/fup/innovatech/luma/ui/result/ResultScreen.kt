@@ -21,6 +21,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -29,6 +30,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import co.edu.fup.innovatech.luma.domain.model.ClassScores
 import co.edu.fup.innovatech.luma.domain.model.LesionClass
+import kotlinx.coroutines.launch
+import java.io.IOException
 import java.util.Locale
 
 private val AlertContainer = Color(0xFFFBE3E1)
@@ -40,10 +43,12 @@ private val NeutralContent = Color(0xFF6B4A00)
 
 /** F1.6: resultado del análisis local (variantes A, B y C). */
 @Composable
-fun ResultScreen(intakeId: String, onBack: () -> Unit) {
+fun ResultScreen(intakeId: String, onRetake: () -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val analyzer = remember(context) { CaseAnalyzer(context) }
     var state by remember(intakeId) { mutableStateOf<AnalysisState>(AnalysisState.Analyzing) }
+    var retakeError by remember(intakeId) { mutableStateOf<String?>(null) }
     LaunchedEffect(intakeId) { state = analyzer.analyze(intakeId) }
 
     Column(
@@ -65,6 +70,48 @@ fun ResultScreen(intakeId: String, onBack: () -> Unit) {
                 Text("La fotografía quedó guardada cifrada para este ingreso.")
             }
             is AnalysisState.Completed -> CompletedResult(current)
+            AnalysisState.NotSkin -> {
+                Card(
+                    colors = CardDefaults.cardColors(
+                        containerColor = NeutralContainer,
+                        contentColor = NeutralContent,
+                    ),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            "No se reconoce la imagen como piel",
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Text(
+                            "Toma otra foto enfocando solo la lesión sobre la piel, con buena luz. " +
+                                "No fotografíes pantallas, papeles ni objetos.",
+                        )
+                    }
+                }
+                retakeError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                Button(
+                    onClick = {
+                        scope.launch {
+                            try {
+                                analyzer.discardPhoto(intakeId)
+                                onRetake()
+                            } catch (error: IOException) {
+                                retakeError = "No se pudo descartar la foto anterior."
+                            } catch (error: SecurityException) {
+                                retakeError = "El almacenamiento cifrado no está disponible."
+                            }
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text("Tomar otra foto")
+                }
+            }
         }
         Text(
             "LUMA apoya el tamizaje; no reemplaza un diagnóstico médico.",
@@ -109,7 +156,7 @@ private fun CompletedResult(result: AnalysisState.Completed) {
     ScoreBars(result.case.classification.scores)
 
     Text(
-        "Caso guardado en el teléfono, pendiente de envío. Se enviará cuando haya conexión.",
+        "Caso guardado y cifrado en el teléfono, pendiente de envío.",
         style = MaterialTheme.typography.bodyMedium,
     )
     Text(

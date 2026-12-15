@@ -32,10 +32,27 @@ android {
                 "\"http://localhost:8080/realms/luma\"",
             )
             buildConfigField("String", "LUMA_API_BASE_URL", "\"http://localhost:8000/\"")
+            buildConfigField("boolean", "LUMA_ALLOW_LOCAL_HTTP_ISSUER", "true")
         }
         release {
             buildConfigField("String", "LUMA_OIDC_ISSUER_URL", "\"$releaseOidcIssuerUrl\"")
             buildConfigField("String", "LUMA_API_BASE_URL", "\"$releaseApiBaseUrl\"")
+            buildConfigField("boolean", "LUMA_ALLOW_LOCAL_HTTP_ISSUER", "false")
+        }
+        // Igual que debug (entorno local por adb reverse y la misma pantalla de inicio), pero no
+        // depurable: MindSpore Lite 2.9.0 falla con la verificación JNI que Android activa en las
+        // compilaciones depurables. Usar esta variante para probar el modelo en el celular.
+        create("qa") {
+            initWith(getByName("debug"))
+            isDebuggable = false
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("debug")
+        }
+    }
+    sourceSets {
+        getByName("qa") {
+            java.directories.add("src/debug/java")
+            manifest.srcFile("src/debug/AndroidManifest.xml")
         }
     }
     buildFeatures {

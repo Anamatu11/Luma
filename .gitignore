@@ -20,6 +20,7 @@ keystore.properties
 *.ms
 # Modelo que empaqueta la app: se versiona para reemplazarlo con el mismo nombre.
 !android/app/src/main/assets/luma.ms
+!android/app/src/main/assets/skin_detector.ms
 storage/datasets/*
 storage/models/*
 storage/reports/*
