@@ -8,6 +8,7 @@ import android.os.Looper
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.CameraSelector
+import androidx.camera.core.FocusMeteringAction
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
@@ -51,6 +52,13 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -65,11 +73,13 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import co.edu.fup.innovatech.luma.data.local.EncryptedFileStore
 import co.edu.fup.innovatech.luma.ui.result.CaseAnalyzer
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.security.GeneralSecurityException
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 private val QualityGoodContainer = Color(0xFFE6F6EA)
 private val QualityGoodContent = Color(0xFF1D5B33)
@@ -111,12 +121,73 @@ fun CaptureScreen(
             cameraSelector = CameraSelector.DEFAULT_BACK_CAMERA
             setEnabledUseCases(CameraController.IMAGE_CAPTURE or CameraController.IMAGE_ANALYSIS)
             imageAnalysisBackpressureStrategy = ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST
+            // Enfoque al tocar y zoom los maneja la pantalla (con indicador y sin conflictos).
+            isTapToFocusEnabled = false
+            isPinchToZoomEnabled = false
+        }
+    }
+    var zoomRatio by remember { mutableStateOf(1f) }
+
+    /** Zoom con dos dedos, dentro de los límites que permite la cámara. */
+    fun zoomBy(factor: Float) {
+        val zoomState = controller.zoomState.value ?: return
+        val target = (zoomRatio * factor).coerceIn(zoomState.minZoomRatio, zoomState.maxZoomRatio)
+        zoomRatio = target
+        controller.setZoomRatio(target)
+    }
+    var previewView by remember { mutableStateOf<PreviewView?>(null) }
+    var focusIndicator by remember { mutableStateOf<FocusIndicator?>(null) }
+
+    /** Enfoca y ajusta la exposición en [point] (coordenadas de la vista previa, en px). */
+    fun focusAt(point: Offset) {
+        val view = previewView ?: return
+        val cameraControl = controller.cameraControl ?: return
+        val meteringPoint = view.meteringPointFactory.createPoint(point.x, point.y)
+        val action = FocusMeteringAction.Builder(
+            meteringPoint,
+            FocusMeteringAction.FLAG_AF or FocusMeteringAction.FLAG_AE,
+        )
+            .setAutoCancelDuration(FOCUS_HOLD_SECONDS, TimeUnit.SECONDS)
+            .build()
+        val indicator = FocusIndicator(point, FocusState.FOCUSING)
+        focusIndicator = indicator
+        val future = cameraControl.startFocusAndMetering(action)
+        future.addListener(
+            {
+                val focused = runCatching { future.get().isFocusSuccessful }.getOrDefault(false)
+                if (focusIndicator === indicator) {
+                    focusIndicator = indicator.copy(
+                        state = if (focused) FocusState.FOCUSED else FocusState.FAILED,
+                    )
+                }
+            },
+            ContextCompat.getMainExecutor(context),
+        )
+    }
+
+    // Oculta el indicador un momento después de terminar de enfocar.
+    LaunchedEffect(focusIndicator) {
+        val current = focusIndicator ?: return@LaunchedEffect
+        if (current.state != FocusState.FOCUSING) {
+            delay(FOCUS_INDICATOR_MILLIS)
+            if (focusIndicator == current) focusIndicator = null
         }
     }
 
     DisposableEffect(controller, lifecycleOwner, hasCameraPermission, analysisExecutor) {
         if (hasCameraPermission) {
             controller.bindToLifecycle(lifecycleOwner)
+            // Primer enfoque en el centro, donde va la lesión, apenas la cámara está lista.
+            controller.initializationFuture.addListener(
+                {
+                    previewView?.let { view ->
+                        if (view.width > 0 && view.height > 0) {
+                            focusAt(Offset(view.width / 2f, view.height / 2f))
+                        }
+                    }
+                },
+                ContextCompat.getMainExecutor(context),
+            )
             controller.setImageAnalysisAnalyzer(analysisExecutor) { image ->
                 val measuredQuality = try {
                     CaptureQualityAnalyzer.analyze(image)
@@ -192,12 +263,60 @@ fun CaptureScreen(
                         PreviewView(viewContext).apply {
                             scaleType = PreviewView.ScaleType.FILL_CENTER
                             this.controller = controller
+                            previewView = this
                         }
                     },
                     modifier = Modifier.fillMaxSize(),
                 )
                 FramingGuide(ready = captureBlocker(quality) == null, modifier = Modifier.fillMaxSize())
+                focusIndicator?.let { FocusRing(it, Modifier.fillMaxSize()) }
+                if (zoomRatio > 1.05f) {
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = Color.Black.copy(alpha = 0.55f),
+                        contentColor = Color.White,
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(10.dp),
+                    ) {
+                        Text(
+                            "%.1fx".format(zoomRatio),
+                            style = MaterialTheme.typography.labelLarge,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        )
+                    }
+                }
+                // Capa transparente encima de todo: PreviewView se queda con los toques que
+                // recibe, así que los gestos se atienden aquí antes de que lleguen a ella.
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .pointerInput(controller) {
+                            detectTapGestures(onTap = { offset -> focusAt(offset) })
+                        }
+                        .pointerInput(controller) {
+                            awaitEachGesture {
+                                awaitFirstDown(requireUnconsumed = false)
+                                do {
+                                    val event = awaitPointerEvent()
+                                    if (event.changes.count { it.pressed } >= 2) {
+                                        val zoomChange = event.calculateZoom()
+                                        if (zoomChange != 1f) {
+                                            zoomBy(zoomChange)
+                                            event.changes.forEach { it.consume() }
+                                        }
+                                    }
+                                } while (event.changes.any { it.pressed })
+                            }
+                        },
+                )
             }
+            Text(
+                "Toca la lesión para enfocarla: el círculo se pone verde al enfocar. Si no " +
+                    "enfoca, aleja un poco el teléfono y acerca la imagen con dos dedos.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             CaptureQualityStatus(quality)
         } else {
             Text("Permite el acceso a la cámara para continuar.")
@@ -316,6 +435,34 @@ private fun QualityChip(icon: ImageVector, label: String, ok: Boolean?, modifier
             Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
             Text(label, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
+    }
+}
+
+private const val FOCUS_HOLD_SECONDS = 5L
+private const val FOCUS_INDICATOR_MILLIS = 900L
+private val FocusFailed = Color(0xFFFFC857)
+
+internal enum class FocusState { FOCUSING, FOCUSED, FAILED }
+
+internal data class FocusIndicator(val point: Offset, val state: FocusState)
+
+/** Círculo donde se tocó: blanco mientras enfoca, verde si enfocó, ámbar si no pudo. */
+@Composable
+private fun FocusRing(indicator: FocusIndicator, modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier) {
+        val color = when (indicator.state) {
+            FocusState.FOCUSING -> Color.White
+            FocusState.FOCUSED -> GuideReady
+            FocusState.FAILED -> FocusFailed
+        }
+        val radius = if (indicator.state == FocusState.FOCUSING) 40.dp.toPx() else 32.dp.toPx()
+        drawCircle(
+            color = color,
+            radius = radius,
+            center = indicator.point,
+            style = Stroke(width = 3.dp.toPx()),
+        )
+        drawCircle(color = color, radius = 3.dp.toPx(), center = indicator.point)
     }
 }
 

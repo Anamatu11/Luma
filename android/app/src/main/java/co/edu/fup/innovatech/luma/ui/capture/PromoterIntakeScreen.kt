@@ -296,25 +296,36 @@ fun PromoterIntakeScreen(
                 supportingText = { Text("Dato privado, almacenado solo en el dispositivo.") },
                 singleLine = true,
             )
-            OutlinedTextField(
-                value = healthFacility,
-                onValueChange = {},
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text("Centro de salud público (E.S.E.)") },
-                placeholder = { Text("Selecciona una sede") },
-                trailingIcon = {
-                    TextButton(
-                        onClick = {
-                            facilitySearch = ""
-                            showFacilityPicker = true
-                        },
-                    ) {
-                        Text("Elegir")
-                    }
-                },
-                readOnly = true,
-                maxLines = 3,
-            )
+            // Funciona como combo: tocar cualquier parte del campo abre la lista de sedes.
+            Box(modifier = Modifier.fillMaxWidth()) {
+                OutlinedTextField(
+                    value = healthFacility,
+                    onValueChange = {},
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Centro de salud público (E.S.E.)") },
+                    placeholder = { Text("Selecciona una sede") },
+                    trailingIcon = {
+                        Icon(
+                            Icons.Filled.KeyboardArrowDown,
+                            contentDescription = null,
+                        )
+                    },
+                    readOnly = true,
+                    maxLines = 3,
+                )
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .clickable(
+                            role = Role.DropdownList,
+                            onClickLabel = "Elegir centro de salud",
+                            onClick = {
+                                facilitySearch = ""
+                                showFacilityPicker = true
+                            },
+                        ),
+                )
+            }
             if (manualFacility) {
                 OutlinedTextField(
                     value = healthFacility,
