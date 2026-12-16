@@ -10,7 +10,7 @@ import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
 
 @Database(
     entities = [CaseIntakeEntity::class, QueuedCaseEntity::class],
-    version = 4,
+    version = 5,
     exportSchema = false,
 )
 abstract class LumaDatabase : RoomDatabase() {
@@ -44,6 +44,13 @@ abstract class LumaDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE case_intake_drafts ADD COLUMN consentSigner TEXT")
+                db.execSQL("ALTER TABLE case_queue ADD COLUMN consentSigner TEXT")
+            }
+        }
+
         @Volatile
         private var instance: LumaDatabase? = null
 
@@ -62,7 +69,7 @@ abstract class LumaDatabase : RoomDatabase() {
                 DatabasePassphraseStore.DATABASE_NAME,
             )
                 .openHelperFactory(factory)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                 .build()
         }
     }

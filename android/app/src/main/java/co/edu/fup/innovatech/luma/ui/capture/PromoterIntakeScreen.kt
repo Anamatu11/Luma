@@ -205,10 +205,10 @@ fun PromoterIntakeScreen(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SelectionOption(
                     label = "La persona (18 años o más)",
-                    selected = consentSigner == ConsentSigner.PATIENT,
+                    selected = consentSigner == ConsentSigner.SELF,
                     onClick = {
-                        if (consentSigner != ConsentSigner.PATIENT) resetSignature()
-                        consentSigner = ConsentSigner.PATIENT
+                        if (consentSigner != ConsentSigner.SELF) resetSignature()
+                        consentSigner = ConsentSigner.SELF
                     },
                     modifier = Modifier.weight(1f),
                 )
@@ -526,6 +526,7 @@ fun PromoterIntakeScreen(
                                 consentAnalysis = true,
                                 consentResearch = consentResearch,
                                 consentMethod = ConsentMethod.SIGNATURE,
+                                consentSigner = consentSigner,
                                 witnessName = null,
                                 signatureEvidencePath = encryptedSignaturePath,
                                 consentRecordedAt = System.currentTimeMillis(),

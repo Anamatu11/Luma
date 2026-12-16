@@ -5,6 +5,7 @@ import co.edu.fup.innovatech.luma.domain.model.CaseIntake
 import co.edu.fup.innovatech.luma.domain.model.ClassScores
 import co.edu.fup.innovatech.luma.domain.model.Classification
 import co.edu.fup.innovatech.luma.domain.model.ConsentMethod
+import co.edu.fup.innovatech.luma.domain.model.ConsentSigner
 import co.edu.fup.innovatech.luma.domain.model.Evolution
 import co.edu.fup.innovatech.luma.domain.model.EvolutionUnit
 import co.edu.fup.innovatech.luma.domain.model.LesionClass
@@ -29,6 +30,7 @@ class CaseEntityMappingTest {
             sex = Sex.FEMALE,
             consentAnalysis = true,
             consentResearch = true,
+            consentSigner = ConsentSigner.LEGAL_REPRESENTATIVE,
             consentMethod = ConsentMethod.VERBAL_WITH_WITNESS,
             witnessName = "Testigo",
             consentRecordedAt = 1_764_806_400_000,
@@ -64,6 +66,7 @@ class CaseEntityMappingTest {
             sex = Sex.UNDISCLOSED,
             consentAnalysis = true,
             consentResearch = false,
+            consentSigner = ConsentSigner.SELF,
             consentMethod = ConsentMethod.SIGNATURE,
             signatureEvidencePath = "cases/signature.enc",
             consentRecordedAt = 1_764_806_400_000,
@@ -83,6 +86,7 @@ class CaseEntityMappingTest {
             sex = Sex.UNDISCLOSED,
             consentAnalysis = true,
             consentResearch = false,
+            consentSigner = ConsentSigner.SELF,
             consentMethod = ConsentMethod.SIGNATURE,
             signatureEvidencePath = "cases/signature.enc",
             consentRecordedAt = 1_764_806_400_000,
