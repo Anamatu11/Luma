@@ -52,7 +52,13 @@ private fun observeConnectivity(context: Context): Flow<Boolean> = callbackFlow 
         }
 
         override fun onLost(network: Network) {
-            trySend(currentlyConnected())
+            // Se perdió la red principal. No se consulta activeNetwork: en ese instante aún puede
+            // devolver la red que se acaba de perder (p. ej., al activar el modo avión).
+            trySend(false)
+        }
+
+        override fun onUnavailable() {
+            trySend(false)
         }
 
         override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
