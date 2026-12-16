@@ -64,6 +64,42 @@ enum class ConsentMethod {
     VERBAL_WITH_WITNESS,
 }
 
+/** Quién autoriza y firma el consentimiento. */
+enum class ConsentSigner {
+    /** La persona mayor de edad (Ley 1996 de 2019: decide por sí misma). */
+    PATIENT,
+
+    /** Madre, padre o representante legal de un menor de 18 años (Decreto 1377 de 2013, art. 12). */
+    LEGAL_REPRESENTATIVE,
+}
+
+private const val ADULT_AGE_DAYS = 18 * 365
+
+/** Edad aproximada en días; las mismas equivalencias que usa la duración de la lesión. */
+private fun approximateDays(amount: Int, unit: EvolutionUnit): Long = amount.toLong() * when (unit) {
+    EvolutionUnit.DAYS -> 1
+    EvolutionUnit.WEEKS -> 7
+    EvolutionUnit.MONTHS -> 30
+    EvolutionUnit.YEARS -> 365
+}
+
+fun isMinorAge(amount: Int, unit: EvolutionUnit): Boolean = approximateDays(amount, unit) < ADULT_AGE_DAYS
+
+/**
+ * Un menor solo puede ser autorizado por su representante legal; un adulto autoriza por sí
+ * mismo. Devuelve null si coincide, o el mensaje para el promotor si no.
+ */
+fun consentSignerMismatch(signer: ConsentSigner, approxAge: Int, unit: EvolutionUnit): String? {
+    val minor = isMinorAge(approxAge, unit)
+    return when {
+        minor && signer == ConsentSigner.PATIENT ->
+            "Es menor de 18 años: el consentimiento debe firmarlo su madre, padre o representante legal."
+        !minor && signer == ConsentSigner.LEGAL_REPRESENTATIVE ->
+            "Es mayor de edad: debe autorizar y firmar la propia persona."
+        else -> null
+    }
+}
+
 data class CaseIntake(
     val id: String,
     val healthFacility: String,
@@ -115,6 +151,7 @@ data class CaseIntake(
     }
 
     companion object {
-        const val CONSENT_TEXT_VERSION = "v4"
+        /** v5: autorización opcional y separada para entrenar la IA; firma de representante legal. */
+        const val CONSENT_TEXT_VERSION = "v5"
     }
 }
