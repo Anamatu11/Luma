@@ -126,8 +126,9 @@ fun PromoterHomeScreen(
                 onNewCase = onNewCase,
                 modifier = Modifier.padding(innerPadding),
             )
-            PromoterTab.PROFILE -> ProfileTab(
+            PromoterTab.PROFILE -> PromoterProfile(
                 session = session,
+                state = state,
                 isOidcAuthenticated = isOidcAuthenticated,
                 onSignOut = onSignOut,
                 modifier = Modifier.padding(innerPadding),
@@ -495,28 +496,6 @@ private fun MyCaseCard(case: PromoterCaseSummary) {
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-        }
-    }
-}
-
-@Composable
-private fun ProfileTab(
-    session: UserSession,
-    isOidcAuthenticated: Boolean,
-    onSignOut: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        modifier = modifier.fillMaxSize().padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Text("Perfil", style = MaterialTheme.typography.headlineSmall)
-        Text(session.displayName, style = MaterialTheme.typography.bodyLarge)
-        Text(session.role.displayName, style = MaterialTheme.typography.bodyMedium)
-        if (isOidcAuthenticated) {
-            Button(onClick = onSignOut) { Text("Cerrar sesión") }
-        } else {
-            Text("Perfil de prueba · no autenticado")
         }
     }
 }
