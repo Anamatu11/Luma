@@ -1,0 +1,172 @@
+{
+  "model": "model_a_mnv3l_v2 + DDI (validación cruzada de 5 partes)",
+  "date": "2026-12-14",
+  "tau": 0.9921456217765808,
+  "threshold": null,
+  "decision_rule": "maligno si p(maligno) >= umbral de su parte; prueba interna: mayoría de las partes",
+  "thresholds": {
+    "max_sensitivity_gap": 0.1,
+    "min_group_sensitivity": 0.75,
+    "min_malignant_cases_per_group": 100,
+    "confidence_level": 0.95,
+    "groups": [
+      "I-II",
+      "III-IV",
+      "V-VI"
+    ]
+  },
+  "gate": {
+    "status": "publishable",
+    "gap": 0.08564814814814814,
+    "gap_ci": [
+      0.026621416792768485,
+      0.16636615873732077
+    ],
+    "reason": "Cumple mínimo por grupo y brecha"
+  },
+  "groups": {
+    "I-II": {
+      "n_images": 3325,
+      "n_malignant": 624,
+      "detected": 585,
+      "false_negatives": 39,
+      "sensitivity": 0.9375,
+      "ci_low": 0.91570013209769,
+      "ci_high": 0.9539459697216225,
+      "specificity": 0.6886338393187709,
+      "alert_rate": 0.4288721804511278,
+      "auroc": 0.9340106703120402,
+      "inconclusive_rate": 0.07007518796992485
+    },
+    "III-IV": {
+      "n_images": 2767,
+      "n_malignant": 373,
+      "detected": 333,
+      "false_negatives": 40,
+      "sensitivity": 0.8927613941018767,
+      "ci_low": 0.8572613338356647,
+      "ci_high": 0.9202536751230066,
+      "specificity": 0.7514619883040936,
+      "alert_rate": 0.3353812793639321,
+      "auroc": 0.9219742833401646,
+      "inconclusive_rate": 0.06975063245392121
+    },
+    "V-VI": {
+      "n_images": 949,
+      "n_malignant": 108,
+      "detected": 92,
+      "false_negatives": 16,
+      "sensitivity": 0.8518518518518519,
+      "ci_low": 0.7728269993471539,
+      "ci_high": 0.906705482305469,
+      "specificity": 0.6884661117717004,
+      "alert_rate": 0.37302423603793466,
+      "auroc": 0.8608688950543886,
+      "inconclusive_rate": 0.08324552160168597
+    }
+  },
+  "label_sources": {
+    "fitzpatrick17k": 4578,
+    "condition_mapping": 1360,
+    "biopsy": 656,
+    "pad_diagnostic": 447
+  },
+  "datasets": {
+    "f17k": 4578,
+    "scin": 1360,
+    "ddi": 656,
+    "pad": 447
+  },
+  "by_source": {
+    "interna": {
+      "I-II": {
+        "n_images": 3117,
+        "n_malignant": 575,
+        "detected": 540,
+        "false_negatives": 35,
+        "sensitivity": 0.9391304347826087,
+        "ci_low": 0.9165214587463492,
+        "ci_high": 0.9559106539421652,
+        "specificity": 0.7163650668764752,
+        "alert_rate": 0.40455566249598973,
+        "auroc": 0.94413026374303,
+        "inconclusive_rate": 0.06961822264998396
+      },
+      "III-IV": {
+        "n_images": 2526,
+        "n_malignant": 299,
+        "detected": 272,
+        "false_negatives": 27,
+        "sensitivity": 0.9096989966555183,
+        "ci_low": 0.8718054706630872,
+        "ci_high": 0.9371983121725601,
+        "specificity": 0.7840143691064212,
+        "alert_rate": 0.2980997624703088,
+        "auroc": 0.9415534193457311,
+        "inconclusive_rate": 0.0696753760886778
+      },
+      "V-VI": {
+        "n_images": 742,
+        "n_malignant": 60,
+        "detected": 53,
+        "false_negatives": 7,
+        "sensitivity": 0.8833333333333333,
+        "ci_low": 0.7782097940014187,
+        "ci_high": 0.9423235259654995,
+        "specificity": 0.7683284457478006,
+        "alert_rate": 0.284366576819407,
+        "auroc": 0.9257086999022482,
+        "inconclusive_rate": 0.0835579514824798
+      }
+    },
+    "ddi": {
+      "I-II": {
+        "n_images": 208,
+        "n_malignant": 49,
+        "detected": 45,
+        "false_negatives": 4,
+        "sensitivity": 0.9183673469387755,
+        "ci_low": 0.8081061295851387,
+        "ci_high": 0.9677977037582878,
+        "specificity": 0.24528301886792453,
+        "alert_rate": 0.7932692307692307,
+        "auroc": 0.7204466692337311,
+        "inconclusive_rate": 0.07692307692307687
+      },
+      "III-IV": {
+        "n_images": 241,
+        "n_malignant": 74,
+        "detected": 61,
+        "false_negatives": 13,
+        "sensitivity": 0.8243243243243243,
+        "ci_low": 0.7222779521065887,
+        "ci_high": 0.8943589104450547,
+        "specificity": 0.31736526946107785,
+        "alert_rate": 0.7261410788381742,
+        "auroc": 0.7254410098721477,
+        "inconclusive_rate": 0.0705394190871369
+      },
+      "V-VI": {
+        "n_images": 207,
+        "n_malignant": 48,
+        "detected": 39,
+        "false_negatives": 9,
+        "sensitivity": 0.8125,
+        "ci_low": 0.6805986065115378,
+        "ci_high": 0.8980872365179983,
+        "specificity": 0.34591194968553457,
+        "alert_rate": 0.6908212560386473,
+        "auroc": 0.66208071278826,
+        "inconclusive_rate": 0.08212560386473433
+      }
+    }
+  },
+  "fold_thresholds": [
+    0.00023584878363180906,
+    0.00018980965251103044,
+    0.0001394754071952775,
+    0.00013704034790862352,
+    0.0016929440898820758
+  ],
+  "note": "DDI deja de ser externa: se evalúa fuera de parte."
+}
