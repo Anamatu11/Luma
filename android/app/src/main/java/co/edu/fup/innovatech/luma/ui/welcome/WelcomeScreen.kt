@@ -147,13 +147,7 @@ fun WelcomeScreen(
                     RolesCard(onRoleSelected)
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        "LUMA es una herramienta de apoyo al tamizaje.\nNo emite diagnósticos.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MutedText,
-                        textAlign = TextAlign.Center,
-                    )
-                    HorizontalDivider(color = CardOutline, modifier = Modifier.padding(vertical = 12.dp))
+                    HorizontalDivider(color = CardOutline, modifier = Modifier.padding(bottom = 12.dp))
                     TeamFooter()
                 }
             }
@@ -298,7 +292,13 @@ private fun TeamFooter() {
         Text(
             buildAnnotatedString {
                 withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append("Estudiantes: ") }
-                append("Ana Maria Tulande Chantre, Laura Ximena Cuellar Yara y Yefry Esteban Astaiza Solano")
+                append(
+                    listOf(
+                        keepTogether("Ana Maria Tulande Chantre") + ",",
+                        keepTogether("Laura Ximena Cuellar Yara"),
+                        keepTogether("y Yefry Esteban Astaiza Solano"),
+                    ).joinToString(" "),
+                )
             },
             style = MaterialTheme.typography.bodyMedium,
             color = MutedText,
@@ -307,7 +307,7 @@ private fun TeamFooter() {
         Text(
             buildAnnotatedString {
                 withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append("Instructor: ") }
-                append("Cristian Camilo Ordoñez Quintero")
+                append(keepTogether("Cristian Camilo Ordoñez Quintero"))
             },
             style = MaterialTheme.typography.bodyMedium,
             color = MutedText,
@@ -315,6 +315,9 @@ private fun TeamFooter() {
         )
     }
 }
+
+/** Une las palabras con espacios que no se cortan: el nombre pasa completo a la línea siguiente. */
+internal fun keepTogether(text: String): String = text.replace(' ', '\u00A0')
 
 /** Bandera de Colombia: amarillo (mitad superior), azul y rojo. */
 @Composable
