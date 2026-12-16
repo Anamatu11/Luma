@@ -28,13 +28,19 @@ import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDefaults
+import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -59,7 +65,8 @@ import co.edu.fup.innovatech.luma.data.remote.PromoterCaseSummary
 import kotlinx.coroutines.CancellationException
 import retrofit2.HttpException
 import java.io.IOException
-import java.time.Duration
+import java.time.LocalDate
+import java.time.ZoneOffset
 import java.time.Instant
 import java.time.OffsetDateTime
 import java.time.ZoneId
@@ -77,40 +84,41 @@ private val ValidatedContainer = Color(0xFFE1F1E6)
 private val ValidatedContent = Color(0xFF1D5B33)
 private val ValidatedDot = Color(0xFF1FA463)
 
-/** Rango de fechas del filtro "Fecha", contado hacia atrás desde ahora. */
-internal enum class CaseDateFilter(val label: String, val window: Duration?) {
-    ALL("Todas", null),
-    TODAY("Últimas 24 horas", Duration.ofDays(1)),
-    WEEK("Últimos 7 días", Duration.ofDays(7)),
-    MONTH("Últimos 30 días", Duration.ofDays(30)),
-}
+/** Cuántos casos muestra la lista: solo los más recientes, para no saturar la pantalla. */
+internal const val RECENT_CASES_LIMIT = 3
 
 internal data class CaseFilters(
     val query: String = "",
-    val date: CaseDateFilter = CaseDateFilter.ALL,
+    /** Día de captura en la zona horaria del teléfono; null = cualquier fecha. */
+    val date: LocalDate? = null,
     val bodyZone: String? = null,
     val status: PromoterCaseStatus? = null,
 )
 
-/** Búsqueda por código (prefijo del id) o centro de salud, más los tres filtros. */
+/**
+ * Búsqueda por código o centro de salud, más los tres filtros; devuelve los
+ * [limit] casos más recientes que cumplan. Las fechas ilegibles van al final.
+ */
 internal fun filterCases(
     cases: List<PromoterCaseSummary>,
     filters: CaseFilters,
-    now: Instant = Instant.now(),
+    zone: ZoneId = ZoneId.systemDefault(),
+    limit: Int = RECENT_CASES_LIMIT,
 ): List<PromoterCaseSummary> {
     val query = filters.query.trim()
-    return cases.filter { case ->
-        val matchesQuery = query.isEmpty() ||
-            case.id.contains(query, ignoreCase = true) ||
-            case.healthFacility.contains(query, ignoreCase = true)
-        val matchesZone = filters.bodyZone == null || case.bodyZone == filters.bodyZone
-        val matchesStatus = filters.status == null || case.status == filters.status
-        val matchesDate = filters.date.window?.let { window ->
-            val captured = parseInstant(case.capturedAt) ?: return@let false
-            !captured.isBefore(now.minus(window))
-        } ?: true
-        matchesQuery && matchesZone && matchesStatus && matchesDate
-    }
+    return cases
+        .filter { case ->
+            val matchesQuery = query.isEmpty() ||
+                case.id.contains(query, ignoreCase = true) ||
+                case.healthFacility.contains(query, ignoreCase = true)
+            val matchesZone = filters.bodyZone == null || case.bodyZone == filters.bodyZone
+            val matchesStatus = filters.status == null || case.status == filters.status
+            val matchesDate = filters.date == null ||
+                parseInstant(case.capturedAt)?.atZone(zone)?.toLocalDate() == filters.date
+            matchesQuery && matchesZone && matchesStatus && matchesDate
+        }
+        .sortedByDescending { parseInstant(it.capturedAt) ?: Instant.MIN }
+        .take(limit)
 }
 
 private fun parseInstant(isoDateTime: String): Instant? =
@@ -142,7 +150,8 @@ internal fun MyCasesTab(
     var retry by remember { mutableStateOf(0) }
     var casesState by remember { mutableStateOf<MyCasesUiState>(MyCasesUiState.Loading) }
     var query by rememberSaveable { mutableStateOf("") }
-    var dateFilter by rememberSaveable { mutableStateOf(CaseDateFilter.ALL) }
+    var dateFilter by rememberSaveable { mutableStateOf<LocalDate?>(null) }
+    var showDatePicker by remember { mutableStateOf(false) }
     var zoneFilter by rememberSaveable { mutableStateOf<String?>(null) }
     var statusFilter by rememberSaveable { mutableStateOf<PromoterCaseStatus?>(null) }
 
@@ -220,12 +229,10 @@ internal fun MyCasesTab(
                     modifier = Modifier.horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    FilterDropdown(
-                        label = "Fecha",
-                        selectedLabel = dateFilter.takeIf { it != CaseDateFilter.ALL }?.label,
-                        options = CaseDateFilter.entries.map { it.label to it },
-                        selected = dateFilter,
-                        onSelect = { dateFilter = it },
+                    FilterChipButton(
+                        text = dateFilter?.format(DATE_FORMAT) ?: "Fecha",
+                        active = dateFilter != null,
+                        onClick = { showDatePicker = true },
                     )
                     FilterDropdown(
                         label = "Zona del cuerpo",
@@ -247,9 +254,28 @@ internal fun MyCasesTab(
                     currentState.cases,
                     CaseFilters(query, dateFilter, zoneFilter, statusFilter),
                 )
+                if (showDatePicker) {
+                    CaseDatePickerDialog(
+                        initialDate = dateFilter,
+                        onConfirm = {
+                            dateFilter = it
+                            showDatePicker = false
+                        },
+                        onDismiss = { showDatePicker = false },
+                    )
+                }
                 if (visibleCases.isEmpty()) {
                     MessageCard("Ningún caso coincide con la búsqueda o los filtros.")
                 } else {
+                    Text(
+                        if (visibleCases.size == 1) {
+                            "Mostrando el caso más reciente"
+                        } else {
+                            "Mostrando los ${visibleCases.size} casos más recientes"
+                        },
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MutedText,
+                    )
                     LazyColumn(
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                         contentPadding = PaddingValues(top = 4.dp, bottom = 16.dp),
@@ -313,25 +339,14 @@ private fun <T> FilterDropdown(
     onSelect: (T) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
-    val active = selectedLabel != null
     Box {
-        Surface(
+        FilterChipButton(
+            text = selectedLabel ?: label,
+            active = selectedLabel != null,
             onClick = { expanded = true },
-            shape = RoundedCornerShape(50),
-            color = if (active) Navy else Color.White,
-            contentColor = if (active) Color.White else MaterialTheme.colorScheme.onSurface,
-            border = if (active) null else BorderStroke(1.dp, CardOutline),
-        ) {
-            Row(
-                modifier = Modifier.padding(start = 14.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(selectedLabel ?: label, style = MaterialTheme.typography.labelLarge)
-                Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = null, modifier = Modifier.size(18.dp))
-            }
-        }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+        )
+        DropdownMenu(
+            containerColor = Color.White,expanded = expanded, onDismissRequest = { expanded = false }) {
             options.forEach { (optionLabel, value) ->
                 DropdownMenuItem(
                     text = { Text(optionLabel) },
@@ -349,6 +364,89 @@ private fun <T> FilterDropdown(
         }
     }
 }
+
+/** Botón de filtro: siempre blanco; con un valor elegido, el texto pasa a azul y negrita. */
+@Composable
+private fun FilterChipButton(text: String, active: Boolean, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(50),
+        color = Color.White,
+        contentColor = if (active) Navy else MaterialTheme.colorScheme.onSurface,
+        border = BorderStroke(1.dp, if (active) Navy else CardOutline),
+    ) {
+        Row(
+            modifier = Modifier.padding(start = 14.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                text,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+            )
+            Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = null, modifier = Modifier.size(18.dp))
+        }
+    }
+}
+
+/** Calendario para elegir el día de captura; no deja elegir días futuros. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CaseDatePickerDialog(
+    initialDate: LocalDate?,
+    onConfirm: (LocalDate?) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val today = LocalDate.now()
+    val pickerState = rememberDatePickerState(
+        initialSelectedDateMillis = initialDate?.atStartOfDay(ZoneOffset.UTC)?.toInstant()?.toEpochMilli(),
+        yearRange = (today.year - 5)..today.year,
+        selectableDates = object : SelectableDates {
+            override fun isSelectableDate(utcTimeMillis: Long): Boolean =
+                !utcMillisToLocalDate(utcTimeMillis).isAfter(today)
+
+            override fun isSelectableYear(year: Int): Boolean = year <= today.year
+        },
+    )
+    val pickerColors = DatePickerDefaults.colors(
+        containerColor = Color.White,
+        selectedDayContainerColor = Navy,
+        todayDateBorderColor = Navy,
+        todayContentColor = Navy,
+        selectedYearContainerColor = Navy,
+    )
+    DatePickerDialog(
+        onDismissRequest = onDismiss,
+        colors = pickerColors,
+        confirmButton = {
+            TextButton(
+                onClick = { onConfirm(pickerState.selectedDateMillis?.let(::utcMillisToLocalDate)) },
+            ) { Text("Aceptar", color = Navy) }
+        },
+        dismissButton = {
+            Row {
+                TextButton(onClick = { onConfirm(null) }) { Text("Quitar filtro", color = Navy) }
+                TextButton(onClick = onDismiss) { Text("Cancelar", color = Navy) }
+            }
+        },
+    ) {
+        DatePicker(
+            state = pickerState,
+            colors = pickerColors,
+            title = {
+                Text(
+                    "Fecha de captura",
+                    modifier = Modifier.padding(start = 24.dp, end = 12.dp, top = 16.dp),
+                )
+            },
+        )
+    }
+}
+
+/** El DatePicker trabaja en medianoche UTC; esto lo devuelve como día calendario. */
+private fun utcMillisToLocalDate(utcMillis: Long): LocalDate =
+    Instant.ofEpochMilli(utcMillis).atZone(ZoneOffset.UTC).toLocalDate()
 
 @Composable
 private fun MyCaseCard(case: PromoterCaseSummary) {
@@ -479,6 +577,7 @@ internal fun localDateTimeLabel(isoDateTime: String, zone: ZoneId = ZoneId.syste
     }
 
 private val DATE_TIME_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")
+private val DATE_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
 
 /** Etiquetas acordadas en docs/requisitos/sprint0_contratos.md. */
 private fun PromoterCaseStatus.toDisplayLabel(): String = when (this) {
