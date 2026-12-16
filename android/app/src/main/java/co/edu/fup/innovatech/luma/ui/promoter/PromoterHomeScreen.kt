@@ -32,9 +32,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -55,6 +52,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import co.edu.fup.innovatech.luma.R
 import co.edu.fup.innovatech.luma.data.remote.AccessTokenProvider
+import co.edu.fup.innovatech.luma.ui.components.BottomBarItem
+import co.edu.fup.innovatech.luma.ui.components.LumaBottomBar
 import co.edu.fup.innovatech.luma.data.remote.LumaCasesRepository
 import co.edu.fup.innovatech.luma.data.remote.PromoterCaseStatus
 import co.edu.fup.innovatech.luma.data.remote.PromoterCaseSummary
@@ -102,34 +101,11 @@ fun PromoterHomeScreen(
             PromoterTopBar(state = state)
         },
         bottomBar = {
-            NavigationBar(
-                containerColor = MaterialTheme.colorScheme.surface,
-                contentColor = MaterialTheme.colorScheme.onSurface,
-                tonalElevation = 0.dp,
-                windowInsets = WindowInsets(0.dp),
-            ) {
-                PromoterTab.entries.forEach { tab ->
-                    NavigationBarItem(
-                        selected = selectedTab == tab,
-                        onClick = { selectedTab = tab },
-                        icon = {
-                            Icon(
-                                imageVector = tab.icon,
-                                contentDescription = null,
-                                modifier = Modifier.size(24.dp),
-                            )
-                        },
-                        label = { Text(tab.label) },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = MaterialTheme.colorScheme.primary,
-                            selectedTextColor = MaterialTheme.colorScheme.secondary,
-                            indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        ),
-                    )
-                }
-            }
+            LumaBottomBar(
+                items = PromoterTab.entries.map { BottomBarItem(it.label, it.icon) },
+                selectedIndex = selectedTab.ordinal,
+                onSelect = { selectedTab = PromoterTab.entries[it] },
+            )
         },
     ) { innerPadding ->
         when (selectedTab) {
