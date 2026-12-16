@@ -1,0 +1,70 @@
+{
+  "source": "Tarjetas de equidad de la canalización y la Compuerta (entrega del 15 de diciembre de 2026)",
+  "note": "Las tres versiones de diciembre 12 y 14 se comparan con la misma regla de decisión (alerta de maligno por umbral) y los mismos casos malignos por grupo (624, 373 y 108). El Modelo A v0.1 se evaluó antes, con otros datos, y no es comparable con las demás.",
+  "versions": [
+    {
+      "model": "Modelo A mnv3l_v2_ddi v0.1",
+      "date": "2026-12-14",
+      "status": "publishable",
+      "in_use": true,
+      "comparable": true,
+      "evaluation": "Validación cruzada de 5 partes con DDI; regla: alerta de maligno por umbral",
+      "gap": 0.08564814814814814,
+      "sensitivity": {
+        "I-II": 0.9375,
+        "III-IV": 0.8928,
+        "V-VI": 0.8519
+      },
+      "reason": "Cumple mínimo por grupo y brecha",
+      "plain_reason": "Detecta al menos 85 de cada 100 lesiones malignas en los tres tonos de piel y la diferencia entre tonos está dentro del límite."
+    },
+    {
+      "model": "Modelo B mnv3l_v2",
+      "date": "2026-12-12",
+      "status": "blocked",
+      "in_use": false,
+      "comparable": true,
+      "evaluation": "Prueba interna; regla: alerta de maligno por umbral",
+      "gap": 0.18874643874643882,
+      "sensitivity": {
+        "I-II": 0.9295,
+        "III-IV": 0.9142,
+        "V-VI": 0.7407
+      },
+      "reason": "Brecha de 18.9 puntos; sensibilidad bajo el mínimo en V-VI",
+      "plain_reason": "Detecta bien en piel clara e intermedia, pero en piel oscura no llega al mínimo y la diferencia entre tonos es de 19 puntos."
+    },
+    {
+      "model": "Modelo A mnv3l_v2",
+      "date": "2026-12-12",
+      "status": "blocked",
+      "in_use": false,
+      "comparable": true,
+      "evaluation": "Prueba interna; regla: alerta de maligno por umbral",
+      "gap": 0.19284188034188032,
+      "sensitivity": {
+        "I-II": 0.9151,
+        "III-IV": 0.8794,
+        "V-VI": 0.7222
+      },
+      "reason": "Brecha de 19.3 puntos; sensibilidad bajo el mínimo en V-VI",
+      "plain_reason": "Detecta bien en piel clara e intermedia, pero en piel oscura no llega al mínimo y la diferencia entre tonos es de 19 puntos."
+    },
+    {
+      "model": "Modelo A v0.1",
+      "date": "2026-12-04",
+      "status": "blocked",
+      "in_use": false,
+      "comparable": false,
+      "evaluation": "Evaluación anterior con otros datos (no comparable con las demás)",
+      "gap": null,
+      "sensitivity": {
+        "I-II": 0.0,
+        "III-IV": 0.0,
+        "V-VI": 0.0
+      },
+      "reason": "La cuantización empeora más de 2 puntos: I-II, III-IV, V-VI",
+      "plain_reason": "Al comprimirlo para que funcione en el celular dejó de detectar lesiones malignas."
+    }
+  ]
+}
