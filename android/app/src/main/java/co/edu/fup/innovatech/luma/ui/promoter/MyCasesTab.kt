@@ -1,5 +1,6 @@
 package co.edu.fup.innovatech.luma.ui.promoter
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -58,6 +59,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalContext
+import co.edu.fup.innovatech.luma.data.local.RoomCaseQueue
 import co.edu.fup.innovatech.luma.data.remote.AccessTokenProvider
 import co.edu.fup.innovatech.luma.data.remote.LumaCasesRepository
 import co.edu.fup.innovatech.luma.data.remote.PromoterCaseStatus
@@ -96,21 +99,23 @@ internal data class CaseFilters(
 )
 
 /**
- * Búsqueda por código o centro de salud, más los tres filtros; devuelve los
- * [limit] casos más recientes que cumplan. Las fechas ilegibles van al final.
+ * Búsqueda por nombre (solo los guardados en este teléfono), código o centro de salud, más
+ * los tres filtros; devuelve los [limit] casos más recientes. Las fechas ilegibles van al final.
  */
 internal fun filterCases(
     cases: List<PromoterCaseSummary>,
     filters: CaseFilters,
     zone: ZoneId = ZoneId.systemDefault(),
     limit: Int = RECENT_CASES_LIMIT,
+    patientNames: Map<String, String> = emptyMap(),
 ): List<PromoterCaseSummary> {
     val query = filters.query.trim()
     return cases
         .filter { case ->
             val matchesQuery = query.isEmpty() ||
                 case.id.contains(query, ignoreCase = true) ||
-                case.healthFacility.contains(query, ignoreCase = true)
+                case.healthFacility.contains(query, ignoreCase = true) ||
+                patientNames[case.id]?.contains(query, ignoreCase = true) == true
             val matchesZone = filters.bodyZone == null || case.bodyZone == filters.bodyZone
             val matchesStatus = filters.status == null || case.status == filters.status
             val matchesDate = filters.date == null ||
@@ -135,7 +140,11 @@ private sealed interface MyCasesUiState {
     data object Empty : MyCasesUiState
     data object SignInRequired : MyCasesUiState
     data object ApiNotConfigured : MyCasesUiState
-    data class Loaded(val cases: List<PromoterCaseSummary>) : MyCasesUiState
+    data class Loaded(
+        val cases: List<PromoterCaseSummary>,
+        /** Nombres por id de caso, leídos solo de este teléfono. */
+        val patientNames: Map<String, String>,
+    ) : MyCasesUiState
     data class Error(val message: String, val requiresSignIn: Boolean = false) : MyCasesUiState
 }
 
@@ -154,6 +163,9 @@ internal fun MyCasesTab(
     var showDatePicker by remember { mutableStateOf(false) }
     var zoneFilter by rememberSaveable { mutableStateOf<String?>(null) }
     var statusFilter by rememberSaveable { mutableStateOf<PromoterCaseStatus?>(null) }
+    var openCaseId by rememberSaveable { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
+    val localStore = remember(context) { RoomCaseQueue(context) }
 
     LaunchedEffect(retry, isOidcAuthenticated, casesRepository, accessTokenProvider) {
         if (!isOidcAuthenticated || accessTokenProvider == null) {
@@ -173,7 +185,15 @@ internal fun MyCasesTab(
             casesState = if (cases.isEmpty()) {
                 MyCasesUiState.Empty
             } else {
-                MyCasesUiState.Loaded(cases)
+                // Si la base local no abre, la lista se muestra igual, solo sin nombres.
+                val names = try {
+                    localStore.patientNames(cases.map { it.id })
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (error: RuntimeException) {
+                    emptyMap()
+                }
+                MyCasesUiState.Loaded(cases, names)
             }
         } catch (error: CancellationException) {
             throw error
@@ -191,6 +211,21 @@ internal fun MyCasesTab(
                 "No fue posible conectar con el API. Verifica tu conexión e inténtalo otra vez.",
             )
         }
+    }
+
+    val loaded = casesState as? MyCasesUiState.Loaded
+    val openCase = openCaseId?.let { id -> loaded?.cases?.firstOrNull { it.id == id } }
+    if (openCase != null && casesRepository != null && accessTokenProvider != null) {
+        BackHandler { openCaseId = null }
+        MyCaseDetail(
+            case = openCase,
+            patientName = loaded?.patientNames?.get(openCase.id),
+            casesRepository = casesRepository,
+            accessTokenProvider = accessTokenProvider,
+            onBack = { openCaseId = null },
+            modifier = modifier,
+        )
+        return
     }
 
     Column(
@@ -253,6 +288,7 @@ internal fun MyCasesTab(
                 val visibleCases = filterCases(
                     currentState.cases,
                     CaseFilters(query, dateFilter, zoneFilter, statusFilter),
+                    patientNames = currentState.patientNames,
                 )
                 if (showDatePicker) {
                     CaseDatePickerDialog(
@@ -281,7 +317,13 @@ internal fun MyCasesTab(
                         contentPadding = PaddingValues(top = 4.dp, bottom = 16.dp),
                         modifier = Modifier.weight(1f),
                     ) {
-                        items(visibleCases, key = { it.id }) { case -> MyCaseCard(case) }
+                        items(visibleCases, key = { it.id }) { case ->
+                            MyCaseCard(
+                                case = case,
+                                patientName = currentState.patientNames[case.id],
+                                onClick = { openCaseId = case.id },
+                            )
+                        }
                     }
                 }
             }
@@ -306,7 +348,7 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
             Box(modifier = Modifier.weight(1f)) {
                 if (query.isEmpty()) {
                     Text(
-                        "Buscar por código o centro de salud",
+                        "Buscar por nombre, código o centro de salud",
                         style = MaterialTheme.typography.bodyLarge,
                         color = MutedText,
                         maxLines = 1,
@@ -323,7 +365,7 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
                     cursorBrush = SolidColor(Navy),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .semantics { contentDescription = "Buscar por código o centro de salud" },
+                        .semantics { contentDescription = "Buscar por nombre, código o centro de salud" },
                 )
             }
         }
@@ -449,8 +491,9 @@ private fun utcMillisToLocalDate(utcMillis: Long): LocalDate =
     Instant.ofEpochMilli(utcMillis).atZone(ZoneOffset.UTC).toLocalDate()
 
 @Composable
-private fun MyCaseCard(case: PromoterCaseSummary) {
+private fun MyCaseCard(case: PromoterCaseSummary, patientName: String?, onClick: () -> Unit) {
     Surface(
+        onClick = onClick,
         shape = RoundedCornerShape(16.dp),
         color = Color.White,
         border = BorderStroke(1.dp, CardOutline),
@@ -461,10 +504,17 @@ private fun MyCaseCard(case: PromoterCaseSummary) {
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Text(
-                text = "Caso ${case.id.take(8)}",
+                text = patientName ?: "Caso ${case.id.take(8)}",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
             )
+            if (patientName != null) {
+                Text(
+                    text = "Caso ${case.id.take(8)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MutedText,
+                )
+            }
             Text(
                 text = case.healthFacility.uppercase(),
                 style = MaterialTheme.typography.labelSmall,
@@ -494,12 +544,13 @@ private fun MyCaseCard(case: PromoterCaseSummary) {
                     color = MutedText,
                 )
             }
+            case.suggestedAction?.let { SuggestedActionPill(it) }
         }
     }
 }
 
 @Composable
-private fun StatusPill(status: PromoterCaseStatus) {
+internal fun StatusPill(status: PromoterCaseStatus) {
     val (container, content, dot) = when (status) {
         PromoterCaseStatus.SUBMITTED -> Triple(ReviewContainer, ReviewContent, ReviewDot)
         PromoterCaseStatus.REVIEWED -> Triple(ValidatedContainer, ValidatedContent, ValidatedDot)
@@ -580,7 +631,7 @@ private val DATE_TIME_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("d
 private val DATE_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
 
 /** Etiquetas acordadas en docs/requisitos/sprint0_contratos.md. */
-private fun PromoterCaseStatus.toDisplayLabel(): String = when (this) {
+internal fun PromoterCaseStatus.toDisplayLabel(): String = when (this) {
     PromoterCaseStatus.SUBMITTED -> "En revisión"
     PromoterCaseStatus.REVIEWED -> "Validado por dermatólogo"
 }
