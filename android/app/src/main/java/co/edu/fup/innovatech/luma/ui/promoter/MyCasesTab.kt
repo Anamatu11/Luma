@@ -6,6 +6,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import co.edu.fup.innovatech.luma.ui.components.LumaHeaderTitle
 import co.edu.fup.innovatech.luma.ui.components.LumaPalette
+import co.edu.fup.innovatech.luma.ui.components.LumaFilterChipButton
+import co.edu.fup.innovatech.luma.ui.components.LumaFilterDropdown
+import co.edu.fup.innovatech.luma.ui.components.LumaSearchField
 import co.edu.fup.innovatech.luma.ui.components.LumaPrimaryButton
 import co.edu.fup.innovatech.luma.ui.components.LumaSecondaryButton
 import co.edu.fup.innovatech.luma.ui.components.bleedHorizontal
@@ -277,24 +280,28 @@ internal fun MyCasesTab(
                 }
             }
             is MyCasesUiState.Loaded -> {
-                SearchField(query = query, onQueryChange = { query = it })
+                LumaSearchField(
+                    query = query,
+                    onQueryChange = { query = it },
+                    placeholder = "Buscar por nombre, código o centro de salud",
+                )
                 Row(
                     modifier = Modifier.horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    FilterChipButton(
+                    LumaFilterChipButton(
                         text = dateFilter?.format(DATE_FORMAT) ?: "Fecha",
                         active = dateFilter != null,
                         onClick = { showDatePicker = true },
                     )
-                    FilterDropdown(
+                    LumaFilterDropdown(
                         label = "Zona del cuerpo",
                         selectedLabel = zoneFilter?.let(::bodyZoneLabel),
                         options = listOf("Todas" to null) + BODY_ZONES.map { bodyZoneLabel(it) to it },
                         selected = zoneFilter,
                         onSelect = { zoneFilter = it },
                     )
-                    FilterDropdown(
+                    LumaFilterDropdown(
                         label = "Estado",
                         selectedLabel = statusFilter?.toDisplayLabel(),
                         options = listOf("Todos" to null) +
@@ -333,103 +340,6 @@ internal fun MyCasesTab(
                 }
             }
         }
-        }
-    }
-}
-
-@Composable
-private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
-    Box(modifier = Modifier.fillMaxWidth().lumaCard(RoundedCornerShape(18.dp))) {
-        Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 15.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Icon(Icons.Outlined.Search, contentDescription = null, tint = MutedText, modifier = Modifier.size(22.dp))
-            Box(modifier = Modifier.weight(1f)) {
-                if (query.isEmpty()) {
-                    Text(
-                        "Buscar por nombre, código o centro de salud",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MutedText,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                BasicTextField(
-                    value = query,
-                    onValueChange = onQueryChange,
-                    singleLine = true,
-                    textStyle = MaterialTheme.typography.bodyLarge.copy(
-                        color = MaterialTheme.colorScheme.onSurface,
-                    ),
-                    cursorBrush = SolidColor(Navy),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .semantics { contentDescription = "Buscar por nombre, código o centro de salud" },
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun <T> FilterDropdown(
-    label: String,
-    selectedLabel: String?,
-    options: List<Pair<String, T>>,
-    selected: T,
-    onSelect: (T) -> Unit,
-) {
-    var expanded by remember { mutableStateOf(false) }
-    Box {
-        FilterChipButton(
-            text = selectedLabel ?: label,
-            active = selectedLabel != null,
-            onClick = { expanded = true },
-        )
-        DropdownMenu(
-            containerColor = Color.White,expanded = expanded, onDismissRequest = { expanded = false }) {
-            options.forEach { (optionLabel, value) ->
-                DropdownMenuItem(
-                    text = { Text(optionLabel) },
-                    trailingIcon = if (value == selected) {
-                        { Icon(Icons.Outlined.Check, contentDescription = "Seleccionado", tint = Navy) }
-                    } else {
-                        null
-                    },
-                    onClick = {
-                        onSelect(value)
-                        expanded = false
-                    },
-                )
-            }
-        }
-    }
-}
-
-/** Botón de filtro: siempre blanco; con un valor elegido, el texto pasa a azul y negrita. */
-@Composable
-private fun FilterChipButton(text: String, active: Boolean, onClick: () -> Unit) {
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(50),
-        color = Color.White,
-        contentColor = if (active) Navy else MaterialTheme.colorScheme.onSurface,
-        border = BorderStroke(1.dp, if (active) Navy else CardOutline),
-        shadowElevation = 1.dp,
-    ) {
-        Row(
-            modifier = Modifier.padding(start = 14.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Text(
-                text,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
-            )
-            Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = null, modifier = Modifier.size(18.dp))
         }
     }
 }
