@@ -1,5 +1,14 @@
 package co.edu.fup.innovatech.luma.ui.review
 
+import androidx.compose.foundation.layout.WindowInsets
+import co.edu.fup.innovatech.luma.ui.components.LumaPalette
+import co.edu.fup.innovatech.luma.ui.components.LumaTopBar
+import co.edu.fup.innovatech.luma.ui.components.lumaHeaderBackdrop
+import co.edu.fup.innovatech.luma.ui.components.LumaPrimaryButton
+import co.edu.fup.innovatech.luma.ui.components.LumaSecondaryButton
+import co.edu.fup.innovatech.luma.ui.components.LumaCardShape
+import co.edu.fup.innovatech.luma.ui.components.lumaCard
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -57,11 +66,17 @@ fun ReviewConfirmationScreen(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = LumaPalette.ScreenBackground,
+        // Los márgenes del sistema ya los aplica LumaNavHost; aquí sumarían un espacio extra.
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        topBar = {
+            LumaTopBar(modifier = Modifier.lumaHeaderBackdrop())
+        },
         bottomBar = {
             Surface(
-                color = MaterialTheme.colorScheme.surface,
-                shadowElevation = 4.dp,
+                color = Color.White,
+                shadowElevation = 8.dp,
+                shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
             ) {
                 Column(
                     modifier = Modifier
@@ -69,19 +84,19 @@ fun ReviewConfirmationScreen(
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Button(
+                    LumaPrimaryButton(
+                        text = "Siguiente caso",
                         onClick = onOpenNextCase,
                         enabled = hasNextCase,
+                        height = 50.dp,
                         modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text("Siguiente caso")
-                    }
-                    OutlinedButton(
+                    )
+                    LumaSecondaryButton(
+                        text = "Volver a la cola",
                         onClick = onBackToQueue,
+                        height = 50.dp,
                         modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text("Volver a la cola")
-                    }
+                    )
                 }
             }
         },
@@ -96,7 +111,7 @@ fun ReviewConfirmationScreen(
         ) {
             Surface(
                 color = OliveValidatedBg,
-                shape = RoundedCornerShape(8.dp),
+                shape = LumaCardShape,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Row(
@@ -127,10 +142,9 @@ fun ReviewConfirmationScreen(
             }
 
             Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                shape = RoundedCornerShape(8.dp),
-                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                shape = LumaCardShape,
+                modifier = Modifier.fillMaxWidth().lumaCard(),
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
@@ -240,10 +254,9 @@ fun ReviewConfirmationScreen(
             }
 
             Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                shape = RoundedCornerShape(8.dp),
-                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                shape = LumaCardShape,
+                modifier = Modifier.fillMaxWidth().lumaCard(),
             ) {
                 Row(
                     modifier = Modifier

@@ -1,5 +1,17 @@
 package co.edu.fup.innovatech.luma.ui.admin
 
+import co.edu.fup.innovatech.luma.ui.components.LumaCard
+import co.edu.fup.innovatech.luma.ui.components.LumaPalette
+import co.edu.fup.innovatech.luma.ui.components.LumaSectionTitle
+import co.edu.fup.innovatech.luma.ui.components.LumaStatusChip
+import co.edu.fup.innovatech.luma.ui.components.LumaTag
+import co.edu.fup.innovatech.luma.ui.components.LumaInfoNote
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import co.edu.fup.innovatech.luma.ui.components.LumaHeaderTitle
+import co.edu.fup.innovatech.luma.ui.components.bleedHorizontal
+import co.edu.fup.innovatech.luma.ui.components.LumaCardShape
+import co.edu.fup.innovatech.luma.ui.components.lumaCard
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -93,33 +105,35 @@ fun VersionsScreen(modifier: Modifier = Modifier) {
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(20.dp),
+            .padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Text("Versiones del modelo", style = MaterialTheme.typography.headlineSmall)
+        LumaHeaderTitle(
+            title = "Versiones del modelo",
+            modifier = Modifier.bleedHorizontal(20.dp),
+            extendBelow = 0.dp,
+            bottomPadding = 26.dp,
+        )
         when (val current = state) {
-            VersionsState.Loading -> Text("Cargando…")
-            is VersionsState.Failed -> Text(current.message, color = MaterialTheme.colorScheme.error)
+            VersionsState.Loading -> Text("Cargando…", color = LumaPalette.Muted)
+            is VersionsState.Failed -> LumaCard { Text(current.message, color = MaterialTheme.colorScheme.error) }
             is VersionsState.Loaded -> {
-                Text("En uso en la app", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                Text(
-                    "Estos son los modelos con los que el celular analiza las fotos, sin internet.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    LumaSectionTitle("En uso en la app")
+                    Text(
+                        "Estos son los modelos con los que el celular analiza las fotos, sin internet.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = LumaPalette.Muted,
+                    )
+                }
                 current.installed.forEach { InstalledModelCard(it) }
 
-                Text(
-                    "Historial de la Compuerta de equidad",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
+                LumaSectionTitle("Historial de la Compuerta de equidad", modifier = Modifier.padding(top = 8.dp))
                 Text(
                     "Antes de usarse, cada modelo se revisa: solo se aprueba si detecta al menos 75 de cada 100 " +
                         "lesiones malignas en cada tono de piel y la diferencia entre tonos no supera 10 puntos.",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = LumaPalette.Muted,
                 )
                 current.history.note?.let { note ->
                     Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -134,23 +148,24 @@ fun VersionsScreen(modifier: Modifier = Modifier) {
 @Composable
 private fun WhiteCard(content: @Composable () -> Unit) {
     Card(
+        shape = LumaCardShape,
         colors = CardDefaults.cardColors(containerColor = Color.White),
-        border = BorderStroke(1.dp, CardOutline),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().lumaCard(),
     ) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { content() }
+        Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { content() }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun InstalledModelCard(model: InstalledModel) {
     WhiteCard {
-        Text(model.kind, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(model.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-        GateStatus(
-            approved = model.approved,
-            label = if (model.approved) "Aprobado por la Compuerta" else "Bloqueado por la Compuerta",
+        Text(model.kind, style = MaterialTheme.typography.labelMedium, color = LumaPalette.Muted)
+        Text(model.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = LumaPalette.Navy)
+        LumaStatusChip(
+            text = if (model.approved) "Aprobado por la Compuerta" else "Bloqueado por la Compuerta",
+            good = model.approved,
         )
         Text(model.gateReason, style = MaterialTheme.typography.bodySmall)
         Text(
@@ -159,13 +174,16 @@ private fun InstalledModelCard(model: InstalledModel) {
                 model.sizeMb?.let { "Tamaño: ${decimal(it)} MB" },
             ).joinToString(" · "),
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = LumaPalette.Muted,
         )
-        Text(
-            "Resultados posibles: ${model.outputs.joinToString(", ")}",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("Resultados posibles:", style = MaterialTheme.typography.bodySmall, color = LumaPalette.Muted)
+            model.outputs.forEach { LumaTag(it) }
+        }
     }
 }
 
@@ -174,20 +192,12 @@ private fun HistoryCard(version: ModelVersion) {
     WhiteCard {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(version.name, style = MaterialTheme.typography.titleMedium)
-                Text(dateLabel(version.date), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(version.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = LumaPalette.Navy)
+                Text(dateLabel(version.date), style = MaterialTheme.typography.bodySmall, color = LumaPalette.Muted)
             }
-            if (version.inUse) {
-                Surface(
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    shape = RoundedCornerShape(50),
-                ) {
-                    Text("En uso", style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp))
-                }
-            }
+            if (version.inUse) LumaTag("En uso")
         }
-        GateStatus(approved = version.approved, label = if (version.approved) "Aprobado" else "Bloqueado")
+        LumaStatusChip(text = if (version.approved) "Aprobado" else "Bloqueado", good = version.approved)
         Text(version.plainReason, style = MaterialTheme.typography.bodyMedium)
         Text(
             "De cada 100 lesiones malignas, detecta:",
@@ -226,7 +236,7 @@ private fun ToneValue(group: String, value: Float, modifier: Modifier = Modifier
                 .border(1.dp, SwatchOutline, CircleShape),
         )
         Column {
-            Text("${perHundred(value)}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text("${perHundred(value)}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = LumaPalette.Navy)
             Text(skinToneName(group).removePrefix("Piel "), style = MaterialTheme.typography.labelSmall)
         }
     }
@@ -247,15 +257,10 @@ private fun GateStatus(approved: Boolean, label: String) {
 
 @Composable
 private fun PendingPublicationNote() {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
-        Icon(Icons.Outlined.Info, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
-        Text(
-            "La publicación de nuevas versiones desde el servidor estará disponible con el despliegue en " +
-                "Huawei Cloud. Mientras tanto, el modelo aprobado viaja dentro de la app.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
+    LumaInfoNote(
+        "La publicación de nuevas versiones desde el servidor estará disponible con el despliegue en " +
+            "Huawei Cloud. Mientras tanto, el modelo aprobado viaja dentro de la app.",
+    )
 }
 
 /** "2026-12-14" → "14 dic 2026". */

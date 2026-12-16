@@ -1,5 +1,13 @@
 package co.edu.fup.innovatech.luma.ui.review
 
+import androidx.compose.foundation.layout.WindowInsets
+import co.edu.fup.innovatech.luma.ui.components.LumaPalette
+import co.edu.fup.innovatech.luma.ui.components.lumaHeaderBackdrop
+import co.edu.fup.innovatech.luma.ui.components.LumaPrimaryButton
+import co.edu.fup.innovatech.luma.ui.components.LumaSecondaryButton
+import co.edu.fup.innovatech.luma.ui.components.LumaCardShape
+import co.edu.fup.innovatech.luma.ui.components.lumaCard
+import androidx.compose.ui.graphics.Color
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -85,44 +93,45 @@ fun CaseReviewDetailScreen(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = LumaPalette.ScreenBackground,
+        // Los márgenes del sistema ya los aplica LumaNavHost; aquí sumarían un espacio extra.
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            Surface(
-                color = MaterialTheme.colorScheme.surface,
-                shadowElevation = 1.dp,
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .lumaHeaderBackdrop(cornerRadius = 28.dp)
+                    .padding(start = 8.dp, end = 16.dp, top = 10.dp, bottom = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 8.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    IconButton(onClick = onBack, enabled = !isSubmitting) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-                            contentDescription = "Volver a la cola",
-                        )
-                    }
-                    Column {
-                        Text(
-                            text = "Caso #${caseSummary.caseId.take(4).uppercase(Locale.ROOT)} · " +
-                                caseSummary.healthFacility,
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                        Text(
-                            text = "Volver a la cola",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
+                IconButton(onClick = onBack, enabled = !isSubmitting) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                        contentDescription = "Volver a la cola",
+                        tint = Color.White,
+                    )
+                }
+                Column {
+                    Text(
+                        text = "Caso #${caseSummary.caseId.take(4).uppercase(Locale.ROOT)} · " +
+                            caseSummary.healthFacility,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White,
+                    )
+                    Text(
+                        text = "Volver a la cola",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.White.copy(alpha = 0.78f),
+                    )
                 }
             }
         },
         bottomBar = {
             Surface(
-                color = MaterialTheme.colorScheme.surface,
-                shadowElevation = 4.dp,
+                color = Color.White,
+                shadowElevation = 8.dp,
+                shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
             ) {
                 Column(
                     modifier = Modifier
@@ -153,20 +162,20 @@ fun CaseReviewDetailScreen(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        OutlinedButton(
+                        LumaSecondaryButton(
+                            text = "Omitir por ahora",
                             onClick = onBack,
                             enabled = !isSubmitting,
+                            height = 50.dp,
                             modifier = Modifier.weight(1f),
-                        ) {
-                            Text("Omitir por ahora")
-                        }
-                        Button(
+                        )
+                        LumaPrimaryButton(
+                            text = if (isSubmitting) "Guardando…" else "Guardar revisión",
                             onClick = onSubmit,
                             enabled = draft.canSubmit && !isSubmitting,
+                            height = 50.dp,
                             modifier = Modifier.weight(1f),
-                        ) {
-                            Text(if (isSubmitting) "Guardando…" else "Guardar revisión")
-                        }
+                        )
                     }
                 }
             }
@@ -211,10 +220,9 @@ private fun ZoomableLesionViewerCard(
     }
 
     Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-        shape = RoundedCornerShape(8.dp),
-        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        shape = LumaCardShape,
+        modifier = Modifier.fillMaxWidth().lumaCard(),
     ) {
         Column(
             modifier = Modifier.padding(12.dp),
@@ -320,10 +328,9 @@ private fun ZoomableLesionViewerCard(
 @Composable
 private fun CaseMetadataCard(caseSummary: ReviewableCaseSummary) {
     Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-        shape = RoundedCornerShape(8.dp),
-        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        shape = LumaCardShape,
+        modifier = Modifier.fillMaxWidth().lumaCard(),
     ) {
         Column(
             modifier = Modifier.padding(14.dp),
@@ -368,10 +375,9 @@ private fun MetadataRow(label: String, value: String) {
 @Composable
 private fun ModelScoresCard(caseSummary: ReviewableCaseSummary) {
     Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-        shape = RoundedCornerShape(8.dp),
-        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        shape = LumaCardShape,
+        modifier = Modifier.fillMaxWidth().lumaCard(),
     ) {
         Column(
             modifier = Modifier.padding(14.dp),
@@ -443,10 +449,9 @@ private fun ClinicalReviewFormCard(
     onDraftChange: (ReviewDraft) -> Unit,
 ) {
     Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-        shape = RoundedCornerShape(8.dp),
-        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        shape = LumaCardShape,
+        modifier = Modifier.fillMaxWidth().lumaCard(),
     ) {
         Column(
             modifier = Modifier.padding(14.dp),

@@ -1,5 +1,11 @@
 package co.edu.fup.innovatech.luma.ui.review
 
+import co.edu.fup.innovatech.luma.ui.components.LumaHeaderTitle
+import co.edu.fup.innovatech.luma.ui.components.LumaPalette
+import co.edu.fup.innovatech.luma.ui.components.LumaSecondaryButton
+import co.edu.fup.innovatech.luma.ui.components.bleedHorizontal
+import co.edu.fup.innovatech.luma.ui.components.LumaCardShape
+import co.edu.fup.innovatech.luma.ui.components.lumaCard
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -78,8 +84,8 @@ fun ReviewQueueScreen(
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
-        contentPadding = PaddingValues(16.dp),
+            .background(LumaPalette.ScreenBackground),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
@@ -187,18 +193,7 @@ private fun QueueCounterHeader(uiState: ReviewQueueUiState, visibleCount: Int) {
         ReviewQueueUiState.ForbiddenRole -> "Permiso insuficiente"
         is ReviewQueueUiState.Error -> "Error de conexión"
     }
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(
-            text = "Cola de revisión",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
-        )
-        Text(
-            text = subtitle,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
+    SpecialistTabTitle(title = "Cola de revisión", subtitle = subtitle)
 }
 
 @Composable
@@ -207,10 +202,9 @@ private fun FilterSectionCard(
     onFilterChange: (ReviewQueueFilter) -> Unit,
 ) {
     Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-        shape = RoundedCornerShape(8.dp),
-        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        shape = LumaCardShape,
+        modifier = Modifier.fillMaxWidth().lumaCard(),
     ) {
         Column(
             modifier = Modifier.padding(12.dp),
@@ -319,7 +313,6 @@ private fun ReviewQueueCaseCard(
     onClick: () -> Unit,
 ) {
     val isHighPriority = item.predictedClass == LesionClass.MALIGNANT
-    val borderColor = if (isHighPriority) AmberHighPriorityBorder else MaterialTheme.colorScheme.outline
     val predictionText = if (item.predictedClass != null) {
         val score = formatProbabilityEs(item.classScores[item.predictedClass])
         "${item.predictedClass.displayLabel()} $score"
@@ -329,81 +322,39 @@ private fun ReviewQueueCaseCard(
     }
 
     Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, borderColor),
-        shape = RoundedCornerShape(8.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        border = if (isHighPriority) BorderStroke(1.5.dp, AmberHighPriorityBorder) else null,
+        shape = LumaCardShape,
         modifier = Modifier
             .fillMaxWidth()
+            .lumaCard()
             .clickable(onClick = onClick),
     ) {
         Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = item.healthFacility,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = "#${item.caseId.take(4).uppercase(Locale.ROOT)} · ${item.receivedAt.take(10)}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Surface(
-                    color = if (isHighPriority) AmberHighPriorityBg else MaterialTheme.colorScheme.surfaceVariant,
-                    shape = RoundedCornerShape(4.dp),
-                ) {
-                    Text(
-                        text = predictionText,
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (isHighPriority) AmberHighPriorityText else MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                    )
-                }
-
-                val fitzText = item.preliminaryFitzpatrick?.let { "Fitzpatrick ${it.code}" }
-                    ?: "Fitzpatrick por validar"
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    item.preliminaryFitzpatrick?.let { group ->
-                        Box(
-                            modifier = Modifier
-                                .size(10.dp)
-                                .clip(CircleShape)
-                                .background(fitzpatrickSwatchColor(group)),
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                    }
-                    Text(
-                        text = fitzText,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-
+            CaseCardHeader(
+                caseId = item.caseId,
+                date = shortDateLabel(item.receivedAt),
+                healthFacility = item.healthFacility,
+            )
+            Text(
+                text = predictionText,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = if (isHighPriority) AmberHighPriorityText else LumaPalette.Navy,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(if (isHighPriority) AmberHighPriorityBg else LumaPalette.SoftNavy)
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
+            )
+            FitzpatrickLine(item.preliminaryFitzpatrick)
             Text(
                 text = "${item.bodyZone.displayLabel()} · ${item.evolution.displayLabel()} · " +
                     formatApproximateAge(item.approxAge, item.approxAgeUnit),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = LumaPalette.Muted,
             )
         }
     }
@@ -418,10 +369,9 @@ internal fun StatusMessageCard(
     onAction: (() -> Unit)? = null,
 ) {
     Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-        shape = RoundedCornerShape(8.dp),
-        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        shape = LumaCardShape,
+        modifier = Modifier.fillMaxWidth().lumaCard(),
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -433,7 +383,8 @@ internal fun StatusMessageCard(
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.Bold,
+                color = LumaPalette.Navy,
             )
             Text(
                 text = body,
@@ -442,9 +393,7 @@ internal fun StatusMessageCard(
             )
             if (actionLabel != null && onAction != null) {
                 Spacer(modifier = Modifier.height(4.dp))
-                OutlinedButton(onClick = onAction) {
-                    Text(actionLabel)
-                }
+                LumaSecondaryButton(actionLabel, onClick = onAction, height = 44.dp)
             }
         }
     }

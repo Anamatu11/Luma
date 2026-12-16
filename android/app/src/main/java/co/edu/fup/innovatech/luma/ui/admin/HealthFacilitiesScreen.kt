@@ -1,5 +1,18 @@
 package co.edu.fup.innovatech.luma.ui.admin
 
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
+import co.edu.fup.innovatech.luma.ui.components.LumaCard
+import co.edu.fup.innovatech.luma.ui.components.LumaPalette
+import co.edu.fup.innovatech.luma.ui.components.LumaSectionTitle
+import co.edu.fup.innovatech.luma.ui.components.LumaProgressBar
+import co.edu.fup.innovatech.luma.ui.components.LumaPrimaryButton
+import co.edu.fup.innovatech.luma.ui.components.LumaSecondaryButton
+import co.edu.fup.innovatech.luma.ui.components.pullUp
+import androidx.compose.foundation.shape.RoundedCornerShape
+import co.edu.fup.innovatech.luma.ui.components.LumaHeaderTitle
+import co.edu.fup.innovatech.luma.ui.components.bleedHorizontal
+import co.edu.fup.innovatech.luma.ui.components.LumaCardShape
+import co.edu.fup.innovatech.luma.ui.components.lumaCard
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material.icons.outlined.CalendarMonth
@@ -158,12 +171,17 @@ fun HealthFacilitiesScreen(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(20.dp),
+            .padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text("Puestos de Salud", style = MaterialTheme.typography.headlineSmall)
+        LumaHeaderTitle(
+            title = "Puestos de Salud",
+            modifier = Modifier.bleedHorizontal(20.dp),
+            extendBelow = 40.dp,
+            bottomPadding = 44.dp,
+        )
         val municipalities = remember { CAUCA_MUNICIPALITIES.values.sortedWith(SpanishCollator) }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth().pullUp(46.dp)) {
             FilterField(
                 label = "Fechas",
                 value = range.label(),
@@ -194,11 +212,13 @@ fun HealthFacilitiesScreen(
         }
 
         when (val current = state) {
-            FacilitiesState.Loading -> CircularProgressIndicator()
+            FacilitiesState.Loading -> CircularProgressIndicator(color = LumaPalette.Navy)
             is FacilitiesState.Message -> {
-                Text(current.text, style = MaterialTheme.typography.bodyLarge)
-                if (current.canRetry) {
-                    Button(onClick = { reloads++ }) { Text("Reintentar") }
+                LumaCard {
+                    Text(current.text, style = MaterialTheme.typography.bodyMedium, color = LumaPalette.Muted)
+                    if (current.canRetry) {
+                        LumaPrimaryButton("Reintentar", onClick = { reloads++ }, height = 46.dp)
+                    }
                 }
             }
             is FacilitiesState.Loaded -> {
@@ -214,32 +234,33 @@ fun HealthFacilitiesScreen(
                     Text(
                         if (municipality == null) "No hay casos recibidos entre estas fechas."
                         else "No hay casos de $municipality entre estas fechas.",
-                        style = MaterialTheme.typography.bodyLarge,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = LumaPalette.Muted,
                     )
                 } else {
-                    Text(
+                    LumaSectionTitle(
                         when {
                             municipality != null -> "Sedes de $municipality"
                             current.groups.size > TOP_MUNICIPALITIES && !showAll ->
                                 "Municipios con más casos"
                             else -> "Por municipio"
                         },
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
                     )
                     visible.forEach { group ->
                         MunicipalityCard(group, startExpanded = municipality != null)
                     }
                     if (municipality == null && current.groups.size > TOP_MUNICIPALITIES) {
-                        TextButton(onClick = { showAll = !showAll }) {
+                        TextButton(onClick = { showAll = !showAll }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
                             Text(
                                 if (showAll) "Ver solo los $TOP_MUNICIPALITIES con más casos"
                                 else "Ver los ${current.groups.size} municipios",
+                                color = LumaPalette.Navy,
+                                fontWeight = FontWeight.SemiBold,
                             )
                         }
                     }
                 }
-                OutlinedButton(onClick = { reloads++ }) { Text("Actualizar") }
+                LumaSecondaryButton("Actualizar", onClick = { reloads++ }, height = 46.dp, modifier = Modifier.fillMaxWidth())
             }
         }
     }
@@ -248,13 +269,13 @@ fun HealthFacilitiesScreen(
 @Composable
 private fun SummaryCard(totals: Totals, uniquePeopleLabel: String) {
     Card(
+        shape = LumaCardShape,
         colors = CardDefaults.cardColors(containerColor = Color.White),
-        border = BorderStroke(1.dp, CardOutline),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().lumaCard(),
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -263,7 +284,7 @@ private fun SummaryCard(totals: Totals, uniquePeopleLabel: String) {
                 BigNumber(totals.reviewed, "Validados por dermatólogo", Modifier.weight(1f))
             }
             ReviewedBar(reviewed = totals.reviewed, received = totals.received)
-            HorizontalDivider()
+            HorizontalDivider(color = LumaPalette.Divider)
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.Top,
@@ -271,20 +292,21 @@ private fun SummaryCard(totals: Totals, uniquePeopleLabel: String) {
                 Icon(
                     Icons.Outlined.Info,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    tint = LumaPalette.Navy,
                     modifier = Modifier.size(20.dp),
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         "Personas atendidas: $uniquePeopleLabel",
                         style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Medium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = LumaPalette.Navy,
                     )
                     Text(
                         "Un caso no equivale a una persona: una misma persona puede tener varios casos. " +
                             "Se mostrará cuando exista un método anonimizado aprobado.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = LumaPalette.Muted,
                     )
                 }
             }
@@ -295,11 +317,11 @@ private fun SummaryCard(totals: Totals, uniquePeopleLabel: String) {
 @Composable
 private fun BigNumber(value: Int, label: String, modifier: Modifier = Modifier) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier) {
-        Text(number(value), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        Text(number(value), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = LumaPalette.Navy)
         Text(
             label,
             style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = LumaPalette.Muted,
             textAlign = TextAlign.Center,
             maxLines = 2,
         )
@@ -311,22 +333,10 @@ private fun BigNumber(value: Int, label: String, modifier: Modifier = Modifier) 
 private fun ReviewedBar(reviewed: Int, received: Int) {
     val fraction = if (received == 0) 0f else reviewed.toFloat() / received
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Canvas(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(12.dp)
-                .semantics { contentDescription = "$reviewed de $received casos validados" },
-        ) {
-            val radius = 4.dp.toPx()
-            drawRoundRect(Track, size = size, cornerRadius = CornerRadius(radius, radius))
-            if (fraction > 0f) {
-                drawRoundRect(
-                    SeriesBlue,
-                    size = Size(size.width * fraction.coerceIn(0f, 1f), size.height),
-                    cornerRadius = CornerRadius(radius, radius),
-                )
-            }
-        }
+        LumaProgressBar(
+            fraction = fraction,
+            modifier = Modifier.semantics { contentDescription = "$reviewed de $received casos validados" },
+        )
         Text(
             if (received == 1) {
                 "${number(reviewed)} de 1 caso ya fue validado"
@@ -334,6 +344,7 @@ private fun ReviewedBar(reviewed: Int, received: Int) {
                 "${number(reviewed)} de ${number(received)} casos ya fueron validados"
             },
             style = MaterialTheme.typography.bodySmall,
+            color = LumaPalette.Muted,
         )
     }
 }
@@ -342,10 +353,10 @@ private fun ReviewedBar(reviewed: Int, received: Int) {
 private fun MunicipalityCard(group: MunicipalityGroup, startExpanded: Boolean = false) {
     var expanded by rememberSaveable(group.municipality, startExpanded) { mutableStateOf(startExpanded) }
     Card(
+        shape = LumaCardShape,
         colors = CardDefaults.cardColors(containerColor = Color.White),
-        border = BorderStroke(1.dp, CardOutline),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().lumaCard(),
     ) {
         Column(
             modifier = Modifier
@@ -355,24 +366,30 @@ private fun MunicipalityCard(group: MunicipalityGroup, startExpanded: Boolean = 
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(group.municipality, style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        group.municipality,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = LumaPalette.Navy,
+                    )
                     Text(
                         "${group.facilities.size} ${if (group.facilities.size == 1) "sede" else "sedes"} · " +
                             plural(group.totals.received, "caso", "casos"),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = LumaPalette.Muted,
                     )
                 }
                 Icon(
                     if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
                     contentDescription = if (expanded) "Ocultar sedes" else "Ver sedes",
+                    tint = LumaPalette.Navy,
                 )
             }
             CountsLine(group.totals.pendingReview, group.totals.reviewed)
             ReviewedBar(reviewed = group.totals.reviewed, received = group.totals.received)
             if (expanded) {
                 group.facilities.forEach { facility ->
-                    HorizontalDivider()
+                    HorizontalDivider(color = LumaPalette.Divider)
                     FacilityDetail(facility)
                 }
             }
@@ -449,21 +466,29 @@ private fun FilterField(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    OutlinedCard(
-        onClick = onClick,
-        colors = CardDefaults.outlinedCardColors(containerColor = Color.White),
-        modifier = modifier.semantics { contentDescription = "$label: $value. Toca para cambiar." },
+    Box(
+        modifier = modifier
+            .lumaCard(RoundedCornerShape(18.dp))
+            .clickable(onClick = onClick)
+            .semantics { contentDescription = "$label: $value. Toca para cambiar." },
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(value, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(label, style = MaterialTheme.typography.labelSmall, color = LumaPalette.Muted)
+                Text(
+                    value,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = LumaPalette.Navy,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
-            Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
+            Icon(icon, contentDescription = null, tint = LumaPalette.Navy, modifier = Modifier.size(20.dp))
         }
     }
 }
@@ -480,7 +505,7 @@ private fun MunicipalityFilter(
         FilterField(
             label = "Municipio",
             value = selected ?: "Todos",
-            icon = Icons.Outlined.ArrowDropDown,
+            icon = Icons.Outlined.KeyboardArrowDown,
             onClick = { open = true },
             modifier = Modifier.fillMaxWidth(),
         )

@@ -85,12 +85,11 @@ fun LumaBottomBar(
 
 @Composable
 private fun BarItem(item: BottomBarItem, selected: Boolean, onClick: () -> Unit) {
-    val background by animateColorAsState(if (selected) Navy else Color.Transparent, label = "fondo")
     val content by animateColorAsState(if (selected) Color.White else IconGray, label = "contenido")
     Row(
         modifier = Modifier
             .clip(PillShape)
-            .background(background)
+            .then(if (selected) Modifier.background(LumaHeaderBrush) else Modifier)
             .selectable(selected = selected, role = Role.Tab, onClick = onClick)
             .semantics { contentDescription = item.label }
             .heightIn(min = 48.dp)

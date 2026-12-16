@@ -1,5 +1,11 @@
 package co.edu.fup.innovatech.luma.ui.review
 
+import co.edu.fup.innovatech.luma.ui.components.LumaHeaderTitle
+import androidx.compose.foundation.layout.WindowInsets
+import co.edu.fup.innovatech.luma.ui.components.LumaHeaderChip
+import co.edu.fup.innovatech.luma.ui.components.LumaPalette
+import co.edu.fup.innovatech.luma.ui.components.LumaTopBar
+import co.edu.fup.innovatech.luma.ui.components.RoleProfileContent
 import co.edu.fup.innovatech.luma.ui.components.BottomBarItem
 import co.edu.fup.innovatech.luma.ui.components.LumaBottomBar
 import androidx.compose.foundation.background
@@ -45,6 +51,8 @@ import co.edu.fup.innovatech.luma.domain.model.RoleFeature
 import co.edu.fup.innovatech.luma.domain.model.UserSession
 import co.edu.fup.innovatech.luma.domain.model.canAccess
 import kotlinx.coroutines.launch
+
+internal const val SPECIALIST_EYEBROW = "Dermatología especializada"
 
 private enum class SpecialistTab(val label: String, val icon: ImageVector) {
     QUEUE("Cola", Icons.AutoMirrored.Outlined.List),
@@ -231,43 +239,9 @@ fun SpecialistHomeScreen(
     }
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            Surface(
-                color = MaterialTheme.colorScheme.surface,
-                shadowElevation = 1.dp,
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            text = "LUMA · Dermatología",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                        Text(
-                            text = "${session.displayName} · ${session.role.displayName}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    if (isOidcAuthenticated) {
-                        TextButton(onClick = onSignOut) { Text("Cerrar sesión") }
-                    } else {
-                        Text(
-                            text = "Perfil de prueba",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            }
-        },
+        containerColor = LumaPalette.ScreenBackground,
+        // Los márgenes del sistema ya los aplica LumaNavHost; aquí sumarían un espacio extra.
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
             LumaBottomBar(
                 items = SpecialistTab.entries.map { BottomBarItem(it.label, it.icon) },
@@ -276,12 +250,25 @@ fun SpecialistHomeScreen(
             )
         },
     ) { innerPadding ->
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
-                .background(MaterialTheme.colorScheme.background),
+                .padding(innerPadding),
         ) {
+            LumaTopBar {
+                LumaHeaderChip(text = "Revisor clínico", dotColor = LumaPalette.Online)
+            }
+            // En Perfil el encabezado se prolonga para que la tarjeta de la cuenta quede encima.
+            // El saludo solo va en la Cola; Revisados y Perfil traen su propio encabezado.
+            if (selectedTab == SpecialistTab.QUEUE) {
+                LumaHeaderTitle(
+                    eyebrow = SPECIALIST_EYEBROW,
+                    title = "Hola, Dr. ${session.displayName}",
+                    extendBelow = 0.dp,
+                    bottomPadding = 24.dp,
+                )
+            }
+            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             when (selectedTab) {
                 SpecialistTab.QUEUE -> {
                     ReviewQueueScreen(
@@ -305,23 +292,14 @@ fun SpecialistHomeScreen(
                     )
                 }
                 SpecialistTab.PROFILE -> {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        StatusMessageCard(
-                            title = session.displayName,
-                            body = if (isOidcAuthenticated) {
-                                "Sesión verificada con proveedor OIDC · Rol: ${session.role.displayName}"
-                            } else {
-                                "Perfil local de desarrollo (sin credenciales de red). " +
-                                    "Inicia sesión para operar sobre datos reales."
-                            },
-                            actionLabel = if (isOidcAuthenticated) "Cerrar sesión" else "Iniciar sesión",
-                            onAction = if (isOidcAuthenticated) onSignOut else onSignIn,
-                        )
-                    }
+                    RoleProfileContent(
+                        session = session,
+                        isOidcAuthenticated = isOidcAuthenticated,
+                        onSignIn = onSignIn,
+                        onSignOut = onSignOut,
+                    )
                 }
+            }
             }
         }
     }

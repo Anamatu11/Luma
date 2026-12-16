@@ -1,6 +1,18 @@
 package co.edu.fup.innovatech.luma.ui
 
+import android.app.Activity
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsTopHeight
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
+import co.edu.fup.innovatech.luma.ui.components.LumaHeaderBrush
+import co.edu.fup.innovatech.luma.ui.components.LumaPalette
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -63,7 +75,15 @@ fun LumaNavHost(
     accessTokenProvider: AccessTokenProvider? = null,
     reviewRepository: ClinicalReviewRepository = UnconfiguredClinicalReviewRepository,
 ) {
-    Scaffold { padding ->
+    LightStatusBarIcons()
+    Scaffold(containerColor = LumaPalette.ScreenBackground) { padding ->
+        // Franja azul detrás de la barra de estado: continúa el encabezado de cada pantalla.
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .windowInsetsTopHeight(WindowInsets.statusBars)
+                .background(LumaHeaderBrush),
+        )
         key(session?.userId, session?.role) {
             val nav = rememberNavController()
             val roleFeatures = RoleFeature.entries.filter { feature ->
@@ -197,6 +217,17 @@ fun LumaNavHost(
                 }
             }
         }
+    }
+}
+
+/** Íconos claros en la barra de estado, que queda sobre la franja azul. */
+@Composable
+private fun LightStatusBarIcons() {
+    val view = LocalView.current
+    if (view.isInEditMode) return
+    SideEffect {
+        val window = (view.context as? Activity)?.window ?: return@SideEffect
+        WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = false
     }
 }
 

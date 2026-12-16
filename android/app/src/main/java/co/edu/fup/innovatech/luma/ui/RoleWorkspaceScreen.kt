@@ -4,7 +4,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.MaterialTheme
+import co.edu.fup.innovatech.luma.ui.components.LumaCard
+import co.edu.fup.innovatech.luma.ui.components.LumaHeaderBackRow
+import co.edu.fup.innovatech.luma.ui.components.LumaPalette
+import co.edu.fup.innovatech.luma.ui.components.LumaPrimaryButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -32,12 +37,15 @@ fun RoleWorkspaceScreen(feature: RoleFeature, onBack: () -> Unit) {
             "Consulta el panel de equidad."
     }
 
-    Column(
-        modifier = Modifier.fillMaxSize().padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Text(feature.title)
-        Text(description)
-        Button(onClick = onBack) { Text("Volver al inicio") }
+    Column(modifier = Modifier.fillMaxSize()) {
+        LumaHeaderBackRow(title = feature.title, onBack = onBack, backDescription = "Volver al inicio")
+        LumaCard(modifier = Modifier.padding(horizontal = 16.dp)) {
+            Text(description, style = MaterialTheme.typography.bodyMedium, color = LumaPalette.Muted)
+        }
+        LumaPrimaryButton(
+            text = "Volver al inicio",
+            onClick = onBack,
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+        )
     }
 }
