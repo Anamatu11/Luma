@@ -70,3 +70,16 @@ object CaptureQualityAnalyzer {
     private const val MAX_LUMINANCE = 215f
     private const val MIN_SHARPNESS = 6f
 }
+
+/**
+ * Qué falta corregir antes de tomar la foto, o null si la imagen tiene buena luz y enfoque.
+ * La foto solo se permite con las dos condiciones, para que el análisis sea confiable.
+ */
+fun captureBlocker(quality: CaptureQuality?): String? = when {
+    quality == null -> "Evaluando luz y enfoque…"
+    !quality.isWellLit && !quality.isInFocus ->
+        "Busca mejor luz y mantén el teléfono quieto hasta que la lesión se vea nítida."
+    !quality.isWellLit -> "Ajusta la luz: evita sombras fuertes y reflejos."
+    !quality.isInFocus -> "Mantén el teléfono quieto hasta que la lesión se vea nítida."
+    else -> null
+}

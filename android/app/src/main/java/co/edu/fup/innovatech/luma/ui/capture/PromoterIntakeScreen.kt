@@ -628,6 +628,7 @@ private fun ConsentCheckbox(
 private fun PrivacyNoticeDialog(onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = Color.White,
         title = { Text("Tratamiento de datos personales") },
         text = {
             Column(

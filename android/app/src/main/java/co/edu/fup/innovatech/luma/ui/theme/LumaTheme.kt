@@ -6,7 +6,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
 private val LumaColors = lightColorScheme(
-    primary = Color(0xFF5A82A5),
+    // Azul oscuro de la barra de navegación, para que botones y barra se vean uniformes.
+    primary = Color(0xFF0B3A66),
     onPrimary = Color.White,
     primaryContainer = Color(0xFFDCE8F1),
     onPrimaryContainer = Color(0xFF173B5C),

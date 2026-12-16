@@ -16,6 +16,27 @@ import androidx.camera.view.CameraController
 import androidx.camera.view.LifecycleCameraController
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.Alignment
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.outlined.PhotoCamera
+import androidx.compose.material.icons.outlined.LightMode
+import androidx.compose.material.icons.outlined.CenterFocusStrong
+import androidx.compose.material.icons.Icons
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -49,6 +70,14 @@ import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.security.GeneralSecurityException
 import java.util.concurrent.Executors
+
+private val QualityGoodContainer = Color(0xFFE6F6EA)
+private val QualityGoodContent = Color(0xFF1D5B33)
+private val QualityGoodBorder = Color(0xFFB7E2C2)
+private val QualityBadContainer = Color(0xFFFBE7E6)
+private val QualityBadContent = Color(0xFF8C1D18)
+private val QualityBadBorder = Color(0xFFF1C2BF)
+private val GuideReady = Color(0xFF1FA463)
 
 @Composable
 fun CaptureScreen(
@@ -152,15 +181,23 @@ fun CaptureScreen(
         )
 
         if (hasCameraPermission) {
-            AndroidView(
-                factory = { viewContext ->
-                    PreviewView(viewContext).apply {
-                        scaleType = PreviewView.ScaleType.FILL_CENTER
-                        this.controller = controller
-                    }
-                },
-                modifier = Modifier.fillMaxWidth().height(360.dp),
-            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(360.dp)
+                    .clip(RoundedCornerShape(20.dp)),
+            ) {
+                AndroidView(
+                    factory = { viewContext ->
+                        PreviewView(viewContext).apply {
+                            scaleType = PreviewView.ScaleType.FILL_CENTER
+                            this.controller = controller
+                        }
+                    },
+                    modifier = Modifier.fillMaxSize(),
+                )
+                FramingGuide(ready = captureBlocker(quality) == null, modifier = Modifier.fillMaxSize())
+            }
             CaptureQualityStatus(quality)
         } else {
             Text("Permite el acceso a la cámara para continuar.")
@@ -170,6 +207,14 @@ fun CaptureScreen(
         }
 
         captureError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        val blocker = if (hasCameraPermission) captureBlocker(quality) else null
+        if (blocker != null && !isCapturing) {
+            Text(
+                blocker,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         Button(
             onClick = {
                 isCapturing = true
@@ -199,19 +244,23 @@ fun CaptureScreen(
                     isCapturing = false
                 }
             },
-            enabled = hasCameraPermission && !isCapturing && quality != null,
-            modifier = Modifier.fillMaxWidth(),
+            enabled = hasCameraPermission && !isCapturing && blocker == null,
+            shape = RoundedCornerShape(50),
+            modifier = Modifier.fillMaxWidth().height(56.dp),
         ) {
             if (isCapturing) {
-                CircularProgressIndicator()
+                CircularProgressIndicator(color = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(24.dp))
             } else {
-                Text("Tomar fotografía")
+                Icon(Icons.Outlined.PhotoCamera, contentDescription = null)
+                Spacer(Modifier.width(10.dp))
+                Text("Tomar fotografía", style = MaterialTheme.typography.titleMedium)
             }
         }
         OutlinedButton(
             onClick = onBack,
             enabled = !isCapturing,
-            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(50),
+            modifier = Modifier.fillMaxWidth().height(52.dp),
         ) {
             Text("Volver")
         }
@@ -220,20 +269,76 @@ fun CaptureScreen(
 
 @Composable
 private fun CaptureQualityStatus(quality: CaptureQuality?) {
-    if (quality == null) {
-        Text("Evaluando luz y enfoque…")
-        return
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+        QualityChip(
+            icon = Icons.Outlined.LightMode,
+            label = when {
+                quality == null -> "Iluminación…"
+                quality.isWellLit -> "Iluminación: adecuada"
+                else -> "Iluminación: ajusta la luz"
+            },
+            ok = quality?.isWellLit,
+            modifier = Modifier.weight(1f),
+        )
+        QualityChip(
+            icon = Icons.Outlined.CenterFocusStrong,
+            label = when {
+                quality == null -> "Enfoque…"
+                quality.isInFocus -> "Enfoque: nítido"
+                else -> "Enfoque: borroso"
+            },
+            ok = quality?.isInFocus,
+            modifier = Modifier.weight(1f),
+        )
     }
-    Text(
-        "Iluminación: " + if (quality.isWellLit) "adecuada" else "ajusta la luz",
-        color = if (quality.isWellLit) MaterialTheme.colorScheme.primary
-        else MaterialTheme.colorScheme.error,
-    )
-    Text(
-        "Enfoque: " + if (quality.isInFocus) "nítido" else "mantén la lesión estable y espera",
-        color = if (quality.isInFocus) MaterialTheme.colorScheme.primary
-        else MaterialTheme.colorScheme.error,
-    )
+}
+
+/** Estado de una condición de calidad: verde si se cumple, rojo si no, gris mientras se evalúa. */
+@Composable
+private fun QualityChip(icon: ImageVector, label: String, ok: Boolean?, modifier: Modifier = Modifier) {
+    val (container, content, border) = when (ok) {
+        true -> Triple(QualityGoodContainer, QualityGoodContent, QualityGoodBorder)
+        false -> Triple(QualityBadContainer, QualityBadContent, QualityBadBorder)
+        null -> Triple(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.onSurfaceVariant, Color.Transparent)
+    }
+    Surface(
+        shape = RoundedCornerShape(50),
+        color = container,
+        contentColor = content,
+        border = BorderStroke(1.dp, border),
+        modifier = modifier,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
+            Text(label, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+/** Esquinas de encuadre sobre la cámara: verdes cuando la foto se puede tomar. */
+@Composable
+private fun FramingGuide(ready: Boolean, modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier) {
+        val color = if (ready) GuideReady else Color.White
+        val side = size.minDimension * 0.55f
+        val left = (size.width - side) / 2
+        val top = (size.height - side) / 2
+        val arm = side * 0.16f
+        val stroke = 5.dp.toPx()
+        listOf(
+            Triple(Offset(left, top), 1f, 1f),
+            Triple(Offset(left + side, top), -1f, 1f),
+            Triple(Offset(left, top + side), 1f, -1f),
+            Triple(Offset(left + side, top + side), -1f, -1f),
+        ).forEach { (corner, dx, dy) ->
+            drawLine(color, corner, corner + Offset(arm * dx, 0f), strokeWidth = stroke, cap = StrokeCap.Square)
+            drawLine(color, corner, corner + Offset(0f, arm * dy), strokeWidth = stroke, cap = StrokeCap.Square)
+        }
+    }
 }
 
 private fun ImageProxy.toJpegBytes(): ByteArray {
