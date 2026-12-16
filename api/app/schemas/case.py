@@ -12,6 +12,7 @@ from app.db.models.case import (
     Sex,
     TimeUnit,
 )
+from app.schemas.review import SuggestedAction
 
 AGE_LIMITS = {
     TimeUnit.DAYS: 110 * 365,
@@ -120,3 +121,6 @@ class MyCaseResponse(BaseModel):
     captured_at: datetime
     received_at: datetime
     image_available: bool
+    # Revisión del Especialista visible para el Promotor dueño del caso (sin datos del revisor).
+    suggested_action: SuggestedAction | None = None
+    reviewed_at: datetime | None = None

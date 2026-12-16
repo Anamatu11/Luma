@@ -27,6 +27,15 @@ class ReviewOutcome(StrEnum):
     CORRECTED = "CORRECTED"
 
 
+class SuggestedAction(StrEnum):
+    """Acción sugerida al Promotor tras la revisión. No es diagnóstico ni remisión:
+    el Promotor orienta a la persona a consulta y el médico general decide."""
+
+    PRIORITY_MEDICAL_EVALUATION = "PRIORITY_MEDICAL_EVALUATION"
+    NON_URGENT_MEDICAL_EVALUATION = "NON_URGENT_MEDICAL_EVALUATION"
+    NO_CONSULTATION_NEEDED = "NO_CONSULTATION_NEEDED"
+
+
 def compute_review_outcome(
     predicted_class: LesionClass | None,
     final_label: LesionClass,
@@ -56,6 +65,7 @@ class ReviewCreateRequest(BaseModel):
 
     final_label: LesionClass
     fitzpatrick_group: FitzpatrickGroup
+    suggested_action: SuggestedAction
     comment: str | None = Field(default=None, max_length=1000)
     candidate_for_training: bool = Field(
         default=False,
@@ -103,6 +113,8 @@ class ReviewResponse(BaseModel):
     final_label: LesionClass
     fitzpatrick_group: FitzpatrickGroup
     outcome: ReviewOutcome
+    # null solo en revisiones anteriores a la migración 0005.
+    suggested_action: SuggestedAction | None = None
     comment: str | None = None
     candidate_for_training: bool
     reviewed_at: datetime

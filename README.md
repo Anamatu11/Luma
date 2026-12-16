@@ -145,7 +145,8 @@ sus casos nunca se envían.
 - `GET /api/v1/auth/me`: identidad y rol autorizados por el servidor.
 - `POST /api/v1/cases`: multipart con `case_json`, `image_file` y `signature_file` (obligatorio si
   el consentimiento es por firma). Idempotente por el id del caso.
-- `GET /api/v1/cases/mine`: casos del Promotor autenticado. `GET /api/v1/cases/{id}/image`: solo
+- `GET /api/v1/cases/mine`: casos del Promotor autenticado, con `suggested_action` y `reviewed_at`
+  cuando el Especialista ya revisó (nunca el comentario clínico ni quién revisó). `GET /api/v1/cases/{id}/image`: solo
   el Promotor propietario o el Especialista.
 - `/api/v1/reviews/*`: cola, detalle, revisión e historial del Especialista.
 - `GET /api/v1/reviews/facility-summary`: conteos por sede, solo para el Administrador.

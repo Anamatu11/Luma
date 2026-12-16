@@ -12,6 +12,7 @@ import co.edu.fup.innovatech.luma.domain.model.ReviewQueueFilter
 import co.edu.fup.innovatech.luma.domain.model.ReviewQueueSort
 import co.edu.fup.innovatech.luma.domain.model.ReviewableCaseSummary
 import co.edu.fup.innovatech.luma.domain.model.Sex
+import co.edu.fup.innovatech.luma.domain.model.SuggestedAction
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -84,7 +85,12 @@ class SpecialistReviewStateTest {
         assertEquals(LesionClass.MALIGNANT, draft.selectedLabel)
         assertNull(draft.fitzpatrickGroup)
         assertFalse(draft.canSubmit)
-        assertTrue(draft.copy(fitzpatrickGroup = FitzpatrickGroup.V_VI).canSubmit)
+        assertNull(draft.suggestedAction)
+        val withFitzpatrick = draft.copy(fitzpatrickGroup = FitzpatrickGroup.V_VI)
+        assertFalse(withFitzpatrick.canSubmit)
+        assertTrue(
+            withFitzpatrick.copy(suggestedAction = SuggestedAction.NO_CONSULTATION_NEEDED).canSubmit,
+        )
     }
 
     @Test

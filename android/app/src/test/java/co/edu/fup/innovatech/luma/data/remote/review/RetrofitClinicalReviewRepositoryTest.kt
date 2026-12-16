@@ -5,6 +5,7 @@ import co.edu.fup.innovatech.luma.domain.model.FitzpatrickGroup
 import co.edu.fup.innovatech.luma.domain.model.LesionClass
 import co.edu.fup.innovatech.luma.domain.model.ReviewDraft
 import co.edu.fup.innovatech.luma.domain.model.ReviewOutcome
+import co.edu.fup.innovatech.luma.domain.model.SuggestedAction
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -134,6 +135,7 @@ class RetrofitClinicalReviewRepositoryTest {
             caseId = sampleCaseId,
             selectedLabel = LesionClass.MALIGNANT,
             fitzpatrickGroup = FitzpatrickGroup.V_VI,
+            suggestedAction = SuggestedAction.PRIORITY_MEDICAL_EVALUATION,
         )
         assertEquals(ReviewServiceResult.Unauthorized, repository.fetchPendingQueue())
         assertEquals(ReviewServiceResult.Unauthorized, repository.fetchCaseDetail(sampleCaseId))
@@ -168,6 +170,7 @@ class RetrofitClinicalReviewRepositoryTest {
                 caseId = sampleCaseId,
                 selectedLabel = LesionClass.MALIGNANT,
                 fitzpatrickGroup = FitzpatrickGroup.V_VI,
+                suggestedAction = SuggestedAction.PRIORITY_MEDICAL_EVALUATION,
                 comment = "Remisión prioritaria",
                 candidateForTraining = true,
                 consentResearch = true,
@@ -177,6 +180,7 @@ class RetrofitClinicalReviewRepositoryTest {
         val saved = (submitResult as ReviewServiceResult.Success).data
         assertEquals(ReviewOutcome.CONFIRMED, saved.outcome)
         assertEquals(FitzpatrickGroup.V_VI, saved.fitzpatrickGroup)
+        assertEquals(SuggestedAction.PRIORITY_MEDICAL_EVALUATION, saved.suggestedAction)
     }
 
     @Test
@@ -199,6 +203,7 @@ class RetrofitClinicalReviewRepositoryTest {
                 caseId = sampleCaseId,
                 selectedLabel = LesionClass.BENIGN,
                 fitzpatrickGroup = FitzpatrickGroup.III_IV,
+                suggestedAction = SuggestedAction.PRIORITY_MEDICAL_EVALUATION,
             ),
         )
         assertTrue(conflict is ReviewServiceResult.Failure)
@@ -259,9 +264,42 @@ class RetrofitClinicalReviewRepositoryTest {
           "final_label": "MALIGNANT",
           "fitzpatrick_group": "V_VI",
           "outcome": "CONFIRMED",
+          "suggested_action": "PRIORITY_MEDICAL_EVALUATION",
           "comment": "Remisión prioritaria",
           "candidate_for_training": true,
           "reviewed_at": "2026-12-09T15:00:00Z"
         }
     """.trimIndent()
+
+    @Test
+    fun reviewRequestSendsSuggestedActionWithApiName() {
+        val json = com.google.gson.Gson().toJson(
+            ReviewCreateRequestDto(
+                finalLabel = "BENIGN",
+                fitzpatrickGroup = "I_II",
+                suggestedAction = SuggestedAction.NO_CONSULTATION_NEEDED.name,
+                comment = null,
+                candidateForTraining = false,
+            ),
+        )
+        assertTrue(json.contains("\"suggested_action\":\"NO_CONSULTATION_NEEDED\""))
+    }
+
+    @Test
+    fun submitWithoutSuggestedActionFailsBeforeCallingApi() = runBlocking {
+        val repository = RetrofitClinicalReviewRepository.createOrDefault(
+            baseUrl = baseUrl,
+            accessTokenProvider = AccessTokenProvider { "oidc-jwt" },
+            isAuthenticatedProvider = { true },
+        )
+        val result = repository.submitReview(
+            ReviewDraft(
+                caseId = sampleCaseId,
+                selectedLabel = LesionClass.BENIGN,
+                fitzpatrickGroup = FitzpatrickGroup.I_II,
+            ),
+        )
+        assertTrue(result is ReviewServiceResult.Failure)
+        assertEquals(0, callCount.get())
+    }
 }

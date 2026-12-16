@@ -18,7 +18,10 @@ class ClinicalReviewTest {
         assertFalse(incomplete.canSubmit)
         assertFalse(incomplete.candidateForTraining)
 
-        val ready = incomplete.copy(fitzpatrickGroup = FitzpatrickGroup.V_VI)
+        val withoutAction = incomplete.copy(fitzpatrickGroup = FitzpatrickGroup.V_VI)
+        assertFalse(withoutAction.canSubmit)
+
+        val ready = withoutAction.copy(suggestedAction = SuggestedAction.PRIORITY_MEDICAL_EVALUATION)
         assertTrue(ready.canSubmit)
     }
 
@@ -28,6 +31,7 @@ class ClinicalReviewTest {
             caseId = sampleCaseId,
             selectedLabel = LesionClass.MALIGNANT,
             fitzpatrickGroup = FitzpatrickGroup.V_VI,
+            suggestedAction = SuggestedAction.NON_URGENT_MEDICAL_EVALUATION,
             candidateForTraining = true,
             consentResearch = false,
         )

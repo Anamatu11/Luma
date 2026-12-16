@@ -56,6 +56,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import co.edu.fup.innovatech.luma.domain.model.FitzpatrickGroup
+import co.edu.fup.innovatech.luma.domain.model.SuggestedAction
 import co.edu.fup.innovatech.luma.domain.model.LesionClass
 import co.edu.fup.innovatech.luma.domain.model.ReviewDraft
 import co.edu.fup.innovatech.luma.domain.model.ReviewableCaseSummary
@@ -129,9 +130,13 @@ fun CaseReviewDetailScreen(
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    if (draft.fitzpatrickGroup == null) {
+                    val missing = listOfNotNull(
+                        "el grupo Fitzpatrick".takeIf { draft.fitzpatrickGroup == null },
+                        "la acción sugerida".takeIf { draft.suggestedAction == null },
+                    )
+                    if (missing.isNotEmpty()) {
                         Text(
-                            text = "Elige el grupo Fitzpatrick para guardar",
+                            text = "Elige ${missing.joinToString(" y ")} para guardar",
                             style = MaterialTheme.typography.labelMedium,
                             color = AmberHighPriorityText,
                             fontWeight = FontWeight.Medium,
@@ -495,6 +500,29 @@ private fun ClinicalReviewFormCard(
                         )
                     }
                 }
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = "Acción sugerida para el promotor (obligatorio)",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                SuggestedAction.entries.forEach { action ->
+                    FilterChip(
+                        selected = draft.suggestedAction == action,
+                        onClick = { onDraftChange(draft.copy(suggestedAction = action)) },
+                        enabled = enabled,
+                        label = { Text(action.displayLabel) },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                Text(
+                    text = "El promotor la verá para orientar a la persona. No es diagnóstico " +
+                        "ni remisión: el médico general decide en la consulta.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
 
             OutlinedTextField(

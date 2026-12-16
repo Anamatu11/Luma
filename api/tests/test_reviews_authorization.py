@@ -190,7 +190,7 @@ def test_review_endpoints_return_401_without_valid_oidc_token(oidc_review_env):
     assert (
         client.post(
             f"/api/v1/reviews/cases/{sample_id}",
-            json={"final_label": "MALIGNANT", "fitzpatrick_group": "V_VI"},
+            json={"final_label": "MALIGNANT", "fitzpatrick_group": "V_VI", "suggested_action": "PRIORITY_MEDICAL_EVALUATION"},
         ).status_code
         == 401
     )
@@ -241,7 +241,7 @@ def test_promoter_admin_inactive_and_unprovisioned_oidc_tokens_receive_403(oidc_
             client.post(
                 f"/api/v1/reviews/cases/{case_id}",
                 headers=bearer(token),
-                json={"final_label": "MALIGNANT", "fitzpatrick_group": "V_VI"},
+                json={"final_label": "MALIGNANT", "fitzpatrick_group": "V_VI", "suggested_action": "PRIORITY_MEDICAL_EVALUATION"},
             ).status_code
             == 403
         )
@@ -274,7 +274,7 @@ def test_oidc_maps_issuer_and_subject_to_internal_reviewer_uuid_and_returns_409_
         headers=bearer(sofia_token),
         json={
             "final_label": "MALIGNANT",
-            "fitzpatrick_group": "V_VI",
+            "fitzpatrick_group": "V_VI", "suggested_action": "PRIORITY_MEDICAL_EVALUATION",
             "comment": "Confirmado; remitir prioritariamente.",
             "candidate_for_training": True,
         },
@@ -298,7 +298,7 @@ def test_oidc_maps_issuer_and_subject_to_internal_reviewer_uuid_and_returns_409_
         headers=bearer(second_token),
         json={
             "final_label": "BENIGN",
-            "fitzpatrick_group": "V_VI",
+            "fitzpatrick_group": "V_VI", "suggested_action": "PRIORITY_MEDICAL_EVALUATION",
             "candidate_for_training": False,
         },
     )

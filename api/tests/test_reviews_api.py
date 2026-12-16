@@ -156,7 +156,7 @@ def test_submit_review_updates_status_and_deletes_photo_when_no_research_consent
         f"/api/v1/reviews/cases/{case_id}",
         json={
             "final_label": "MALIGNANT",
-            "fitzpatrick_group": "V_VI",
+            "fitzpatrick_group": "V_VI", "suggested_action": "PRIORITY_MEDICAL_EVALUATION",
             "comment": "Lesión pigmentada asimétrica; priorizar dermatología.",
             "candidate_for_training": False,
         },
@@ -165,6 +165,7 @@ def test_submit_review_updates_status_and_deletes_photo_when_no_research_consent
     body = review_resp.json()
     assert body["reviewer_user_id"] == str(specialist.id)
     assert body["outcome"] == "CORRECTED"
+    assert body["suggested_action"] == "PRIORITY_MEDICAL_EVALUATION"
 
     # Ya no aparece en la cola pendiente, pasa al historial y la imagen se borró
     assert client.get("/api/v1/reviews/queue").json() == []
@@ -178,6 +179,41 @@ def test_submit_review_updates_status_and_deletes_photo_when_no_research_consent
     mine = client.get("/api/v1/cases/mine").json()
     assert mine[0]["status"] == "REVIEWED"
     assert mine[0]["image_available"] is False
+    # Recibe la acción sugerida, pero no el comentario clínico ni quién revisó.
+    assert mine[0]["suggested_action"] == "PRIORITY_MEDICAL_EVALUATION"
+    assert mine[0]["reviewed_at"] is not None
+    assert "comment" not in mine[0]
+    assert "reviewer_user_id" not in mine[0]
+
+
+def test_promoter_sees_no_suggested_action_before_review(review_api_env):
+    client, active_user, promoter, _specialist, _admin = review_api_env
+    upload_sample_case(client)
+
+    active_user["current"] = promoter
+    mine = client.get("/api/v1/cases/mine").json()
+    assert mine[0]["status"] == "SUBMITTED"
+    assert mine[0]["suggested_action"] is None
+    assert mine[0]["reviewed_at"] is None
+
+
+def test_submit_review_requires_suggested_action(review_api_env):
+    client, active_user, _promoter, specialist, _admin = review_api_env
+    case_id = upload_sample_case(client)
+
+    active_user["current"] = specialist
+    missing = client.post(
+        f"/api/v1/reviews/cases/{case_id}",
+        json={"final_label": "BENIGN", "fitzpatrick_group": "I_II"},
+    )
+    assert missing.status_code == 422
+    invalid = client.post(
+        f"/api/v1/reviews/cases/{case_id}",
+        json={"final_label": "BENIGN", "fitzpatrick_group": "I_II", "suggested_action": "REMITIR"},
+    )
+    assert invalid.status_code == 422
+    # Sigue pendiente: un intento inválido no revisa el caso.
+    assert len(client.get("/api/v1/reviews/queue").json()) == 1
 
 
 def test_submit_review_blocks_duplicate_and_training_without_research_consent(review_api_env):
@@ -189,7 +225,7 @@ def test_submit_review_blocks_duplicate_and_training_without_research_consent(re
         f"/api/v1/reviews/cases/{case_id}",
         json={
             "final_label": "MALIGNANT",
-            "fitzpatrick_group": "III_IV",
+            "fitzpatrick_group": "III_IV", "suggested_action": "PRIORITY_MEDICAL_EVALUATION",
             "candidate_for_training": True,
         },
     )
@@ -199,7 +235,7 @@ def test_submit_review_blocks_duplicate_and_training_without_research_consent(re
         f"/api/v1/reviews/cases/{case_id}",
         json={
             "final_label": "MALIGNANT",
-            "fitzpatrick_group": "III_IV",
+            "fitzpatrick_group": "III_IV", "suggested_action": "PRIORITY_MEDICAL_EVALUATION",
             "candidate_for_training": False,
         },
     )
@@ -209,7 +245,7 @@ def test_submit_review_blocks_duplicate_and_training_without_research_consent(re
         f"/api/v1/reviews/cases/{case_id}",
         json={
             "final_label": "BENIGN",
-            "fitzpatrick_group": "III_IV",
+            "fitzpatrick_group": "III_IV", "suggested_action": "PRIORITY_MEDICAL_EVALUATION",
             "candidate_for_training": False,
         },
     )
@@ -227,7 +263,7 @@ def test_non_specialist_roles_receive_403_on_review_endpoints(review_api_env):
         assert (
             client.post(
                 f"/api/v1/reviews/cases/{case_id}",
-                json={"final_label": "BENIGN", "fitzpatrick_group": "I_II"},
+                json={"final_label": "BENIGN", "fitzpatrick_group": "I_II", "suggested_action": "PRIORITY_MEDICAL_EVALUATION"},
             ).status_code
             == 403
         )

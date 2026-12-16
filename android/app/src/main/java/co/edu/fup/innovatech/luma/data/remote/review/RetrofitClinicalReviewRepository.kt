@@ -120,6 +120,7 @@ internal data class ReviewableCaseDto(
 internal data class ReviewCreateRequestDto(
     @SerializedName("final_label") val finalLabel: String,
     @SerializedName("fitzpatrick_group") val fitzpatrickGroup: String,
+    @SerializedName("suggested_action") val suggestedAction: String,
     val comment: String?,
     @SerializedName("candidate_for_training") val candidateForTraining: Boolean,
 )
@@ -133,6 +134,7 @@ internal data class ReviewResponseDto(
     @SerializedName("final_label") val finalLabel: String,
     @SerializedName("fitzpatrick_group") val fitzpatrickGroup: String,
     val outcome: String,
+    @SerializedName("suggested_action") val suggestedAction: String?,
     val comment: String?,
     @SerializedName("candidate_for_training") val candidateForTraining: Boolean,
     @SerializedName("reviewed_at") val reviewedAt: String,
@@ -149,6 +151,7 @@ internal data class ReviewResponseDto(
         comment = comment,
         candidateForTraining = candidateForTraining,
         reviewedAt = reviewedAt,
+        suggestedAction = suggestedAction?.let { parseEnumOrFail(it, "suggested_action") },
     )
 }
 
@@ -240,6 +243,8 @@ class RetrofitClinicalReviewRepository internal constructor(
     ): ReviewServiceResult<ClinicalReview> {
         val fitzpatrick = draft.fitzpatrickGroup
             ?: return ReviewServiceResult.Failure("Elige el grupo Fitzpatrick para guardar.")
+        val suggestedAction = draft.suggestedAction
+            ?: return ReviewServiceResult.Failure("Elige la acción sugerida para el promotor.")
         if (draft.candidateForTraining && !draft.consentResearch) {
             return ReviewServiceResult.Failure(
                 "El caso no cuenta con consentimiento de investigación.",
@@ -248,6 +253,7 @@ class RetrofitClinicalReviewRepository internal constructor(
         val payload = ReviewCreateRequestDto(
             finalLabel = draft.selectedLabel.name,
             fitzpatrickGroup = fitzpatrick.name,
+            suggestedAction = suggestedAction.name,
             comment = draft.comment.trim().ifEmpty { null },
             candidateForTraining = draft.candidateForTraining,
         )
