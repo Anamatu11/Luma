@@ -1,6 +1,7 @@
 package co.edu.fup.innovatech.luma.ui.admin
 
 import co.edu.fup.innovatech.luma.data.remote.AccessTokenProvider
+import co.edu.fup.innovatech.luma.data.remote.admin.AdminUsersRepository
 import co.edu.fup.innovatech.luma.data.remote.admin.FacilitySummaryRepository
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -56,6 +57,11 @@ fun AdminHomeScreen(
     val facilitySummaryRepository = remember(accessTokenProvider, isOidcAuthenticated) {
         accessTokenProvider?.let { provider ->
             FacilitySummaryRepository.create(provider, isAuthenticated = { isOidcAuthenticated })
+        }
+    }
+    val usersRepository = remember(accessTokenProvider, isOidcAuthenticated) {
+        accessTokenProvider?.let { provider ->
+            AdminUsersRepository.create(provider, isAuthenticated = { isOidcAuthenticated })
         }
     }
     val tabs = remember(session.role) {
@@ -122,9 +128,9 @@ fun AdminHomeScreen(
                 message = "Las versiones aparecerán cuando la API publique un modelo aprobado.",
                 modifier = Modifier.padding(innerPadding),
             )
-            AdminTab.USERS -> AdminSectionPlaceholder(
-                title = "Usuarios",
-                message = "La gestión de usuarios estará disponible al conectar el servicio administrativo.",
+            AdminTab.USERS -> UsersScreen(
+                repository = usersRepository,
+                currentUserId = session.userId,
                 modifier = Modifier.padding(innerPadding),
             )
             AdminTab.HEALTH_FACILITIES -> HealthFacilitiesScreen(
