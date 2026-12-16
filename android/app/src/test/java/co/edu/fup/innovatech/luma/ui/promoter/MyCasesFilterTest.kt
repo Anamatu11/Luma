@@ -55,6 +55,15 @@ class MyCasesFilterTest {
         assertEquals(emptyList<PromoterCaseSummary>(), filter(all, CaseFilters(date = LocalDate.of(2026, 12, 16))))
     }
 
+    @Test
+    fun searchAlsoMatchesNamesStoredOnThisPhone() {
+        val all = listOf(trunkNewest, armReviewed)
+        val names = mapOf(armReviewed.id to "María Yule Pequi")
+        assertEquals(listOf(armReviewed), filterCases(all, CaseFilters(query = "yule"), bogota, patientNames = names))
+        // Sin nombres locales, la búsqueda por nombre no encuentra nada.
+        assertEquals(emptyList<PromoterCaseSummary>(), filter(all, CaseFilters(query = "yule")))
+    }
+
     private fun case(id: String, facility: String, zone: String, status: PromoterCaseStatus, capturedAt: String) =
         PromoterCaseSummary(id, facility, zone, "NON_NEOPLASTIC", status, capturedAt, imageAvailable = true)
 }

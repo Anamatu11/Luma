@@ -44,4 +44,16 @@ interface CaseIntakeDao {
 
     @Query("DELETE FROM case_intake_drafts WHERE id = :id")
     suspend fun delete(id: String): Int
+
+    /** Nombres guardados solo en este teléfono para los casos indicados. */
+    @Query(
+        "SELECT id, patientFullName FROM case_intake_drafts " +
+            "WHERE id IN (:ids) AND patientFullName IS NOT NULL",
+    )
+    suspend fun patientNames(ids: List<String>): List<PatientNameRow>
 }
+
+data class PatientNameRow(
+    val id: String,
+    val patientFullName: String,
+)
