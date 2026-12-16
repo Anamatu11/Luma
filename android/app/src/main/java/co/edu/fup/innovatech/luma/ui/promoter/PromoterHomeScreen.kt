@@ -11,10 +11,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import java.time.OffsetDateTime
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.DateTimeParseException
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -27,7 +23,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.Image
 import androidx.compose.material.icons.Icons
@@ -38,17 +33,12 @@ import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.PersonOutline
 import androidx.compose.material.icons.outlined.Wifi
 import androidx.compose.material.icons.outlined.WifiOff
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -66,12 +56,7 @@ import co.edu.fup.innovatech.luma.data.remote.AccessTokenProvider
 import co.edu.fup.innovatech.luma.ui.components.BottomBarItem
 import co.edu.fup.innovatech.luma.ui.components.LumaBottomBar
 import co.edu.fup.innovatech.luma.data.remote.LumaCasesRepository
-import co.edu.fup.innovatech.luma.data.remote.PromoterCaseStatus
-import co.edu.fup.innovatech.luma.data.remote.PromoterCaseSummary
 import co.edu.fup.innovatech.luma.domain.model.UserSession
-import kotlinx.coroutines.CancellationException
-import retrofit2.HttpException
-import java.io.IOException
 
 /**
  * Estado de F1.1. Todo es null mientras no exista la fuente real (Room, conectividad, API):
@@ -441,164 +426,3 @@ private fun SummaryCard(
     }
 }
 
-private sealed interface MyCasesUiState {
-    data object Loading : MyCasesUiState
-    data object Empty : MyCasesUiState
-    data object SignInRequired : MyCasesUiState
-    data object ApiNotConfigured : MyCasesUiState
-    data class Loaded(val cases: List<PromoterCaseSummary>) : MyCasesUiState
-    data class Error(val message: String, val requiresSignIn: Boolean = false) : MyCasesUiState
-}
-
-@Composable
-private fun MyCasesTab(
-    isOidcAuthenticated: Boolean,
-    casesRepository: LumaCasesRepository?,
-    accessTokenProvider: AccessTokenProvider?,
-    onSignIn: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    var retry by remember { mutableStateOf(0) }
-    var casesState by remember { mutableStateOf<MyCasesUiState>(MyCasesUiState.Loading) }
-
-    LaunchedEffect(retry, isOidcAuthenticated, casesRepository, accessTokenProvider) {
-        if (!isOidcAuthenticated || accessTokenProvider == null) {
-            casesState = MyCasesUiState.SignInRequired
-            return@LaunchedEffect
-        }
-        val repository = casesRepository
-        if (repository == null) {
-            casesState = MyCasesUiState.ApiNotConfigured
-            return@LaunchedEffect
-        }
-
-        casesState = MyCasesUiState.Loading
-        try {
-            val accessToken = accessTokenProvider.freshAccessToken()
-            val cases = repository.myCases(accessToken)
-            casesState = if (cases.isEmpty()) {
-                MyCasesUiState.Empty
-            } else {
-                MyCasesUiState.Loaded(cases)
-            }
-        } catch (error: CancellationException) {
-            throw error
-        } catch (error: HttpException) {
-            casesState = when (error.code()) {
-                401 -> MyCasesUiState.Error(
-                    "La sesión expiró o fue rechazada. Inicia sesión de nuevo.",
-                    requiresSignIn = true,
-                )
-                403 -> MyCasesUiState.Error("Esta cuenta no tiene permiso para consultar casos.")
-                else -> MyCasesUiState.Error("El API respondió con un error (${error.code()}).")
-            }
-        } catch (error: IOException) {
-            casesState = MyCasesUiState.Error(
-                "No fue posible conectar con el API. Verifica tu conexión e inténtalo otra vez.",
-            )
-        }
-    }
-
-    Column(
-        modifier = modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Text("Mis casos", style = MaterialTheme.typography.headlineSmall)
-        when (val currentState = casesState) {
-            MyCasesUiState.Loading -> Text("Cargando casos…")
-            MyCasesUiState.Empty -> Text("Aún no tienes casos enviados al servidor.")
-            MyCasesUiState.SignInRequired -> {
-                Text("Inicia sesión con una cuenta habilitada para consultar tus casos.")
-                Button(onClick = onSignIn) { Text("Iniciar sesión") }
-            }
-            MyCasesUiState.ApiNotConfigured -> {
-                Text("El API de LUMA no está configurado en esta versión.")
-            }
-            is MyCasesUiState.Error -> {
-                Text(currentState.message, color = MaterialTheme.colorScheme.error)
-                if (currentState.requiresSignIn) {
-                    Button(onClick = onSignIn) { Text("Iniciar sesión") }
-                } else {
-                    TextButton(onClick = { retry++ }) { Text("Reintentar") }
-                }
-            }
-            is MyCasesUiState.Loaded -> {
-                LazyColumn(
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.weight(1f),
-                ) {
-                    items(currentState.cases) { case -> MyCaseCard(case) }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun MyCaseCard(case: PromoterCaseSummary) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Text(
-                text = "Caso ${case.id.take(8)}",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-            )
-            Text(case.healthFacility, style = MaterialTheme.typography.bodyMedium)
-            Text(
-                "${bodyZoneLabel(case.bodyZone)} · ${predictedClassLabel(case.predictedClass)}",
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            Text(
-                "${case.status.toDisplayLabel()} · ${localDateTimeLabel(case.capturedAt)}",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                if (case.imageAvailable) "Imagen disponible" else "Sin imagen",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
-}
-
-internal fun bodyZoneLabel(bodyZone: String): String = when (bodyZone) {
-    "HEAD_NECK" -> "Cabeza y cuello"
-    "TRUNK" -> "Tronco"
-    "RIGHT_ARM" -> "Brazo derecho"
-    "LEFT_ARM" -> "Brazo izquierdo"
-    "RIGHT_LEG" -> "Pierna derecha"
-    "LEFT_LEG" -> "Pierna izquierda"
-    else -> bodyZone
-}
-
-internal fun predictedClassLabel(predictedClass: String?): String = when (predictedClass) {
-    "MALIGNANT" -> "Posible maligno"
-    "BENIGN" -> "Benigno"
-    "NON_NEOPLASTIC" -> "No neoplásico"
-    null -> "No concluyente"
-    else -> predictedClass
-}
-
-/** Fecha ISO-8601 de la API mostrada en la zona horaria del teléfono. */
-internal fun localDateTimeLabel(isoDateTime: String, zone: ZoneId = ZoneId.systemDefault()): String =
-    try {
-        OffsetDateTime.parse(isoDateTime).atZoneSameInstant(zone).format(DATE_TIME_FORMAT)
-    } catch (error: DateTimeParseException) {
-        isoDateTime.replace('T', ' ').take(16)
-    }
-
-private val DATE_TIME_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")
-
-/** Etiquetas acordadas en docs/requisitos/sprint0_contratos.md. */
-private fun PromoterCaseStatus.toDisplayLabel(): String = when (this) {
-    PromoterCaseStatus.SUBMITTED -> "En revisión"
-    PromoterCaseStatus.REVIEWED -> "Validado por dermatólogo"
-}
