@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import co.edu.fup.innovatech.luma.ui.components.LumaHeaderChip
 import co.edu.fup.innovatech.luma.ui.components.LumaPalette
 import co.edu.fup.innovatech.luma.ui.components.LumaTopBar
-import co.edu.fup.innovatech.luma.ui.components.RoleProfileContent
 import co.edu.fup.innovatech.luma.ui.components.BottomBarItem
 import co.edu.fup.innovatech.luma.ui.components.LumaBottomBar
 import androidx.compose.foundation.background
@@ -19,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.List
+import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.PersonOutline
 import androidx.compose.material3.Icon
@@ -109,7 +109,8 @@ fun SpecialistHomeScreen(
         selectedTab,
         historyReloadTrigger,
     ) {
-        if (selectedTab != SpecialistTab.REVIEWED) return@LaunchedEffect
+        // Revisados lo lista y Perfil lo resume; la Cola no lo necesita.
+        if (selectedTab == SpecialistTab.QUEUE) return@LaunchedEffect
         if (!session.role.canAccess(RoleFeature.REVIEW_CASES)) {
             historyState = ReviewedHistoryUiState.ForbiddenRole
             return@LaunchedEffect
@@ -257,6 +258,14 @@ fun SpecialistHomeScreen(
         ) {
             LumaTopBar {
                 LumaHeaderChip(text = "Revisor clínico", dotColor = LumaPalette.Online)
+                if (isOidcAuthenticated) {
+                    LumaHeaderChip(
+                        text = "Salir",
+                        icon = Icons.AutoMirrored.Outlined.Logout,
+                        description = "Cerrar sesión",
+                        onClick = onSignOut,
+                    )
+                }
             }
             // En Perfil el encabezado se prolonga para que la tarjeta de la cuenta quede encima.
             // El saludo solo va en la Cola; Revisados y Perfil traen su propio encabezado.
@@ -292,11 +301,12 @@ fun SpecialistHomeScreen(
                     )
                 }
                 SpecialistTab.PROFILE -> {
-                    RoleProfileContent(
+                    SpecialistProfile(
                         session = session,
+                        queueState = queueState,
+                        historyState = historyState,
                         isOidcAuthenticated = isOidcAuthenticated,
                         onSignIn = onSignIn,
-                        onSignOut = onSignOut,
                     )
                 }
             }
