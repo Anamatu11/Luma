@@ -1,0 +1,487 @@
+package co.edu.fup.innovatech.luma.ui.promoter
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.HideImage
+import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import co.edu.fup.innovatech.luma.data.remote.AccessTokenProvider
+import co.edu.fup.innovatech.luma.data.remote.LumaCasesRepository
+import co.edu.fup.innovatech.luma.data.remote.PromoterCaseStatus
+import co.edu.fup.innovatech.luma.data.remote.PromoterCaseSummary
+import kotlinx.coroutines.CancellationException
+import retrofit2.HttpException
+import java.io.IOException
+import java.time.Duration
+import java.time.Instant
+import java.time.OffsetDateTime
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.DateTimeParseException
+
+private val Navy = Color(0xFF0B3A66)
+private val ScreenBackground = Color(0xFFF7F9FC)
+private val CardOutline = Color(0xFFE1E4E8)
+private val MutedText = Color(0xFF5B6773)
+private val ReviewContainer = Color(0xFFFFF1D6)
+private val ReviewContent = Color(0xFF6B4A00)
+private val ReviewDot = Color(0xFFE0A100)
+private val ValidatedContainer = Color(0xFFE1F1E6)
+private val ValidatedContent = Color(0xFF1D5B33)
+private val ValidatedDot = Color(0xFF1FA463)
+
+/** Rango de fechas del filtro "Fecha", contado hacia atrás desde ahora. */
+internal enum class CaseDateFilter(val label: String, val window: Duration?) {
+    ALL("Todas", null),
+    TODAY("Últimas 24 horas", Duration.ofDays(1)),
+    WEEK("Últimos 7 días", Duration.ofDays(7)),
+    MONTH("Últimos 30 días", Duration.ofDays(30)),
+}
+
+internal data class CaseFilters(
+    val query: String = "",
+    val date: CaseDateFilter = CaseDateFilter.ALL,
+    val bodyZone: String? = null,
+    val status: PromoterCaseStatus? = null,
+)
+
+/** Búsqueda por código (prefijo del id) o centro de salud, más los tres filtros. */
+internal fun filterCases(
+    cases: List<PromoterCaseSummary>,
+    filters: CaseFilters,
+    now: Instant = Instant.now(),
+): List<PromoterCaseSummary> {
+    val query = filters.query.trim()
+    return cases.filter { case ->
+        val matchesQuery = query.isEmpty() ||
+            case.id.contains(query, ignoreCase = true) ||
+            case.healthFacility.contains(query, ignoreCase = true)
+        val matchesZone = filters.bodyZone == null || case.bodyZone == filters.bodyZone
+        val matchesStatus = filters.status == null || case.status == filters.status
+        val matchesDate = filters.date.window?.let { window ->
+            val captured = parseInstant(case.capturedAt) ?: return@let false
+            !captured.isBefore(now.minus(window))
+        } ?: true
+        matchesQuery && matchesZone && matchesStatus && matchesDate
+    }
+}
+
+private fun parseInstant(isoDateTime: String): Instant? =
+    try {
+        OffsetDateTime.parse(isoDateTime).toInstant()
+    } catch (error: DateTimeParseException) {
+        null
+    }
+
+private val BODY_ZONES = listOf("HEAD_NECK", "TRUNK", "RIGHT_ARM", "LEFT_ARM", "RIGHT_LEG", "LEFT_LEG")
+
+private sealed interface MyCasesUiState {
+    data object Loading : MyCasesUiState
+    data object Empty : MyCasesUiState
+    data object SignInRequired : MyCasesUiState
+    data object ApiNotConfigured : MyCasesUiState
+    data class Loaded(val cases: List<PromoterCaseSummary>) : MyCasesUiState
+    data class Error(val message: String, val requiresSignIn: Boolean = false) : MyCasesUiState
+}
+
+@Composable
+internal fun MyCasesTab(
+    isOidcAuthenticated: Boolean,
+    casesRepository: LumaCasesRepository?,
+    accessTokenProvider: AccessTokenProvider?,
+    onSignIn: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var retry by remember { mutableStateOf(0) }
+    var casesState by remember { mutableStateOf<MyCasesUiState>(MyCasesUiState.Loading) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var dateFilter by rememberSaveable { mutableStateOf(CaseDateFilter.ALL) }
+    var zoneFilter by rememberSaveable { mutableStateOf<String?>(null) }
+    var statusFilter by rememberSaveable { mutableStateOf<PromoterCaseStatus?>(null) }
+
+    LaunchedEffect(retry, isOidcAuthenticated, casesRepository, accessTokenProvider) {
+        if (!isOidcAuthenticated || accessTokenProvider == null) {
+            casesState = MyCasesUiState.SignInRequired
+            return@LaunchedEffect
+        }
+        val repository = casesRepository
+        if (repository == null) {
+            casesState = MyCasesUiState.ApiNotConfigured
+            return@LaunchedEffect
+        }
+
+        casesState = MyCasesUiState.Loading
+        try {
+            val accessToken = accessTokenProvider.freshAccessToken()
+            val cases = repository.myCases(accessToken)
+            casesState = if (cases.isEmpty()) {
+                MyCasesUiState.Empty
+            } else {
+                MyCasesUiState.Loaded(cases)
+            }
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: HttpException) {
+            casesState = when (error.code()) {
+                401 -> MyCasesUiState.Error(
+                    "La sesión expiró o fue rechazada. Inicia sesión de nuevo.",
+                    requiresSignIn = true,
+                )
+                403 -> MyCasesUiState.Error("Esta cuenta no tiene permiso para consultar casos.")
+                else -> MyCasesUiState.Error("El API respondió con un error (${error.code()}).")
+            }
+        } catch (error: IOException) {
+            casesState = MyCasesUiState.Error(
+                "No fue posible conectar con el API. Verifica tu conexión e inténtalo otra vez.",
+            )
+        }
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(ScreenBackground)
+            .padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Spacer(Modifier.height(2.dp))
+        Text(
+            "Mis casos",
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onBackground,
+        )
+        when (val currentState = casesState) {
+            MyCasesUiState.Loading -> MessageCard("Cargando casos…")
+            MyCasesUiState.Empty -> MessageCard("Aún no tienes casos enviados al servidor.")
+            MyCasesUiState.SignInRequired -> MessageCard(
+                "Inicia sesión con una cuenta habilitada para consultar tus casos.",
+            ) {
+                PrimaryButton("Iniciar sesión", onSignIn)
+            }
+            MyCasesUiState.ApiNotConfigured -> MessageCard("El API de LUMA no está configurado en esta versión.")
+            is MyCasesUiState.Error -> MessageCard(currentState.message, isError = true) {
+                if (currentState.requiresSignIn) {
+                    PrimaryButton("Iniciar sesión", onSignIn)
+                } else {
+                    TextButton(onClick = { retry++ }) { Text("Reintentar", color = Navy) }
+                }
+            }
+            is MyCasesUiState.Loaded -> {
+                SearchField(query = query, onQueryChange = { query = it })
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    FilterDropdown(
+                        label = "Fecha",
+                        selectedLabel = dateFilter.takeIf { it != CaseDateFilter.ALL }?.label,
+                        options = CaseDateFilter.entries.map { it.label to it },
+                        selected = dateFilter,
+                        onSelect = { dateFilter = it },
+                    )
+                    FilterDropdown(
+                        label = "Zona del cuerpo",
+                        selectedLabel = zoneFilter?.let(::bodyZoneLabel),
+                        options = listOf("Todas" to null) + BODY_ZONES.map { bodyZoneLabel(it) to it },
+                        selected = zoneFilter,
+                        onSelect = { zoneFilter = it },
+                    )
+                    FilterDropdown(
+                        label = "Estado",
+                        selectedLabel = statusFilter?.toDisplayLabel(),
+                        options = listOf("Todos" to null) +
+                            PromoterCaseStatus.entries.map { it.toDisplayLabel() to it },
+                        selected = statusFilter,
+                        onSelect = { statusFilter = it },
+                    )
+                }
+                val visibleCases = filterCases(
+                    currentState.cases,
+                    CaseFilters(query, dateFilter, zoneFilter, statusFilter),
+                )
+                if (visibleCases.isEmpty()) {
+                    MessageCard("Ningún caso coincide con la búsqueda o los filtros.")
+                } else {
+                    LazyColumn(
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        contentPadding = PaddingValues(top = 4.dp, bottom = 16.dp),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        items(visibleCases, key = { it.id }) { case -> MyCaseCard(case) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = Color.White,
+        border = BorderStroke(1.dp, CardOutline),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Icon(Icons.Outlined.Search, contentDescription = null, tint = MutedText, modifier = Modifier.size(22.dp))
+            Box(modifier = Modifier.weight(1f)) {
+                if (query.isEmpty()) {
+                    Text(
+                        "Buscar por código o centro de salud",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MutedText,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                BasicTextField(
+                    value = query,
+                    onValueChange = onQueryChange,
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(
+                        color = MaterialTheme.colorScheme.onSurface,
+                    ),
+                    cursorBrush = SolidColor(Navy),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .semantics { contentDescription = "Buscar por código o centro de salud" },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun <T> FilterDropdown(
+    label: String,
+    selectedLabel: String?,
+    options: List<Pair<String, T>>,
+    selected: T,
+    onSelect: (T) -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val active = selectedLabel != null
+    Box {
+        Surface(
+            onClick = { expanded = true },
+            shape = RoundedCornerShape(50),
+            color = if (active) Navy else Color.White,
+            contentColor = if (active) Color.White else MaterialTheme.colorScheme.onSurface,
+            border = if (active) null else BorderStroke(1.dp, CardOutline),
+        ) {
+            Row(
+                modifier = Modifier.padding(start = 14.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(selectedLabel ?: label, style = MaterialTheme.typography.labelLarge)
+                Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = null, modifier = Modifier.size(18.dp))
+            }
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            options.forEach { (optionLabel, value) ->
+                DropdownMenuItem(
+                    text = { Text(optionLabel) },
+                    trailingIcon = if (value == selected) {
+                        { Icon(Icons.Outlined.Check, contentDescription = "Seleccionado", tint = Navy) }
+                    } else {
+                        null
+                    },
+                    onClick = {
+                        onSelect(value)
+                        expanded = false
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun MyCaseCard(case: PromoterCaseSummary) {
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = Color.White,
+        border = BorderStroke(1.dp, CardOutline),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text(
+                text = "Caso ${case.id.take(8)}",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+            )
+            Text(
+                text = case.healthFacility.uppercase(),
+                style = MaterialTheme.typography.labelSmall,
+                color = MutedText,
+                lineHeight = 14.sp,
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "${bodyZoneLabel(case.bodyZone)} · ${predictedClassLabel(case.predictedClass)}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.weight(1f),
+                )
+                Icon(
+                    if (case.imageAvailable) Icons.Outlined.Image else Icons.Outlined.HideImage,
+                    contentDescription = if (case.imageAvailable) "Imagen disponible" else "Sin imagen",
+                    tint = MutedText,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+            Spacer(Modifier.height(2.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                StatusPill(case.status)
+                Spacer(Modifier.weight(1f))
+                Text(
+                    localDateTimeLabel(case.capturedAt),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MutedText,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun StatusPill(status: PromoterCaseStatus) {
+    val (container, content, dot) = when (status) {
+        PromoterCaseStatus.SUBMITTED -> Triple(ReviewContainer, ReviewContent, ReviewDot)
+        PromoterCaseStatus.REVIEWED -> Triple(ValidatedContainer, ValidatedContent, ValidatedDot)
+    }
+    Surface(shape = RoundedCornerShape(50), color = container, contentColor = content) {
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Box(Modifier.size(6.dp).background(dot, CircleShape))
+            Text(status.toDisplayLabel(), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+        }
+    }
+}
+
+@Composable
+private fun MessageCard(
+    message: String,
+    isError: Boolean = false,
+    action: (@Composable () -> Unit)? = null,
+) {
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = Color.White,
+        border = BorderStroke(1.dp, CardOutline),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(
+                message,
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (isError) MaterialTheme.colorScheme.error else MutedText,
+            )
+            action?.invoke()
+        }
+    }
+}
+
+@Composable
+private fun PrimaryButton(text: String, onClick: () -> Unit) {
+    Button(
+        onClick = onClick,
+        colors = ButtonDefaults.buttonColors(containerColor = Navy, contentColor = Color.White),
+    ) { Text(text) }
+}
+
+internal fun bodyZoneLabel(bodyZone: String): String = when (bodyZone) {
+    "HEAD_NECK" -> "Cabeza y cuello"
+    "TRUNK" -> "Tronco"
+    "RIGHT_ARM" -> "Brazo derecho"
+    "LEFT_ARM" -> "Brazo izquierdo"
+    "RIGHT_LEG" -> "Pierna derecha"
+    "LEFT_LEG" -> "Pierna izquierda"
+    else -> bodyZone
+}
+
+internal fun predictedClassLabel(predictedClass: String?): String = when (predictedClass) {
+    "MALIGNANT" -> "Posible maligno"
+    "BENIGN" -> "Benigno"
+    "NON_NEOPLASTIC" -> "No neoplásico"
+    null -> "No concluyente"
+    else -> predictedClass
+}
+
+/** Fecha ISO-8601 de la API mostrada en la zona horaria del teléfono. */
+internal fun localDateTimeLabel(isoDateTime: String, zone: ZoneId = ZoneId.systemDefault()): String =
+    try {
+        OffsetDateTime.parse(isoDateTime).atZoneSameInstant(zone).format(DATE_TIME_FORMAT)
+    } catch (error: DateTimeParseException) {
+        isoDateTime.replace('T', ' ').take(16)
+    }
+
+private val DATE_TIME_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")
+
+/** Etiquetas acordadas en docs/requisitos/sprint0_contratos.md. */
+private fun PromoterCaseStatus.toDisplayLabel(): String = when (this) {
+    PromoterCaseStatus.SUBMITTED -> "En revisión"
+    PromoterCaseStatus.REVIEWED -> "Validado por dermatólogo"
+}
