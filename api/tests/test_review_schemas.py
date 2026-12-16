@@ -17,6 +17,7 @@ from app.schemas.review import (
     ReviewableCaseResponse,
     ReviewCreateRequest,
     ReviewOutcome,
+    SuggestedAction,
     compute_review_outcome,
     ensure_training_consent,
 )
@@ -26,6 +27,7 @@ def test_review_create_requires_fitzpatrick_and_defaults_training_flag_false():
     req = ReviewCreateRequest(
         final_label=LesionClass.MALIGNANT,
         fitzpatrick_group=FitzpatrickGroup.V_VI,
+        suggested_action=SuggestedAction.NO_CONSULTATION_NEEDED,
     )
     assert req.candidate_for_training is False
     assert req.comment is None
@@ -41,6 +43,7 @@ def test_review_create_rejects_client_injected_reviewer_id_or_pii():
         ReviewCreateRequest(
             final_label=LesionClass.MALIGNANT,
             fitzpatrick_group=FitzpatrickGroup.III_IV,
+            suggested_action=SuggestedAction.NO_CONSULTATION_NEEDED,
             reviewer_user_id=str(uuid4()),  # type: ignore[call-arg]
         )
 
@@ -48,6 +51,7 @@ def test_review_create_rejects_client_injected_reviewer_id_or_pii():
         ReviewCreateRequest(
             final_label=LesionClass.MALIGNANT,
             fitzpatrick_group=FitzpatrickGroup.I_II,
+            suggested_action=SuggestedAction.NO_CONSULTATION_NEEDED,
             patient_name="Dato no permitido",  # type: ignore[call-arg]
         )
 
@@ -107,3 +111,16 @@ def test_reviewable_case_preserves_scores_when_inconclusive():
     )
     assert case.predicted_class is None
     assert case.score_malignant == pytest.approx(0.41)
+
+def test_review_create_requires_a_valid_suggested_action():
+    with pytest.raises(ValidationError):
+        ReviewCreateRequest(
+            final_label=LesionClass.BENIGN,
+            fitzpatrick_group=FitzpatrickGroup.I_II,
+        )  # type: ignore[call-arg]
+    with pytest.raises(ValidationError):
+        ReviewCreateRequest(
+            final_label=LesionClass.BENIGN,
+            fitzpatrick_group=FitzpatrickGroup.I_II,
+            suggested_action="REMITIR_A_DERMATOLOGIA",  # type: ignore[arg-type]
+        )

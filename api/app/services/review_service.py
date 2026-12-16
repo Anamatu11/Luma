@@ -73,6 +73,7 @@ def review_response_data(review: ClinicalReview, case: Case) -> dict[str, object
         "final_label": review.final_label,
         "fitzpatrick_group": review.fitzpatrick_group,
         "outcome": review.outcome,
+        "suggested_action": review.suggested_action,
         "comment": review.comment,
         "candidate_for_training": review.candidate_for_training,
         "reviewed_at": review.reviewed_at,
@@ -158,6 +159,7 @@ def submit_clinical_review(
         final_label=payload.final_label,
         fitzpatrick_group=payload.fitzpatrick_group,
         outcome=outcome,
+        suggested_action=payload.suggested_action,
         comment=payload.comment,
         candidate_for_training=payload.candidate_for_training,
     )

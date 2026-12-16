@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from app.core.storage import EncryptedLocalStorage
 from app.db.models.case import Case, CaseStatus
 from app.db.models.consent import ConsentEvidence
+from app.db.models.review import ClinicalReview
 from app.db.models.user import User
 from app.schemas.case import CaseCreate
 
@@ -169,8 +170,11 @@ def case_response_data(case: Case) -> dict[str, object]:
     }
 
 
-def my_case_response_data(case: Case) -> dict[str, object]:
+def my_case_response_data(case: Case, review: ClinicalReview | None = None) -> dict[str, object]:
+    """Caso del Promotor; de la revisión solo expone la acción sugerida y la fecha."""
     return {
+        "suggested_action": review.suggested_action if review is not None else None,
+        "reviewed_at": review.reviewed_at if review is not None else None,
         "id": case.id,
         "health_facility": case.health_facility,
         "health_facility_code": case.health_facility_code,
