@@ -47,15 +47,8 @@ fun DevSessionGate(
     val realSession = authenticatedSession
 
     if (realSession != null) {
+        // Igual que en release: sin barra de prueba; cada módulo tiene su propio "Cerrar sesión".
         Column(Modifier.fillMaxSize()) {
-            SessionBanner(
-                title = "Sesión verificada · ${realSession.displayName}",
-                actionLabel = "Cerrar sesión",
-                onAction = {
-                    selectedRole = null
-                    onSignOut()
-                },
-            )
             if (authenticationError != null) {
                 Text(
                     text = authenticationError,
@@ -64,11 +57,7 @@ fun DevSessionGate(
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
-            Box(
-                Modifier
-                    .weight(1f)
-                    .consumeWindowInsets(WindowInsets.statusBars),
-            ) {
+            Box(Modifier.weight(1f)) {
                 content(realSession, true)
             }
         }

@@ -1,28 +1,457 @@
 package co.edu.fup.innovatech.luma.ui.panel
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import co.edu.fup.innovatech.luma.domain.model.FitzpatrickGroup
+import co.edu.fup.innovatech.luma.ml.InvalidModelCardException
+import co.edu.fup.innovatech.luma.ui.review.fitzpatrickSwatchColor
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.IOException
+import java.text.NumberFormat
+import java.util.Locale
+import kotlin.math.roundToInt
 
+// Paleta de referencia validada (skill dataviz): serie, estado y neutros.
+private val SeriesBlue = Color(0xFF257DE0)
+private val StatusGood = Color(0xFF0AAC23)
+private val StatusCritical = Color(0xFFDC3C3D)
+private val Track = Color(0xFFE7E7E7)
+private val SwatchOutline = Color(0xFFB9C0C6)
+
+private const val EQUITY_CARD_ASSET = "equity_card.json"
+private val SpanishCo: Locale = Locale.forLanguageTag("es-CO")
+
+private sealed interface PanelState {
+    data object Loading : PanelState
+    data class Loaded(val card: EquityCard) : PanelState
+    data class Failed(val message: String) : PanelState
+}
+
+/** F3.1: Panel de Equidad del modelo instalado, en lenguaje sencillo. */
 @Composable
 fun PanelScreen(
     onBack: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
+    var state by remember { mutableStateOf<PanelState>(PanelState.Loading) }
+    LaunchedEffect(Unit) {
+        state = try {
+            val json = withContext(Dispatchers.IO) {
+                context.assets.open(EQUITY_CARD_ASSET).bufferedReader(Charsets.UTF_8).use { it.readText() }
+            }
+            PanelState.Loaded(EquityCard.parse(json))
+        } catch (error: IOException) {
+            PanelState.Failed("No hay una Tarjeta de Equidad instalada.")
+        } catch (error: InvalidModelCardException) {
+            PanelState.Failed("La Tarjeta de Equidad no es válida: ${error.message}")
+        }
+    }
+
     Column(
-        modifier = modifier.fillMaxSize().padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
-        Text("Panel de equidad: sin métricas todavía")
-        // TODO: sensibilidad por grupo Fitzpatrick, IC 95 %, n y brecha
+        Text("Panel de equidad", style = MaterialTheme.typography.headlineSmall)
+        when (val current = state) {
+            PanelState.Loading -> Text("Cargando métricas…")
+            is PanelState.Failed -> Text(current.message, color = MaterialTheme.colorScheme.error)
+            is PanelState.Loaded -> EquityContent(current.card)
+        }
         if (onBack != null) {
             Button(onClick = onBack) { Text("Volver") }
         }
     }
 }
+
+@Composable
+private fun EquityContent(card: EquityCard) {
+    VerdictCard(card)
+    DetectionSection(card)
+    GapSection(card)
+    TechnicalDetails(card)
+}
+
+/** Respuesta directa a la pregunta que hace el panel. */
+@Composable
+private fun VerdictCard(card: EquityCard) {
+    val lowest = card.groups.minOf { it.sensitivity }
+    val highest = card.groups.maxOf { it.sensitivity }
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(
+                "¿El modelo funciona igual de bien en todos los tonos de piel?",
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    imageVector = if (card.isApproved) Icons.Outlined.CheckCircle else Icons.Outlined.ErrorOutline,
+                    contentDescription = null,
+                    tint = if (card.isApproved) StatusGood else StatusCritical,
+                    modifier = Modifier.size(34.dp),
+                )
+                Text(
+                    if (card.isApproved) "Sí, cumple las reglas de equidad" else "Todavía no cumple las reglas de equidad",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+            Text(
+                "Detecta entre ${perHundred(lowest)} y ${perHundred(highest)} de cada 100 lesiones " +
+                    "malignas, según el tono de piel.",
+                style = MaterialTheme.typography.bodyLarge,
+            )
+        }
+    }
+}
+
+@Composable
+private fun DetectionSection(card: EquityCard) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            "De cada 100 lesiones malignas, ¿cuántas detecta?",
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Text(
+            "La barra muestra cuántas detecta el modelo en cada tono de piel. " +
+                "La línea punteada es el mínimo exigido: ${perHundred(card.minGroupSensitivity)} de cada 100.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    card.groups.forEach { group -> GroupDetection(group, card.minGroupSensitivity) }
+}
+
+@Composable
+private fun GroupDetection(group: GroupEquity, minimum: Float) {
+    val meetsMinimum = group.sensitivity >= minimum
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics {
+                contentDescription = "${skinToneName(group.group)}: detecta ${perHundred(group.sensitivity)} " +
+                    "de cada 100 lesiones malignas. " +
+                    if (meetsMinimum) "Cumple el mínimo." else "No cumple el mínimo."
+            },
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                SkinSwatch(group.group)
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(skinToneName(group.group), style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "Fitzpatrick ${group.group}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(
+                        perHundred(group.sensitivity).toString(),
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text("de cada 100", style = MaterialTheme.typography.bodySmall)
+                }
+            }
+            ProportionBar(value = group.sensitivity, minimum = minimum)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text("0", style = MaterialTheme.typography.labelSmall)
+                Text("100", style = MaterialTheme.typography.labelSmall)
+            }
+            StatusLine(
+                good = meetsMinimum,
+                text = if (meetsMinimum) "Cumple el mínimo" else "No llega al mínimo",
+            )
+        }
+    }
+}
+
+/** Barra de 0 a 100 con el mínimo como línea punteada rotulada. */
+@Composable
+private fun ProportionBar(value: Float, minimum: Float) {
+    val referenceColor = MaterialTheme.colorScheme.onSurfaceVariant
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Box(modifier = Modifier.fillMaxWidth()) {
+            Text(
+                "Mínimo ${perHundred(minimum)}",
+                style = MaterialTheme.typography.labelSmall,
+                color = referenceColor,
+                modifier = Modifier
+                    .fillMaxWidth(minimum.coerceIn(0.1f, 0.95f))
+                    .padding(end = 2.dp),
+                textAlign = androidx.compose.ui.text.style.TextAlign.End,
+            )
+        }
+        Canvas(modifier = Modifier.fillMaxWidth().height(20.dp)) {
+            val radius = 4.dp.toPx()
+            drawRoundRect(Track, size = size, cornerRadius = CornerRadius(radius, radius))
+            val fillWidth = size.width * value.coerceIn(0f, 1f)
+            // Extremo de dato redondeado y base recta.
+            val path = Path().apply {
+                addRoundRect(
+                    RoundRect(
+                        left = 0f,
+                        top = 0f,
+                        right = fillWidth,
+                        bottom = size.height,
+                        topLeftCornerRadius = CornerRadius.Zero,
+                        bottomLeftCornerRadius = CornerRadius.Zero,
+                        topRightCornerRadius = CornerRadius(radius, radius),
+                        bottomRightCornerRadius = CornerRadius(radius, radius),
+                    ),
+                )
+            }
+            drawPath(path, SeriesBlue)
+            val x = size.width * minimum
+            drawLine(
+                color = referenceColor,
+                start = Offset(x, -4.dp.toPx()),
+                end = Offset(x, size.height + 4.dp.toPx()),
+                strokeWidth = 1.5.dp.toPx(),
+                pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx())),
+            )
+        }
+    }
+}
+
+@Composable
+private fun GapSection(card: EquityCard) {
+    val scaleMax = maxOf(card.maxSensitivityGap * 1.5f, card.gap * 1.2f)
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(
+                "¿Hay diferencia entre tonos de piel?",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Text(
+                "Entre el tono con más detección y el de menos hay ${points(card.gap)} puntos de " +
+                    "diferencia. El límite permitido es ${points(card.maxSensitivityGap)}.",
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            Canvas(modifier = Modifier.fillMaxWidth().height(20.dp)) {
+                val radius = 4.dp.toPx()
+                drawRoundRect(Track, size = size, cornerRadius = CornerRadius(radius, radius))
+                drawRoundRect(
+                    color = SeriesBlue,
+                    size = Size(size.width * (card.gap / scaleMax).coerceIn(0f, 1f), size.height),
+                    cornerRadius = CornerRadius(radius, radius),
+                )
+                val x = size.width * (card.maxSensitivityGap / scaleMax)
+                drawLine(
+                    color = Color(0xFF465461),
+                    start = Offset(x, -4.dp.toPx()),
+                    end = Offset(x, size.height + 4.dp.toPx()),
+                    strokeWidth = 1.5.dp.toPx(),
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx())),
+                )
+            }
+            Text(
+                "Línea punteada: límite de ${points(card.maxSensitivityGap)} puntos",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            StatusLine(
+                good = card.gap <= card.maxSensitivityGap,
+                text = if (card.gap <= card.maxSensitivityGap) "Dentro del límite" else "Supera el límite",
+            )
+            if (card.gapUpperBoundExceedsMax) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.Top,
+                ) {
+                    Icon(
+                        Icons.Outlined.Info,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Text(
+                        "Ojo: el grupo de ${skinToneName(card.groups.minBy { it.malignant }.group).lowercase(SpanishCo)} " +
+                            "tiene menos casos, así que la diferencia real podría llegar hasta " +
+                            "${points(card.gapCiHigh)} puntos. Hacen falta más casos de ese grupo para confirmarlo.",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TechnicalDetails(card: EquityCard) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    TextButton(onClick = { expanded = !expanded }) {
+        Text(if (expanded) "Ocultar detalles técnicos" else "Ver detalles técnicos")
+    }
+    if (!expanded) return
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        card.groups.forEach { group ->
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("Fitzpatrick ${group.group}", style = MaterialTheme.typography.titleSmall)
+                Text(
+                    "Sensibilidad ${percent(group.sensitivity)} (IC 95 %: ${percent(group.ciLow)} – " +
+                        "${percent(group.ciHigh)}) · ${number(group.detected)} de ${number(group.malignant)} " +
+                        "malignos detectados, ${number(group.falseNegatives)} no detectados",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                Text(
+                    "Especificidad ${percent(group.specificity)} · No concluyentes " +
+                        "${percent(group.inconclusiveRate)} · ${number(group.images)} imágenes",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            HorizontalDivider()
+        }
+        Text(
+            "Brecha ${points(card.gap)} puntos (IC 95 %: ${points(card.gapCiLow)} – ${points(card.gapCiHigh)}). " +
+                "Compuerta: ${card.gateReason}.",
+            style = MaterialTheme.typography.bodySmall,
+        )
+        Text(
+            listOfNotNull(
+                "Modelo: ${card.model} · ${card.date}.",
+                card.evaluation,
+                "Son métricas de validación del modelo, no resultados de campo.",
+            ).joinToString(" "),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun SkinSwatch(group: String) {
+    val fitzpatrick = fitzpatrickGroup(group)
+    Box(
+        modifier = Modifier
+            .size(36.dp)
+            .background(
+                fitzpatrick?.let(::fitzpatrickSwatchColor) ?: MaterialTheme.colorScheme.surfaceVariant,
+                CircleShape,
+            )
+            .border(1.dp, SwatchOutline, CircleShape),
+    )
+}
+
+@Composable
+private fun StatusLine(good: Boolean, text: String) {
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(
+            imageVector = if (good) Icons.Outlined.CheckCircle else Icons.Outlined.ErrorOutline,
+            contentDescription = null,
+            tint = if (good) StatusGood else StatusCritical,
+            modifier = Modifier.size(20.dp),
+        )
+        Text(text, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+    }
+}
+
+internal fun fitzpatrickGroup(group: String): FitzpatrickGroup? = when (group) {
+    "I-II" -> FitzpatrickGroup.I_II
+    "III-IV" -> FitzpatrickGroup.III_IV
+    "V-VI" -> FitzpatrickGroup.V_VI
+    else -> null
+}
+
+internal fun skinToneName(group: String): String = when (group) {
+    "I-II" -> "Piel clara"
+    "III-IV" -> "Piel intermedia"
+    "V-VI" -> "Piel oscura"
+    else -> "Grupo $group"
+}
+
+/** Proporción expresada como "N de cada 100", redondeada. */
+internal fun perHundred(value: Float): Int = (value * 100).roundToInt()
+
+private fun percent(value: Float): String =
+    NumberFormat.getPercentInstance(SpanishCo).apply {
+        minimumFractionDigits = 1
+        maximumFractionDigits = 1
+    }.format(value.toDouble())
+
+private fun points(value: Float): String =
+    NumberFormat.getNumberInstance(SpanishCo).apply {
+        minimumFractionDigits = 1
+        maximumFractionDigits = 1
+    }.format(value * 100.0)
+
+private fun number(value: Int): String = NumberFormat.getIntegerInstance(SpanishCo).format(value)
