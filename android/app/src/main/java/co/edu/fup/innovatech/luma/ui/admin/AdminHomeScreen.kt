@@ -1,6 +1,8 @@
 package co.edu.fup.innovatech.luma.ui.admin
 
 import co.edu.fup.innovatech.luma.data.remote.AccessTokenProvider
+import co.edu.fup.innovatech.luma.ui.components.BottomBarItem
+import co.edu.fup.innovatech.luma.ui.components.LumaBottomBar
 import co.edu.fup.innovatech.luma.data.remote.admin.AdminUsersRepository
 import co.edu.fup.innovatech.luma.data.remote.admin.FacilitySummaryRepository
 import androidx.compose.foundation.layout.Arrangement
@@ -17,8 +19,6 @@ import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.PersonOutline
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -97,25 +97,11 @@ fun AdminHomeScreen(
             }
         },
         bottomBar = {
-            NavigationBar(
-                containerColor = Color.White,
-                tonalElevation = 0.dp,
-                windowInsets = WindowInsets(0.dp),
-            ) {
-                tabs.forEach { tab ->
-                    NavigationBarItem(
-                        selected = selectedTab == tab,
-                        onClick = { selectedTab = tab },
-                        icon = {
-                            Icon(
-                                imageVector = tab.icon(),
-                                contentDescription = tab.title,
-                            )
-                        },
-                        label = { Text(tab.label) },
-                    )
-                }
-            }
+            LumaBottomBar(
+                items = tabs.map { BottomBarItem(it.label, it.icon()) },
+                selectedIndex = tabs.indexOf(selectedTab).coerceAtLeast(0),
+                onSelect = { selectedTab = tabs[it] },
+            )
         },
     ) { innerPadding ->
         when (selectedTab) {
