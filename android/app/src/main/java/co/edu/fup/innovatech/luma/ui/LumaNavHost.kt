@@ -33,6 +33,7 @@ import co.edu.fup.innovatech.luma.ui.promoter.PromoterHomeUiState
 import co.edu.fup.innovatech.luma.ui.promoter.rememberPromoterHomeState
 import co.edu.fup.innovatech.luma.ui.result.ResultScreen
 import co.edu.fup.innovatech.luma.ui.review.SpecialistHomeScreen
+import co.edu.fup.innovatech.luma.ui.welcome.WelcomeScreen
 
 private object Routes {
     const val SIGN_IN_REQUIRED = "acceso-requerido"
@@ -205,20 +206,10 @@ private fun SignInRequiredScreen(
     authenticationError: String?,
     onSignIn: () -> Unit,
 ) {
-    Column(
-        modifier = Modifier.fillMaxSize().padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Text("Inicia sesión para continuar")
-        Text(
-            "La cuenta se valida con el proveedor de identidad de LUMA. Los roles no se eligen " +
-                "desde la aplicación.",
-        )
-        Button(onClick = onSignIn, enabled = !isAuthenticating) {
-            Text(if (isAuthenticating) "Conectando…" else "Iniciar sesión")
-        }
-        if (authenticationError != null) {
-            Text(authenticationError)
-        }
-    }
+    // En release las tarjetas de roles solo informan: el rol lo asigna LUMA en el servidor.
+    WelcomeScreen(
+        isAuthenticating = isAuthenticating,
+        authenticationError = authenticationError,
+        onSignIn = onSignIn,
+    )
 }
