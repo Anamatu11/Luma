@@ -170,6 +170,55 @@ class SpecialistReviewStateTest {
         )
     }
 
+    @Test
+    fun specialistProfileCountsQueueAndOnlyOwnReviews() {
+        val me = "BBBB2222-2222-4222-8222-222222222222"
+        val mineConfirmed = ClinicalReview(
+            reviewId = "aaaa1111-1111-4111-8111-111111111111",
+            caseId = caseTimbioBenign.caseId,
+            reviewerUserId = me.lowercase(),
+            healthFacility = "Hospital Timbío",
+            predictedClass = LesionClass.BENIGN,
+            finalLabel = LesionClass.BENIGN,
+            fitzpatrickGroup = FitzpatrickGroup.III_IV,
+            outcome = ReviewOutcome.CONFIRMED,
+            comment = null,
+            candidateForTraining = true,
+            reviewedAt = "2026-12-09T16:00:00Z",
+        )
+        val mineCorrected = mineConfirmed.copy(
+            reviewId = "cccc3333-3333-4333-8333-333333333333",
+            finalLabel = LesionClass.MALIGNANT,
+            outcome = ReviewOutcome.CORRECTED,
+            candidateForTraining = false,
+            reviewedAt = "2026-12-14T08:00:00Z",
+        )
+        val otherReviewer = mineConfirmed.copy(
+            reviewId = "dddd4444-4444-4444-8444-444444444444",
+            reviewerUserId = "eeee5555-5555-4555-8555-555555555555",
+            reviewedAt = "2026-12-15T08:00:00Z",
+        )
+
+        val stats = summarizeSpecialistProfile(
+            reviewerUserId = me,
+            queueState = ReviewQueueUiState.Ready(listOf(caseElTamboHigh, casePiendamoMedium, caseTimbioBenign)),
+            historyState = ReviewedHistoryUiState.Ready(listOf(mineConfirmed, mineCorrected, otherReviewer)),
+        )
+        assertEquals(3, stats.pendingCount)
+        assertEquals(2, stats.priorityCount)
+        assertEquals(2, stats.reviewedCount)
+        assertEquals(1, stats.confirmedCount)
+        assertEquals(1, stats.trainingCandidates)
+        assertEquals("2026-12-14T08:00:00Z", stats.lastReviewedAt)
+        assertEquals("1 de 2 (50 %)", agreementLabel(stats.confirmedCount, stats.reviewedCount))
+
+        val unknown = summarizeSpecialistProfile(me, ReviewQueueUiState.Loading, ReviewedHistoryUiState.ServiceNotConnected)
+        assertNull(unknown.pendingCount)
+        assertNull(unknown.reviewedCount)
+        assertEquals("—", agreementLabel(unknown.confirmedCount, unknown.reviewedCount))
+        assertEquals("Sin revisiones", agreementLabel(0, 0))
+    }
+
     private fun sampleCase(
         id: String,
         facility: String,
