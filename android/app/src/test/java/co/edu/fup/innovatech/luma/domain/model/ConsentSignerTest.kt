@@ -20,14 +20,14 @@ class ConsentSignerTest {
 
     @Test
     fun minorMustBeAuthorizedByLegalRepresentative() {
-        assertNotNull(consentSignerMismatch(ConsentSigner.PATIENT, 10, EvolutionUnit.YEARS))
+        assertNotNull(consentSignerMismatch(ConsentSigner.SELF, 10, EvolutionUnit.YEARS))
         assertNull(consentSignerMismatch(ConsentSigner.LEGAL_REPRESENTATIVE, 10, EvolutionUnit.YEARS))
         assertNull(consentSignerMismatch(ConsentSigner.LEGAL_REPRESENTATIVE, 6, EvolutionUnit.MONTHS))
     }
 
     @Test
     fun adultAuthorizesThemselves() {
-        assertNull(consentSignerMismatch(ConsentSigner.PATIENT, 40, EvolutionUnit.YEARS))
+        assertNull(consentSignerMismatch(ConsentSigner.SELF, 40, EvolutionUnit.YEARS))
         assertNotNull(consentSignerMismatch(ConsentSigner.LEGAL_REPRESENTATIVE, 40, EvolutionUnit.YEARS))
     }
 

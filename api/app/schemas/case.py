@@ -7,6 +7,7 @@ from app.db.models.case import (
     BodyZone,
     CaseStatus,
     ConsentMethod,
+    ConsentSigner,
     Evolution,
     LesionClass,
     Sex,
@@ -26,6 +27,9 @@ UNIT_DAYS = {
     TimeUnit.MONTHS: 30,
     TimeUnit.YEARS: 365,
 }
+ADULT_AGE_DAYS = 18 * 365
+# Textos anteriores a v5 no preguntaban quién firma; esos casos pueden llegar sin consent_signer.
+LEGACY_CONSENT_TEXT_VERSIONS = frozenset({"v1", "v2", "v3", "v4"})
 
 
 class CaseCreate(BaseModel):
@@ -44,6 +48,7 @@ class CaseCreate(BaseModel):
     consent_analysis: bool
     consent_research: bool
     consent_method: ConsentMethod
+    consent_signer: ConsentSigner | None = None
     witness_name: str | None = Field(default=None, max_length=120)
     consent_text_version: str = Field(min_length=1, max_length=32)
     consent_recorded_at: datetime
@@ -93,6 +98,16 @@ class CaseCreate(BaseModel):
                 raise ValueError("La aceptación verbal requiere el nombre del testigo")
         elif self.witness_name is not None:
             raise ValueError("La firma no debe incluir datos de un testigo")
+
+        if self.consent_signer is None:
+            if self.consent_text_version not in LEGACY_CONSENT_TEXT_VERSIONS:
+                raise ValueError("Debe indicarse quién autoriza el consentimiento")
+        else:
+            is_minor = self.approx_age * UNIT_DAYS[self.approx_age_unit] < ADULT_AGE_DAYS
+            if is_minor and self.consent_signer != ConsentSigner.LEGAL_REPRESENTATIVE:
+                raise ValueError("Un menor de 18 años debe ser autorizado por su representante legal")
+            if not is_minor and self.consent_signer != ConsentSigner.SELF:
+                raise ValueError("Una persona mayor de edad debe autorizar por sí misma")
         return self
 
 

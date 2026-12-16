@@ -35,7 +35,12 @@ def request_fingerprint(
     digest = hashlib.sha256()
     digest.update(
         json.dumps(
-            payload.model_dump(mode="json"),
+            # Sin consent_signer cuando no se envía, para que los reintentos de casos
+            # anteriores a ese campo conserven la misma huella de idempotencia.
+            payload.model_dump(
+                mode="json",
+                exclude={"consent_signer"} if payload.consent_signer is None else None,
+            ),
             sort_keys=True,
             separators=(",", ":"),
         ).encode("utf-8"),
@@ -112,6 +117,7 @@ def submit_case(
         consent_analysis=payload.consent_analysis,
         consent_research=payload.consent_research,
         consent_method=payload.consent_method,
+        consent_signer=payload.consent_signer,
         predicted_class=payload.predicted_class,
         score_malignant=payload.score_malignant,
         score_benign=payload.score_benign,

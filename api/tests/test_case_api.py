@@ -1,4 +1,5 @@
 import base64
+import hashlib
 import json
 import uuid
 
@@ -18,6 +19,8 @@ from app.db.models.consent import ConsentEvidence
 from app.db.models.user import User, UserRole
 from app.db.session import get_db
 from app.main import app
+from app.schemas.case import CaseCreate
+from app.services.case_service import request_fingerprint
 
 PNG_BYTES = b"\x89PNG\r\n\x1a\nluma-test-image"
 
@@ -228,3 +231,47 @@ def test_post_requires_a_promoter_role(api_context):
     response = client.post("/api/v1/cases", files=multipart(make_payload()))
 
     assert response.status_code == 403
+
+
+def test_v5_consent_requires_signer_matching_age(api_context):
+    client, engine, _, _ = api_context
+    # make_payload: 58 meses (menor de edad).
+    missing = make_payload(consent_text_version="v5")
+    assert client.post("/api/v1/cases", files=multipart(missing)).status_code == 422
+
+    minor_self_signed = make_payload(consent_text_version="v5", consent_signer="SELF")
+    assert client.post("/api/v1/cases", files=multipart(minor_self_signed)).status_code == 422
+
+    adult_by_representative = make_payload(
+        consent_text_version="v5",
+        consent_signer="LEGAL_REPRESENTATIVE",
+        approx_age=40,
+        approx_age_unit="YEARS",
+    )
+    assert client.post("/api/v1/cases", files=multipart(adult_by_representative)).status_code == 422
+
+    minor = make_payload(consent_text_version="v5", consent_signer="LEGAL_REPRESENTATIVE")
+    adult = make_payload(
+        consent_text_version="v5", consent_signer="SELF", approx_age=40, approx_age_unit="YEARS",
+    )
+    assert client.post("/api/v1/cases", files=multipart(minor)).status_code == 201
+    assert client.post("/api/v1/cases", files=multipart(adult)).status_code == 201
+
+    with Session(engine) as db:
+        assert db.get(Case, uuid.UUID(minor["id"])).consent_signer.value == "LEGAL_REPRESENTATIVE"
+        assert db.get(Case, uuid.UUID(adult["id"])).consent_signer.value == "SELF"
+        assert db.scalar(select(func.count()).select_from(Case)) == 2
+
+
+def test_legacy_case_fingerprint_ignores_missing_signer():
+    """Un caso v4 reenviado tras el despliegue conserva su huella de idempotencia."""
+    payload = CaseCreate.model_validate(make_payload())
+    legacy_json = json.dumps(
+        {k: v for k, v in payload.model_dump(mode="json").items() if k != "consent_signer"},
+        sort_keys=True,
+        separators=(",", ":"),
+    ).encode("utf-8")
+    expected = hashlib.sha256(legacy_json)
+    for label in (b"image", b"signature"):
+        expected.update(b"\0" + label + b"\0")
+    assert request_fingerprint(payload, None, None) == expected.hexdigest()
