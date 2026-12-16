@@ -51,6 +51,21 @@ class RoomCaseQueue(context: Context) : CaseQueue, CaseIntakeStore {
         }
     }
 
+    /**
+     * Nombre del paciente por id de caso, leído solo del borrador cifrado de este teléfono.
+     * Nunca se envía al servidor; los casos tomados en otro teléfono no tienen nombre aquí.
+     */
+    suspend fun patientNames(caseIds: List<String>): Map<String, String> =
+        if (caseIds.isEmpty()) {
+            emptyMap()
+        } else {
+            withContext(Dispatchers.IO) {
+                caseIds.chunked(500).flatMap { chunk ->
+                    database.caseIntakeDao().patientNames(chunk)
+                }.associate { it.id to it.patientFullName }
+            }
+        }
+
     override suspend fun find(id: String): CaseIntake? = withContext(Dispatchers.IO) {
         database.caseIntakeDao().find(id)?.toDomain()
     }
