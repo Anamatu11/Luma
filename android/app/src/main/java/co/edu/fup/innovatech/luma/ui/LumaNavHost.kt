@@ -104,6 +104,7 @@ fun LumaNavHost(
                                 session = session,
                                 isOidcAuthenticated = isOidcAuthenticated,
                                 onSignOut = onSignOut,
+                                accessTokenProvider = accessTokenProvider,
                             )
                         } else if (session.role == UserRole.CLINICAL_REVIEWER) {
                             SpecialistHomeScreen(
