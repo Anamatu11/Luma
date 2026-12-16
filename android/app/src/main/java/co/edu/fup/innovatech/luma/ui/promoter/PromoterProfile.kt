@@ -53,12 +53,19 @@ import co.edu.fup.innovatech.luma.domain.model.UserSession
 import co.edu.fup.innovatech.luma.ui.admin.InstalledModel
 import co.edu.fup.innovatech.luma.ui.admin.parseInstalledModel
 import co.edu.fup.innovatech.luma.ui.components.FitToScreen
+import co.edu.fup.innovatech.luma.ui.components.LumaHeaderBrush
+import co.edu.fup.innovatech.luma.ui.components.LumaPalette
+import co.edu.fup.innovatech.luma.ui.components.LumaSecondaryButton
+import co.edu.fup.innovatech.luma.ui.components.LumaSectionLabel
+import co.edu.fup.innovatech.luma.ui.components.lumaCard
+import co.edu.fup.innovatech.luma.ui.components.lumaHeaderBackdrop
+import androidx.compose.foundation.layout.Spacer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-private val Navy = Color(0xFF0B3A66)
-private val CardOutline = Color(0xFFE1E4E8)
-private val MutedText = Color(0xFF5B6773)
+private val Navy = LumaPalette.Navy
+private val CardOutline = LumaPalette.Divider
+private val MutedText = LumaPalette.Muted
 private val StatusGood = Color(0xFF0AAC23)
 private val SignOutRed = Color(0xFFB3261E)
 
@@ -82,8 +89,11 @@ fun PromoterProfile(
     }
 
     FitToScreen(modifier = modifier.fillMaxSize()) {
+        Column {
+        // El encabezado azul continúa detrás de la tarjeta de la cuenta.
+        Spacer(Modifier.fillMaxWidth().height(4.dp).lumaHeaderBackdrop(extendBelow = 56.dp))
         Column(
-            modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+            modifier = Modifier.padding(horizontal = 18.dp, vertical = 4.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             AccountHeader(session, isOidcAuthenticated)
@@ -126,40 +136,30 @@ fun PromoterProfile(
             }
 
             if (isOidcAuthenticated) {
-                OutlinedButton(
+                LumaSecondaryButton(
+                    text = "Cerrar sesión",
                     onClick = onSignOut,
-                    shape = RoundedCornerShape(50),
-                    border = BorderStroke(1.dp, SignOutRed.copy(alpha = 0.5f)),
-                    modifier = Modifier.fillMaxWidth().height(52.dp),
-                ) {
-                    Icon(Icons.AutoMirrored.Outlined.Logout, contentDescription = null, tint = SignOutRed)
-                    Text(
-                        "Cerrar sesión",
-                        color = SignOutRed,
-                        style = MaterialTheme.typography.titleSmall,
-                        modifier = Modifier.padding(start = 10.dp),
-                    )
-                }
+                    leadingIcon = Icons.AutoMirrored.Outlined.Logout,
+                    contentColor = SignOutRed,
+                    height = 50.dp,
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
+        }
         }
     }
 }
 
 @Composable
 private fun AccountHeader(session: UserSession, isOidcAuthenticated: Boolean) {
-    Surface(
-        shape = RoundedCornerShape(20.dp),
-        color = Color.White,
-        border = BorderStroke(1.dp, CardOutline),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
+    Box(modifier = Modifier.fillMaxWidth().lumaCard()) {
         Row(
             modifier = Modifier.padding(18.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Box(
-                modifier = Modifier.size(64.dp).background(Navy, CircleShape),
+                modifier = Modifier.size(60.dp).background(LumaHeaderBrush, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
@@ -174,17 +174,19 @@ private fun AccountHeader(session: UserSession, isOidcAuthenticated: Boolean) {
                     session.displayName,
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
+                    color = Navy,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Surface(
-                    color = MaterialTheme.colorScheme.primaryContainer,
+                    color = LumaPalette.SoftNavy,
                     contentColor = Navy,
                     shape = RoundedCornerShape(50),
                 ) {
                     Text(
                         session.role.displayName,
-                        style = MaterialTheme.typography.labelLarge,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
                     )
                 }
@@ -209,20 +211,13 @@ private fun AccountHeader(session: UserSession, isOidcAuthenticated: Boolean) {
 @Composable
 private fun SectionCard(title: String, content: @Composable () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            title.uppercase(),
-            style = MaterialTheme.typography.labelLarge,
-            color = MutedText,
-            fontWeight = FontWeight.SemiBold,
-        )
-        Surface(
-            shape = RoundedCornerShape(18.dp),
-            color = Color.White,
-            border = BorderStroke(1.dp, CardOutline),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) { content() }
-        }
+        LumaSectionLabel(title)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .lumaCard(elevation = 6.dp)
+                .padding(horizontal = 16.dp, vertical = 6.dp),
+        ) { content() }
     }
 }
 

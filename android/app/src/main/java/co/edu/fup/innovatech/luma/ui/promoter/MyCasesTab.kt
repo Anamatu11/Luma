@@ -3,6 +3,13 @@ package co.edu.fup.innovatech.luma.ui.promoter
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import co.edu.fup.innovatech.luma.ui.components.LumaHeaderTitle
+import co.edu.fup.innovatech.luma.ui.components.LumaPalette
+import co.edu.fup.innovatech.luma.ui.components.LumaPrimaryButton
+import co.edu.fup.innovatech.luma.ui.components.LumaSecondaryButton
+import co.edu.fup.innovatech.luma.ui.components.bleedHorizontal
+import co.edu.fup.innovatech.luma.ui.components.lumaCard
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -76,10 +83,9 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
 
-private val Navy = Color(0xFF0B3A66)
-private val ScreenBackground = Color(0xFFF7F9FC)
-private val CardOutline = Color(0xFFE1E4E8)
-private val MutedText = Color(0xFF5B6773)
+private val Navy = LumaPalette.Navy
+private val CardOutline = LumaPalette.Outline
+private val MutedText = LumaPalette.Muted
 private val ReviewContainer = Color(0xFFFFF1D6)
 private val ReviewContent = Color(0xFF6B4A00)
 private val ReviewDot = Color(0xFFE0A100)
@@ -228,20 +234,32 @@ internal fun MyCasesTab(
         return
     }
 
+    val visibleCases = loaded?.let {
+        filterCases(
+            it.cases,
+            CaseFilters(query, dateFilter, zoneFilter, statusFilter),
+            patientNames = it.patientNames,
+        )
+    }
+
     Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(ScreenBackground)
-            .padding(horizontal = 16.dp),
+        modifier = modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Spacer(Modifier.height(2.dp))
-        Text(
-            "Mis casos",
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onBackground,
+        LumaHeaderTitle(
+            title = "Mis casos",
+            subtitle = when {
+                visibleCases.isNullOrEmpty() -> null
+                visibleCases.size == 1 -> "Mostrando el caso más reciente"
+                else -> "Mostrando los ${visibleCases.size} casos más recientes"
+            },
+            extendBelow = 30.dp,
+            bottomPadding = 14.dp,
         )
+        Column(
+            modifier = Modifier.weight(1f).padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
         when (val currentState = casesState) {
             MyCasesUiState.Loading -> MessageCard("Cargando casos…")
             MyCasesUiState.Empty -> MessageCard("Aún no tienes casos enviados al servidor.")
@@ -255,7 +273,7 @@ internal fun MyCasesTab(
                 if (currentState.requiresSignIn) {
                     PrimaryButton("Iniciar sesión", onSignIn)
                 } else {
-                    TextButton(onClick = { retry++ }) { Text("Reintentar", color = Navy) }
+                    LumaSecondaryButton("Reintentar", onClick = { retry++ }, height = 44.dp)
                 }
             }
             is MyCasesUiState.Loaded -> {
@@ -285,11 +303,6 @@ internal fun MyCasesTab(
                         onSelect = { statusFilter = it },
                     )
                 }
-                val visibleCases = filterCases(
-                    currentState.cases,
-                    CaseFilters(query, dateFilter, zoneFilter, statusFilter),
-                    patientNames = currentState.patientNames,
-                )
                 if (showDatePicker) {
                     CaseDatePickerDialog(
                         initialDate = dateFilter,
@@ -300,22 +313,14 @@ internal fun MyCasesTab(
                         onDismiss = { showDatePicker = false },
                     )
                 }
-                if (visibleCases.isEmpty()) {
+                if (visibleCases.isNullOrEmpty()) {
                     MessageCard("Ningún caso coincide con la búsqueda o los filtros.")
                 } else {
-                    Text(
-                        if (visibleCases.size == 1) {
-                            "Mostrando el caso más reciente"
-                        } else {
-                            "Mostrando los ${visibleCases.size} casos más recientes"
-                        },
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MutedText,
-                    )
                     LazyColumn(
                         verticalArrangement = Arrangement.spacedBy(12.dp),
-                        contentPadding = PaddingValues(top = 4.dp, bottom = 16.dp),
-                        modifier = Modifier.weight(1f),
+                        // Margen lateral para que la sombra de las tarjetas no se corte.
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
+                        modifier = Modifier.weight(1f).bleedHorizontal(16.dp),
                     ) {
                         items(visibleCases, key = { it.id }) { case ->
                             MyCaseCard(
@@ -328,19 +333,15 @@ internal fun MyCasesTab(
                 }
             }
         }
+        }
     }
 }
 
 @Composable
 private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = Color.White,
-        border = BorderStroke(1.dp, CardOutline),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
+    Box(modifier = Modifier.fillMaxWidth().lumaCard(RoundedCornerShape(18.dp))) {
         Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 15.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -416,6 +417,7 @@ private fun FilterChipButton(text: String, active: Boolean, onClick: () -> Unit)
         color = Color.White,
         contentColor = if (active) Navy else MaterialTheme.colorScheme.onSurface,
         border = BorderStroke(1.dp, if (active) Navy else CardOutline),
+        shadowElevation = 1.dp,
     ) {
         Row(
             modifier = Modifier.padding(start = 14.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
@@ -492,12 +494,11 @@ private fun utcMillisToLocalDate(utcMillis: Long): LocalDate =
 
 @Composable
 private fun MyCaseCard(case: PromoterCaseSummary, patientName: String?, onClick: () -> Unit) {
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(16.dp),
-        color = Color.White,
-        border = BorderStroke(1.dp, CardOutline),
-        modifier = Modifier.fillMaxWidth(),
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .lumaCard(elevation = 6.dp)
+            .clickable(onClick = onClick),
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -505,6 +506,7 @@ private fun MyCaseCard(case: PromoterCaseSummary, patientName: String?, onClick:
         ) {
             Text(
                 text = patientName ?: "Caso ${case.id.take(8)}",
+                color = Navy,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
             )
@@ -573,15 +575,10 @@ private fun MessageCard(
     isError: Boolean = false,
     action: (@Composable () -> Unit)? = null,
 ) {
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = Color.White,
-        border = BorderStroke(1.dp, CardOutline),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
+    Box(modifier = Modifier.fillMaxWidth().lumaCard()) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
                 message,
@@ -595,10 +592,7 @@ private fun MessageCard(
 
 @Composable
 private fun PrimaryButton(text: String, onClick: () -> Unit) {
-    Button(
-        onClick = onClick,
-        colors = ButtonDefaults.buttonColors(containerColor = Navy, contentColor = Color.White),
-    ) { Text(text) }
+    LumaPrimaryButton(text, onClick = onClick, height = 46.dp, modifier = Modifier.padding(horizontal = 4.dp))
 }
 
 internal fun bodyZoneLabel(bodyZone: String): String = when (bodyZone) {

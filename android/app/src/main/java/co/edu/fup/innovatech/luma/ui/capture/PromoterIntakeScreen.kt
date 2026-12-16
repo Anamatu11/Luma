@@ -1,5 +1,9 @@
 package co.edu.fup.innovatech.luma.ui.capture
 
+import co.edu.fup.innovatech.luma.ui.components.LumaHeaderTitle
+import co.edu.fup.innovatech.luma.ui.components.bleedHorizontal
+import co.edu.fup.innovatech.luma.ui.components.LumaCardShape
+import co.edu.fup.innovatech.luma.ui.components.lumaCard
 import android.database.sqlite.SQLiteException
 import android.graphics.Bitmap
 import android.graphics.Paint
@@ -157,23 +161,24 @@ fun PromoterIntakeScreen(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 20.dp),
+            .padding(start = 16.dp, end = 16.dp, bottom = 20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text(
-            text = if (step == IntakeStep.CONSENT) "Consentimiento (F1.2)" else "Datos del caso (F1.3)",
-            style = MaterialTheme.typography.headlineSmall,
-        )
-        Text(
-            text = if (step == IntakeStep.CONSENT) "Paso 1 de 2" else "Paso 2 de 2",
-            style = MaterialTheme.typography.labelLarge,
+        LumaHeaderTitle(
+            eyebrow = if (step == IntakeStep.CONSENT) "Paso 1 de 2" else "Paso 2 de 2",
+            title = if (step == IntakeStep.CONSENT) "Consentimiento (F1.2)" else "Datos del caso (F1.3)",
+            modifier = Modifier.bleedHorizontal(16.dp),
+            // Sin prolongación: debajo vienen campos de texto transparentes que el azul taparía.
+            extendBelow = 0.dp,
+            bottomPadding = 24.dp,
         )
 
         if (step == IntakeStep.CONSENT) {
             Card(
-                modifier = Modifier.fillMaxWidth(),
+                shape = LumaCardShape,
+                modifier = Modifier.fillMaxWidth().lumaCard(),
                 colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
+                    containerColor = Color.White,
                 ),
             ) {
                 Column(

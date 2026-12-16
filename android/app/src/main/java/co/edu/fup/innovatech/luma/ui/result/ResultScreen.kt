@@ -1,5 +1,7 @@
 package co.edu.fup.innovatech.luma.ui.result
 
+import co.edu.fup.innovatech.luma.ui.components.LumaHeaderTitle
+import co.edu.fup.innovatech.luma.ui.components.bleedHorizontal
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -55,9 +57,14 @@ fun ResultScreen(intakeId: String, ownerUserId: String, onRetake: () -> Unit, on
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(24.dp),
+            .padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
+        LumaHeaderTitle(
+            title = "Análisis de la fotografía",
+            modifier = Modifier.bleedHorizontal(24.dp),
+            extendBelow = 0.dp,
+        )
         when (val current = state) {
             AnalysisState.Analyzing -> {
                 Text("Analizando la fotografía…", style = MaterialTheme.typography.headlineSmall)

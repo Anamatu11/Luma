@@ -1,5 +1,15 @@
 package co.edu.fup.innovatech.luma.ui.panel
 
+import co.edu.fup.innovatech.luma.ui.components.LumaCard
+import co.edu.fup.innovatech.luma.ui.components.LumaHeaderBrush
+import co.edu.fup.innovatech.luma.ui.components.LumaPalette
+import co.edu.fup.innovatech.luma.ui.components.LumaSecondaryButton
+import co.edu.fup.innovatech.luma.ui.components.LumaSectionTitle
+import co.edu.fup.innovatech.luma.ui.components.pullUp
+import co.edu.fup.innovatech.luma.ui.components.LumaHeaderTitle
+import co.edu.fup.innovatech.luma.ui.components.bleedHorizontal
+import co.edu.fup.innovatech.luma.ui.components.LumaCardShape
+import co.edu.fup.innovatech.luma.ui.components.lumaCard
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -63,7 +73,9 @@ import kotlin.math.roundToInt
 private val SeriesBlue = Color(0xFF257DE0)
 private val StatusGood = Color(0xFF0AAC23)
 private val StatusCritical = Color(0xFFDC3C3D)
-private val Track = Color(0xFFE7E7E7)
+private val Track = LumaPalette.SoftNavy
+private val GoodSoft = Color(0xFFE3F5EC)
+private val CriticalSoft = Color(0xFFFBE3E1)
 private val SwatchOutline = Color(0xFFB9C0C6)
 private val CardOutline = Color(0xFFE1E4E8)
 
@@ -101,17 +113,26 @@ fun PanelScreen(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp),
+            .padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text("Panel de equidad", style = MaterialTheme.typography.headlineSmall)
+        LumaHeaderTitle(
+            title = "Panel de equidad",
+            modifier = Modifier.bleedHorizontal(20.dp),
+            extendBelow = 40.dp,
+            bottomPadding = 44.dp,
+        )
         when (val current = state) {
-            PanelState.Loading -> Text("Cargando métricas…")
-            is PanelState.Failed -> Text(current.message, color = MaterialTheme.colorScheme.error)
+            PanelState.Loading -> LumaCard(modifier = Modifier.pullUp(44.dp)) {
+                Text("Cargando métricas…", color = LumaPalette.Muted)
+            }
+            is PanelState.Failed -> LumaCard(modifier = Modifier.pullUp(44.dp)) {
+                Text(current.message, color = MaterialTheme.colorScheme.error)
+            }
             is PanelState.Loaded -> EquityContent(current.card)
         }
         if (onBack != null) {
-            Button(onClick = onBack) { Text("Volver") }
+            LumaSecondaryButton("Volver", onClick = onBack, modifier = Modifier.fillMaxWidth())
         }
     }
 }
@@ -130,39 +151,49 @@ private fun VerdictCard(card: EquityCard) {
     val lowest = card.groups.minOf { it.sensitivity }
     val highest = card.groups.maxOf { it.sensitivity }
     Card(
+        shape = LumaCardShape,
         colors = CardDefaults.cardColors(containerColor = Color.White),
-        border = BorderStroke(1.dp, CardOutline),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().pullUp(44.dp).lumaCard(),
     ) {
         Column(
             modifier = Modifier.padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
                 "¿El modelo funciona igual de bien en todos los tonos de piel?",
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.bodyMedium,
+                color = LumaPalette.Muted,
             )
             Row(
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
-                    imageVector = if (card.isApproved) Icons.Outlined.CheckCircle else Icons.Outlined.ErrorOutline,
-                    contentDescription = null,
-                    tint = if (card.isApproved) StatusGood else StatusCritical,
-                    modifier = Modifier.size(34.dp),
-                )
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .background(if (card.isApproved) GoodSoft else CriticalSoft, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = if (card.isApproved) Icons.Outlined.CheckCircle else Icons.Outlined.ErrorOutline,
+                        contentDescription = null,
+                        tint = if (card.isApproved) StatusGood else StatusCritical,
+                        modifier = Modifier.size(28.dp),
+                    )
+                }
                 Text(
                     if (card.isApproved) "Sí, cumple las reglas de equidad" else "Todavía no cumple las reglas de equidad",
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = LumaPalette.Navy,
+                    modifier = Modifier.weight(1f),
                 )
             }
             Text(
                 "Detecta entre ${perHundred(lowest)} y ${perHundred(highest)} de cada 100 lesiones " +
                     "malignas, según el tono de piel.",
-                style = MaterialTheme.typography.bodyLarge,
+                style = MaterialTheme.typography.bodyMedium,
             )
         }
     }
@@ -170,12 +201,8 @@ private fun VerdictCard(card: EquityCard) {
 
 @Composable
 private fun DetectionSection(card: EquityCard) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(
-            "De cada 100 lesiones malignas, ¿cuántas detecta?",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
-        )
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 6.dp)) {
+        LumaSectionTitle("De cada 100 lesiones malignas, ¿cuántas detecta?")
         Text(
             "La barra muestra cuántas detecta el modelo en cada tono de piel. " +
                 "La línea punteada es el mínimo exigido: ${perHundred(card.minGroupSensitivity)} de cada 100.",
@@ -190,10 +217,10 @@ private fun DetectionSection(card: EquityCard) {
 private fun GroupDetection(group: GroupEquity, minimum: Float) {
     val meetsMinimum = group.sensitivity >= minimum
     Card(
+        shape = LumaCardShape,
         colors = CardDefaults.cardColors(containerColor = Color.White),
-        border = BorderStroke(1.dp, CardOutline),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        modifier = Modifier
+        modifier = Modifier.lumaCard()
             .fillMaxWidth()
             .semantics {
                 contentDescription = "${skinToneName(group.group)}: detecta ${perHundred(group.sensitivity)} " +
@@ -211,7 +238,12 @@ private fun GroupDetection(group: GroupEquity, minimum: Float) {
             ) {
                 SkinSwatch(group.group)
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(skinToneName(group.group), style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        skinToneName(group.group),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = LumaPalette.Navy,
+                    )
                     Text(
                         "Fitzpatrick ${group.group}",
                         style = MaterialTheme.typography.bodySmall,
@@ -223,8 +255,9 @@ private fun GroupDetection(group: GroupEquity, minimum: Float) {
                         perHundred(group.sensitivity).toString(),
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.Bold,
+                        color = LumaPalette.Navy,
                     )
-                    Text("de cada 100", style = MaterialTheme.typography.bodySmall)
+                    Text("de cada 100", style = MaterialTheme.typography.bodySmall, color = LumaPalette.Muted)
                 }
             }
             ProportionBar(value = group.sensitivity, minimum = minimum)
@@ -232,8 +265,8 @@ private fun GroupDetection(group: GroupEquity, minimum: Float) {
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Text("0", style = MaterialTheme.typography.labelSmall)
-                Text("100", style = MaterialTheme.typography.labelSmall)
+                Text("0", style = MaterialTheme.typography.labelSmall, color = LumaPalette.Muted)
+                Text("100", style = MaterialTheme.typography.labelSmall, color = LumaPalette.Muted)
             }
             StatusLine(
                 good = meetsMinimum,
@@ -246,7 +279,7 @@ private fun GroupDetection(group: GroupEquity, minimum: Float) {
 /** Barra de 0 a 100 con el mínimo como línea punteada rotulada. */
 @Composable
 private fun ProportionBar(value: Float, minimum: Float) {
-    val referenceColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val referenceColor = LumaPalette.Navy
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Box(modifier = Modifier.fillMaxWidth()) {
             Text(
@@ -259,8 +292,8 @@ private fun ProportionBar(value: Float, minimum: Float) {
                 textAlign = androidx.compose.ui.text.style.TextAlign.End,
             )
         }
-        Canvas(modifier = Modifier.fillMaxWidth().height(20.dp)) {
-            val radius = 4.dp.toPx()
+        Canvas(modifier = Modifier.fillMaxWidth().height(12.dp)) {
+            val radius = 6.dp.toPx()
             drawRoundRect(Track, size = size, cornerRadius = CornerRadius(radius, radius))
             val fillWidth = size.width * value.coerceIn(0f, 1f)
             // Extremo de dato redondeado y base recta.
@@ -278,7 +311,7 @@ private fun ProportionBar(value: Float, minimum: Float) {
                     ),
                 )
             }
-            drawPath(path, SeriesBlue)
+            drawPath(path, LumaHeaderBrush)
             val x = size.width * minimum
             drawLine(
                 color = referenceColor,
@@ -295,36 +328,32 @@ private fun ProportionBar(value: Float, minimum: Float) {
 private fun GapSection(card: EquityCard) {
     val scaleMax = maxOf(card.maxSensitivityGap * 1.5f, card.gap * 1.2f)
     Card(
+        shape = LumaCardShape,
         colors = CardDefaults.cardColors(containerColor = Color.White),
-        border = BorderStroke(1.dp, CardOutline),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().lumaCard(),
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Text(
-                "¿Hay diferencia entre tonos de piel?",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-            )
+            LumaSectionTitle("¿Hay diferencia entre tonos de piel?")
             Text(
                 "Entre el tono con más detección y el de menos hay ${points(card.gap)} puntos de " +
                     "diferencia. El límite permitido es ${points(card.maxSensitivityGap)}.",
                 style = MaterialTheme.typography.bodyLarge,
             )
-            Canvas(modifier = Modifier.fillMaxWidth().height(20.dp)) {
-                val radius = 4.dp.toPx()
+            Canvas(modifier = Modifier.fillMaxWidth().height(12.dp)) {
+                val radius = 6.dp.toPx()
                 drawRoundRect(Track, size = size, cornerRadius = CornerRadius(radius, radius))
                 drawRoundRect(
-                    color = SeriesBlue,
+                    brush = LumaHeaderBrush,
                     size = Size(size.width * (card.gap / scaleMax).coerceIn(0f, 1f), size.height),
                     cornerRadius = CornerRadius(radius, radius),
                 )
                 val x = size.width * (card.maxSensitivityGap / scaleMax)
                 drawLine(
-                    color = Color(0xFF465461),
+                    color = LumaPalette.Navy,
                     start = Offset(x, -4.dp.toPx()),
                     end = Offset(x, size.height + 4.dp.toPx()),
                     strokeWidth = 1.5.dp.toPx(),
@@ -367,7 +396,11 @@ private fun GapSection(card: EquityCard) {
 private fun TechnicalDetails(card: EquityCard) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     TextButton(onClick = { expanded = !expanded }) {
-        Text(if (expanded) "Ocultar detalles técnicos" else "Ver detalles técnicos")
+        Text(
+            if (expanded) "Ocultar detalles técnicos" else "Ver detalles técnicos",
+            color = LumaPalette.Navy,
+            fontWeight = FontWeight.SemiBold,
+        )
     }
     if (!expanded) return
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -411,7 +444,7 @@ private fun SkinSwatch(group: String) {
     val fitzpatrick = fitzpatrickGroup(group)
     Box(
         modifier = Modifier
-            .size(36.dp)
+            .size(40.dp)
             .background(
                 fitzpatrick?.let(::fitzpatrickSwatchColor) ?: MaterialTheme.colorScheme.surfaceVariant,
                 CircleShape,
@@ -429,7 +462,12 @@ private fun StatusLine(good: Boolean, text: String) {
             tint = if (good) StatusGood else StatusCritical,
             modifier = Modifier.size(20.dp),
         )
-        Text(text, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+        Text(
+            text,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = if (good) StatusGood else StatusCritical,
+        )
     }
 }
 
