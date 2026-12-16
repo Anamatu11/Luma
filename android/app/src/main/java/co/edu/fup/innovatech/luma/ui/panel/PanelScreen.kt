@@ -1,5 +1,6 @@
 package co.edu.fup.innovatech.luma.ui.panel
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -64,6 +65,7 @@ private val StatusGood = Color(0xFF0AAC23)
 private val StatusCritical = Color(0xFFDC3C3D)
 private val Track = Color(0xFFE7E7E7)
 private val SwatchOutline = Color(0xFFB9C0C6)
+private val CardOutline = Color(0xFFE1E4E8)
 
 private const val EQUITY_CARD_ASSET = "equity_card.json"
 private val SpanishCo: Locale = Locale.forLanguageTag("es-CO")
@@ -128,7 +130,9 @@ private fun VerdictCard(card: EquityCard) {
     val lowest = card.groups.minOf { it.sensitivity }
     val highest = card.groups.maxOf { it.sensitivity }
     Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        border = BorderStroke(1.dp, CardOutline),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(
@@ -186,7 +190,9 @@ private fun DetectionSection(card: EquityCard) {
 private fun GroupDetection(group: GroupEquity, minimum: Float) {
     val meetsMinimum = group.sensitivity >= minimum
     Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        border = BorderStroke(1.dp, CardOutline),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = Modifier
             .fillMaxWidth()
             .semantics {
@@ -289,7 +295,9 @@ private fun ProportionBar(value: Float, minimum: Float) {
 private fun GapSection(card: EquityCard) {
     val scaleMax = maxOf(card.maxSensitivityGap * 1.5f, card.gap * 1.2f)
     Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        border = BorderStroke(1.dp, CardOutline),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(
