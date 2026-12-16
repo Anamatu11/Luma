@@ -68,6 +68,8 @@ flowchart LR
 
 > **Nota:** Sprint 5A es una línea complementaria: no renumera ni modifica los Sprints 0–6 existentes. Puede avanzar en paralelo con Sprint 5 cuando estén disponibles los estados y agregados reales de casos/revisiones.
 
+> **Decisión (Sprint 5):** la descarga del modelo aprobado en `F1.1` queda pendiente hasta tener acceso a Huawei Cloud (OBS y API desplegada), junto con el Sprint 6. Mientras tanto, el modelo aprobado por la Compuerta se empaqueta en la app (`android/app/src/main/assets/`) y se actualiza reemplazando el `.ms` y su tarjeta.
+
 ---
 
 ## 4. Paso a Paso Exclusivo para Ti (Laura) en Cada Sprint
