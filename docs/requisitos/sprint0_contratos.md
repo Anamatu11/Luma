@@ -33,6 +33,7 @@ La revisión **nunca sobrescribe** `predicted_class` ni los puntajes originales 
 | `final_label` | `LesionClass` | Sí | `MALIGNANT`, `BENIGN` o `NON_NEOPLASTIC` |
 | `fitzpatrick_group` | `FitzpatrickGroup` | **Sí** | `I_II`, `III_IV` o `V_VI`. Obligatorio en UI (`F2.2`) y en API |
 | `outcome` | `ReviewOutcome` | Sí | `CONFIRMED` si `predicted_class != null` y coincide con `final_label`; `CORRECTED` en caso contrario |
+| `suggested_action` | `SuggestedAction` | **Sí** (API) | `PRIORITY_MEDICAL_EVALUATION` (Valoración médica prioritaria), `NON_URGENT_MEDICAL_EVALUATION` (Valoración médica no urgente) o `NO_CONSULTATION_NEEDED` (Sin hallazgos que requieran consulta). Visible para el Promotor dueño en `GET /api/v1/cases/mine` junto con `reviewed_at`. No es diagnóstico ni remisión: el Promotor orienta a consulta con médico general. Nulo solo en revisiones anteriores a la migración `0005` |
 | `comment` | `String?` (máx. 1000) | No | Observaciones clínicas sin datos personales |
 | `candidate_for_training` | `Boolean` | Sí | Por defecto `false`. **Si `cases.consent_research == false`, debe ser obligatoriamente `false`** (`422` si se intenta activar). Nunca dispara reentrenamiento automático |
 | `reviewed_at` | `datetime` (UTC) | Sí | Generado por el servidor al guardar |

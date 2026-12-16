@@ -32,6 +32,7 @@ class SkinCaseTest {
             sex = Sex.UNDISCLOSED,
             consentAnalysis = consentAnalysis,
             consentResearch = false,
+            consentSigner = ConsentSigner.SELF,
             consentMethod = ConsentMethod.VERBAL_WITH_WITNESS,
             witnessName = "Testigo",
             consentRecordedAt = createdAt,

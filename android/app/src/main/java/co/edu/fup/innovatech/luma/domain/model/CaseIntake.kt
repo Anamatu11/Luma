@@ -64,6 +64,42 @@ enum class ConsentMethod {
     VERBAL_WITH_WITNESS,
 }
 
+/** Quién autoriza y firma el consentimiento. */
+enum class ConsentSigner {
+    /** La persona mayor de edad (Ley 1996 de 2019: decide por sí misma). */
+    SELF,
+
+    /** Madre, padre o representante legal de un menor de 18 años (Decreto 1377 de 2013, art. 12). */
+    LEGAL_REPRESENTATIVE,
+}
+
+private const val ADULT_AGE_DAYS = 18 * 365
+
+/** Edad aproximada en días; las mismas equivalencias que usa la duración de la lesión. */
+private fun approximateDays(amount: Int, unit: EvolutionUnit): Long = amount.toLong() * when (unit) {
+    EvolutionUnit.DAYS -> 1
+    EvolutionUnit.WEEKS -> 7
+    EvolutionUnit.MONTHS -> 30
+    EvolutionUnit.YEARS -> 365
+}
+
+fun isMinorAge(amount: Int, unit: EvolutionUnit): Boolean = approximateDays(amount, unit) < ADULT_AGE_DAYS
+
+/**
+ * Un menor solo puede ser autorizado por su representante legal; un adulto autoriza por sí
+ * mismo. Devuelve null si coincide, o el mensaje para el promotor si no.
+ */
+fun consentSignerMismatch(signer: ConsentSigner, approxAge: Int, unit: EvolutionUnit): String? {
+    val minor = isMinorAge(approxAge, unit)
+    return when {
+        minor && signer == ConsentSigner.SELF ->
+            "Es menor de 18 años: el consentimiento debe firmarlo su madre, padre o representante legal."
+        !minor && signer == ConsentSigner.LEGAL_REPRESENTATIVE ->
+            "Es mayor de edad: debe autorizar y firmar la propia persona."
+        else -> null
+    }
+}
+
 data class CaseIntake(
     val id: String,
     val healthFacility: String,
@@ -75,6 +111,8 @@ data class CaseIntake(
     val consentAnalysis: Boolean,
     val consentResearch: Boolean,
     val consentMethod: ConsentMethod,
+    /** Null solo en borradores con texto anterior a v5, que no preguntaba quién firma. */
+    val consentSigner: ConsentSigner? = null,
     val witnessName: String? = null,
     val signatureEvidencePath: String? = null,
     val consentTextVersion: String = CONSENT_TEXT_VERSION,
@@ -103,6 +141,15 @@ data class CaseIntake(
         }
         require(consentAnalysis) { "Se requiere autorización para el análisis" }
         require(consentTextVersion.isNotBlank()) { "Debe indicarse la versión del consentimiento" }
+        if (consentSigner == null) {
+            require(consentTextVersion in LEGACY_CONSENT_TEXT_VERSIONS) {
+                "Debe indicarse quién autoriza el consentimiento"
+            }
+        } else {
+            consentSignerMismatch(consentSigner, approxAge, approxAgeUnit)?.let { message ->
+                throw IllegalArgumentException(message)
+            }
+        }
         require(consentRecordedAt > 0) { "La fecha del consentimiento no es válida" }
         when (consentMethod) {
             ConsentMethod.SIGNATURE -> require(!signatureEvidencePath.isNullOrBlank()) {
@@ -115,6 +162,10 @@ data class CaseIntake(
     }
 
     companion object {
-        const val CONSENT_TEXT_VERSION = "v4"
+        /** v5: autorización opcional y separada para entrenar la IA; firma de representante legal. */
+        const val CONSENT_TEXT_VERSION = "v5"
+
+        /** Textos que no preguntaban quién firma; sus casos pueden no tener [consentSigner]. */
+        val LEGACY_CONSENT_TEXT_VERSIONS = setOf("v1", "v2", "v3", "v4")
     }
 }

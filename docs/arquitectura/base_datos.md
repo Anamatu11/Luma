@@ -39,6 +39,7 @@ erDiagram
         boolean consent_analysis "CHECK = true"
         boolean consent_research "Habilita elegibilidad de entrenamiento"
         varchar consent_method "SIGNATURE | VERBAL_WITH_WITNESS"
+        varchar consent_signer "SELF | LEGAL_REPRESENTATIVE (menor de 18); null antes de v5"
         varchar predicted_class "NULLABLE: MALIGNANT | BENIGN | NON_NEOPLASTIC"
         float score_malignant "0..1"
         float score_benign "0..1"
@@ -68,6 +69,7 @@ erDiagram
         varchar final_label "MALIGNANT | BENIGN | NON_NEOPLASTIC"
         varchar fitzpatrick_group "NOT NULL: I_II | III_IV | V_VI"
         varchar outcome "CONFIRMED | CORRECTED"
+        varchar suggested_action "PRIORITY_MEDICAL_EVALUATION | NON_URGENT_MEDICAL_EVALUATION | NO_CONSULTATION_NEEDED (null antes de 0005)"
         varchar comment "NULLABLE (max 1000)"
         boolean candidate_for_training "DEFAULT false (requiere consent_research)"
         timestamptz reviewed_at
@@ -94,6 +96,7 @@ erDiagram
         boolean consentAnalysis
         boolean consentResearch
         string consentMethod
+        string consentSigner
         bigint consentRecordedAt
     }
 

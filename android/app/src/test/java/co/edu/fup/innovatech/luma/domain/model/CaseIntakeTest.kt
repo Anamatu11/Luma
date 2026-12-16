@@ -25,6 +25,11 @@ class CaseIntakeTest {
         sex = Sex.UNDISCLOSED,
         consentAnalysis = consentAnalysis,
         consentResearch = false,
+        consentSigner = if (isMinorAge(approxAge, approxAgeUnit)) {
+            ConsentSigner.LEGAL_REPRESENTATIVE
+        } else {
+            ConsentSigner.SELF
+        },
         consentMethod = consentMethod,
         witnessName = witnessName,
         signatureEvidencePath = signatureEvidencePath,
@@ -98,5 +103,25 @@ class CaseIntakeTest {
                 evolutionUnit = EvolutionUnit.MONTHS,
             )
         }
+    }
+
+    @Test
+    fun currentConsentTextRequiresWhoSignedAndMatchesAge() {
+        val adult = intake(approxAge = 40)
+        assertThrows(IllegalArgumentException::class.java) { adult.copy(consentSigner = null) }
+        assertThrows(IllegalArgumentException::class.java) {
+            adult.copy(consentSigner = ConsentSigner.LEGAL_REPRESENTATIVE)
+        }
+        val child = intake(approxAge = 6, approxAgeUnit = EvolutionUnit.YEARS)
+        assertEquals(ConsentSigner.LEGAL_REPRESENTATIVE, child.consentSigner)
+        assertThrows(IllegalArgumentException::class.java) {
+            child.copy(consentSigner = ConsentSigner.SELF)
+        }
+    }
+
+    @Test
+    fun legacyConsentTextMayOmitWhoSigned() {
+        val legacy = intake().copy(consentTextVersion = "v4", consentSigner = null)
+        assertEquals(null, legacy.consentSigner)
     }
 }

@@ -59,6 +59,14 @@ class Sex(StrEnum):
     UNDISCLOSED = "UNDISCLOSED"
 
 
+class ConsentSigner(StrEnum):
+    """Quién autoriza y firma (texto de consentimiento v5 en adelante)."""
+
+    SELF = "SELF"
+    # Madre, padre o representante legal de un menor de 18 años (Decreto 1377 de 2013, art. 12).
+    LEGAL_REPRESENTATIVE = "LEGAL_REPRESENTATIVE"
+
+
 class ConsentMethod(StrEnum):
     """F1.2 paso 3 · Cómo se registró la aceptación."""
 
@@ -131,6 +139,10 @@ class Case(Base):
     # borra después de revisada (image_deleted_at). El caso no puede ser candidato de entrenamiento.
     consent_research: Mapped[bool]
     consent_method: Mapped[ConsentMethod] = mapped_column(_enum(ConsentMethod, "consent_method"))
+    # Null solo en casos con texto de consentimiento anterior a v5.
+    consent_signer: Mapped[ConsentSigner | None] = mapped_column(
+        _enum(ConsentSigner, "consent_signer"),
+    )
 
     # F1.5 / F1.6 · Resultado del modelo. predicted_class es null si fue no concluyente;
     # los 3 puntajes se guardan siempre (Laura los muestra en F2.2).
