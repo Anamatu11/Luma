@@ -68,6 +68,7 @@ fun caseUploadJson(case: SkinCase): String {
         addProperty("consent_analysis", intake.consentAnalysis)
         addProperty("consent_research", intake.consentResearch)
         addProperty("consent_method", intake.consentMethod.name)
+        intake.consentSigner?.let { addProperty("consent_signer", it.name) }
         addProperty("witness_name", intake.witnessName)
         addProperty("consent_text_version", intake.consentTextVersion)
         addProperty("consent_recorded_at", Instant.ofEpochMilli(intake.consentRecordedAt).toString())

@@ -6,6 +6,16 @@ enum class ReviewOutcome(val displayLabel: String) {
     CORRECTED("Corregido"),
 }
 
+/**
+ * Acción sugerida al Promotor tras la revisión. No es diagnóstico ni remisión: el Promotor
+ * orienta a la persona a consulta y el médico general decide (y remite por la EPS si aplica).
+ */
+enum class SuggestedAction(val displayLabel: String) {
+    PRIORITY_MEDICAL_EVALUATION("Valoración médica prioritaria"),
+    NON_URGENT_MEDICAL_EVALUATION("Valoración médica no urgente"),
+    NO_CONSULTATION_NEEDED("Sin hallazgos que requieran consulta"),
+}
+
 /** Criterio de ordenamiento para la bandeja de revisión clínica (F2.1). */
 enum class ReviewQueueSort {
     PRIORITY,
@@ -61,13 +71,14 @@ data class ReviewableCaseSummary(
 
 /**
  * Borrador local del formulario de revisión clínica (F2.2).
- * - Exige elegir grupo Fitzpatrick antes de habilitar "Guardar revisión".
+ * - Exige elegir grupo Fitzpatrick y acción sugerida antes de habilitar "Guardar revisión".
  * - Impide marcar [candidateForTraining] si el paciente no dio [consentResearch].
  */
 data class ReviewDraft(
     val caseId: String,
     val selectedLabel: LesionClass,
     val fitzpatrickGroup: FitzpatrickGroup? = null,
+    val suggestedAction: SuggestedAction? = null,
     val comment: String = "",
     val candidateForTraining: Boolean = false,
     val consentResearch: Boolean = false,
@@ -79,6 +90,7 @@ data class ReviewDraft(
         get() =
             isCanonicalUuid(caseId) &&
                 fitzpatrickGroup != null &&
+                suggestedAction != null &&
                 comment.length <= MAX_COMMENT_LENGTH &&
                 (!candidateForTraining || consentResearch)
 
@@ -103,6 +115,8 @@ data class ClinicalReview(
     val comment: String?,
     val candidateForTraining: Boolean,
     val reviewedAt: String,
+    /** Null solo en revisiones guardadas antes de existir este campo. */
+    val suggestedAction: SuggestedAction? = null,
 ) {
     val wasInconclusive: Boolean
         get() = predictedClass == null

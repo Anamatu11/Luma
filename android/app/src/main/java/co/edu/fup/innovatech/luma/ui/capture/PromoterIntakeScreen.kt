@@ -50,6 +50,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -82,6 +83,8 @@ import co.edu.fup.innovatech.luma.data.local.loadCaucaHealthFacilities
 import co.edu.fup.innovatech.luma.domain.model.BodyZone
 import co.edu.fup.innovatech.luma.domain.model.CaseIntake
 import co.edu.fup.innovatech.luma.domain.model.ConsentMethod
+import co.edu.fup.innovatech.luma.domain.model.ConsentSigner
+import co.edu.fup.innovatech.luma.domain.model.consentSignerMismatch
 import co.edu.fup.innovatech.luma.domain.model.EvolutionUnit
 import co.edu.fup.innovatech.luma.domain.model.Sex
 import co.edu.fup.innovatech.luma.domain.model.evolutionForDuration
@@ -111,8 +114,16 @@ fun PromoterIntakeScreen(
     var facilitySearch by remember { mutableStateOf("") }
 
     var step by remember { mutableStateOf(IntakeStep.CONSENT) }
+    var consentSigner by remember { mutableStateOf<ConsentSigner?>(null) }
     var consentAnalysis by remember { mutableStateOf(false) }
+    var consentResearch by remember { mutableStateOf(false) }
     var signature by remember { mutableStateOf<ByteArray?>(null) }
+    // La firma respalda las decisiones tal como estaban al firmar: si cambian, se firma de nuevo.
+    var signatureVersion by remember { mutableStateOf(0) }
+    fun resetSignature() {
+        signature = null
+        signatureVersion++
+    }
     var showPrivacyNotice by remember { mutableStateOf(false) }
     var patientFullName by remember { mutableStateOf("") }
     var healthFacility by remember { mutableStateOf("") }
@@ -174,40 +185,101 @@ fun PromoterIntakeScreen(
                         style = MaterialTheme.typography.titleMedium,
                     )
                     Text(
-                        "Este registro incluye nombre completo y puede incluir imagen e " +
-                            "información de salud, considerada sensible. Se usaría para " +
-                            "registrar el caso y apoyar su evaluación; LUMA no reemplaza " +
-                            "un diagnóstico médico.",
+                        "Este registro incluye nombre completo, imagen de la lesión e " +
+                            "información de salud, que son datos sensibles. Se usan para " +
+                            "registrar el caso y para que un dermatólogo lo revise. LUMA no " +
+                            "reemplaza un diagnóstico médico ni una remisión.",
+                    )
+                    Text(
+                        "Responder sobre datos sensibles es voluntario. Si no autoriza, " +
+                            "no se registra el caso en LUMA y puede consultar igual a su " +
+                            "médico en el puesto de salud.",
+                        style = MaterialTheme.typography.bodySmall,
                     )
                     TextButton(onClick = { showPrivacyNotice = true }) {
                         Text("Leer finalidades, derechos y tratamiento")
                     }
                 }
             }
+            Text("¿Quién autoriza?", style = MaterialTheme.typography.titleMedium)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SelectionOption(
+                    label = "La persona (18 años o más)",
+                    selected = consentSigner == ConsentSigner.SELF,
+                    onClick = {
+                        if (consentSigner != ConsentSigner.SELF) resetSignature()
+                        consentSigner = ConsentSigner.SELF
+                    },
+                    modifier = Modifier.weight(1f),
+                )
+                SelectionOption(
+                    label = "Representante legal (menor de 18)",
+                    selected = consentSigner == ConsentSigner.LEGAL_REPRESENTATIVE,
+                    onClick = {
+                        if (consentSigner != ConsentSigner.LEGAL_REPRESENTATIVE) resetSignature()
+                        consentSigner = ConsentSigner.LEGAL_REPRESENTATIVE
+                    },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            if (consentSigner == ConsentSigner.LEGAL_REPRESENTATIVE) {
+                Text(
+                    "Explique al niño, niña o adolescente para qué es el registro, en palabras " +
+                        "que entienda, y tenga en cuenta su opinión antes de firmar.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            val forMinor = consentSigner == ConsentSigner.LEGAL_REPRESENTATIVE
             ConsentCheckbox(
                 checked = consentAnalysis,
                 onCheckedChange = { checked ->
                     consentAnalysis = checked
-                    if (!checked) signature = null
+                    if (!checked) consentResearch = false
+                    resetSignature()
                 },
-                label = "Autorizo el tratamiento de mis datos personales y de salud, " +
-                    "incluido mi nombre completo, para registrar y evaluar este caso.",
+                label = "Obligatoria · Autorizo el tratamiento de " +
+                    (if (forMinor) "los datos personales y de salud de la persona que represento" else "mis datos personales y de salud") +
+                    ", incluido el nombre completo, para registrar este caso y que un " +
+                    "dermatólogo lo revise.",
             )
-            if (consentAnalysis) {
+            ConsentCheckbox(
+                checked = consentResearch,
+                enabled = consentAnalysis,
+                onCheckedChange = { checked ->
+                    consentResearch = checked
+                    resetSignature()
+                },
+                label = "Opcional · Autorizo que la imagen y los datos del caso, sin " +
+                    "nombre ni firma, se conserven y usen para entrenar y mejorar la " +
+                    "inteligencia artificial de LUMA y para investigación en salud.",
+            )
+            Text(
+                if (consentResearch) {
+                    "Puede retirar esta autorización cuando quiera: el caso saldrá de los " +
+                        "próximos entrenamientos."
+                } else {
+                    "Si no marca la opción, el caso se atiende igual y la foto se borra " +
+                        "después de la revisión del dermatólogo."
+                },
+                style = MaterialTheme.typography.bodySmall,
+            )
+            if (consentSigner != null && consentAnalysis) {
                 Text(
-                    "Firma en pantalla",
+                    if (forMinor) "Firma del representante legal" else "Firma de la persona",
                     style = MaterialTheme.typography.titleMedium,
                 )
-                SignaturePad(onSignatureSaved = { signature = it })
+                key(signatureVersion) {
+                    SignaturePad(onSignatureSaved = { signature = it })
+                }
                 if (signature != null) {
                     Text("Firma guardada en este formulario.")
                 }
             } else {
-                Text("Marca la casilla para habilitar la firma en pantalla.")
+                Text("Elija quién autoriza y marque la autorización obligatoria para habilitar la firma.")
             }
             Button(
                 onClick = { step = IntakeStep.DETAILS },
-                enabled = consentAnalysis && signature != null,
+                enabled = consentSigner != null && consentAnalysis && signature != null,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text("Continuar a datos del caso")
@@ -224,25 +296,36 @@ fun PromoterIntakeScreen(
                 supportingText = { Text("Dato privado, almacenado solo en el dispositivo.") },
                 singleLine = true,
             )
-            OutlinedTextField(
-                value = healthFacility,
-                onValueChange = {},
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text("Centro de salud público (E.S.E.)") },
-                placeholder = { Text("Selecciona una sede") },
-                trailingIcon = {
-                    TextButton(
-                        onClick = {
-                            facilitySearch = ""
-                            showFacilityPicker = true
-                        },
-                    ) {
-                        Text("Elegir")
-                    }
-                },
-                readOnly = true,
-                maxLines = 3,
-            )
+            // Funciona como combo: tocar cualquier parte del campo abre la lista de sedes.
+            Box(modifier = Modifier.fillMaxWidth()) {
+                OutlinedTextField(
+                    value = healthFacility,
+                    onValueChange = {},
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Centro de salud público (E.S.E.)") },
+                    placeholder = { Text("Selecciona una sede") },
+                    trailingIcon = {
+                        Icon(
+                            Icons.Filled.KeyboardArrowDown,
+                            contentDescription = null,
+                        )
+                    },
+                    readOnly = true,
+                    maxLines = 3,
+                )
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .clickable(
+                            role = Role.DropdownList,
+                            onClickLabel = "Elegir centro de salud",
+                            onClick = {
+                                facilitySearch = ""
+                                showFacilityPicker = true
+                            },
+                        ),
+                )
+            }
             if (manualFacility) {
                 OutlinedTextField(
                     value = healthFacility,
@@ -418,6 +501,15 @@ fun PromoterIntakeScreen(
                 ?.takeIf { it in 1..9999 }
             val exactAgeAmount = ageText.toIntOrNull()
                 ?.takeIf { isValidApproximateAge(it, ageUnit) }
+            val signerMismatch = exactAgeAmount?.let { age ->
+                consentSigner?.let { consentSignerMismatch(it, age, ageUnit) }
+            }
+            signerMismatch?.let {
+                Text(
+                    "$it Vuelva al consentimiento para corregirlo.",
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
             saveError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             Button(
                 onClick = {
@@ -443,8 +535,9 @@ fun PromoterIntakeScreen(
                                 approxAgeUnit = ageUnit,
                                 sex = sex,
                                 consentAnalysis = true,
-                                consentResearch = false,
+                                consentResearch = consentResearch,
                                 consentMethod = ConsentMethod.SIGNATURE,
+                                consentSigner = consentSigner,
                                 witnessName = null,
                                 signatureEvidencePath = encryptedSignaturePath,
                                 consentRecordedAt = System.currentTimeMillis(),
@@ -475,6 +568,8 @@ fun PromoterIntakeScreen(
                     }
                 },
                 enabled = !saving &&
+                    consentSigner != null &&
+                    signerMismatch == null &&
                     patientFullName.isNotBlank() &&
                     healthFacility.isNotBlank() &&
                     exactAgeAmount != null &&
@@ -617,10 +712,14 @@ private fun ConsentCheckbox(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     label: String,
+    enabled: Boolean = true,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Checkbox(checked = checked, onCheckedChange = onCheckedChange)
-        Text(label)
+        Checkbox(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled)
+        Text(
+            label,
+            color = if (enabled) Color.Unspecified else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
+        )
     }
 }
 
@@ -637,38 +736,18 @@ private fun PrivacyNoticeDialog(onDismiss: () -> Unit) {
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                PRIVACY_NOTICE_SECTIONS.forEach { (title, body) ->
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(title, style = MaterialTheme.typography.titleSmall)
+                        Text(body, style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
                 Text(
-                    "Finalidad: registrar la información del caso y apoyar su evaluación " +
-                        "y eventual revisión clínica. La app no emite un diagnóstico.",
-                )
-                Text(
-                    "Datos: nombre completo, sede, zona corporal, evolución, edad aproximada, " +
-                        "sexo y, cuando se capture, imagen de la lesión. La información de salud " +
-                        "y la imagen pueden ser datos sensibles.",
-                )
-                Text(
-                    "El nombre completo se guarda únicamente en el borrador local cifrado del " +
-                        "dispositivo y se excluye de la cola de sincronización de casos.",
-                )
-                Text(
-                    "La autorización para tratar datos sensibles debe ser libre, previa, " +
-                        "expresa e informada. No estás obligado a autorizarla; si no lo haces, " +
-                        "este caso no se registrará en LUMA.",
-                )
-                Text(
-                    "Puedes solicitar conocer, actualizar o rectificar tus datos, pedir " +
-                        "prueba de la autorización y, cuando corresponda, solicitar su " +
-                        "revocatoria o supresión y presentar consultas o reclamos.",
-                )
-                Text(
-                    "Responsable, canal para ejercer estos derechos, conservación y " +
-                        "circulación de los datos: pendientes de definición y aprobación " +
-                        "por la institución responsable.",
-                )
-                Text(
-                    "Este aviso es un borrador funcional basado en la Ley 1581 de 2012. " +
-                        "Debe ser revisado y aprobado por la institución y su responsable " +
-                        "de protección de datos antes de usarlo con personas.",
+                    "Texto de consentimiento ${CaseIntake.CONSENT_TEXT_VERSION}. Borrador " +
+                        "funcional basado en la Ley 1581 de 2012 y el Decreto 1377 de 2013 " +
+                        "(compilado en el Decreto 1074 de 2015). Debe ser revisado y aprobado " +
+                        "por la institución, su responsable de protección de datos y el comité " +
+                        "de ética antes de usarlo con personas.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.secondary,
                 )
@@ -679,6 +758,52 @@ private fun PrivacyNoticeDialog(onDismiss: () -> Unit) {
         },
     )
 }
+
+/** Aviso de privacidad (Ley 1581 de 2012, art. 12; Decreto 1377 de 2013). */
+internal val PRIVACY_NOTICE_SECTIONS: List<Pair<String, String>> = listOf(
+    "Para qué se usan los datos (obligatorio)" to
+        "Registrar el caso, analizar la imagen con la inteligencia artificial del teléfono " +
+        "como apoyo, que un dermatólogo lo revise y que el promotor de salud pueda buscar " +
+        "a la persona y orientarla a consulta con su médico general. LUMA no emite " +
+        "diagnósticos, fórmulas ni remisiones: esas decisiones las toma el médico.",
+    "Uso para inteligencia artificial e investigación (opcional)" to
+        "Solo si se autoriza aparte: conservar la imagen y los datos del caso, sin nombre ni " +
+        "firma, para entrenar, evaluar y mejorar los modelos de LUMA, y para investigación en " +
+        "salud aprobada por un comité de ética. Si no se autoriza, el caso se atiende igual.",
+    "Qué datos se recogen" to
+        "Nombre completo, firma, sede de salud, zona del cuerpo, tiempo de evolución, edad " +
+        "aproximada, sexo, imagen de la lesión y resultado del análisis. La información de " +
+        "salud y la imagen son datos sensibles.",
+    "Quién ve cada dato" to
+        "El nombre se guarda solo en el teléfono del promotor, cifrado, y nunca se envía al " +
+        "servidor. El dermatólogo ve el caso sin nombre ni firma. La firma se guarda aparte y " +
+        "solo la consulta el administrador para comprobar la autorización. Los conjuntos de " +
+        "entrenamiento nunca incluyen nombre ni firma.",
+    "Datos sensibles: respuesta voluntaria" to
+        "Nadie está obligado a autorizar el tratamiento de datos sensibles ni a responder " +
+        "preguntas sobre ellos. Negarse no afecta la atención en salud.",
+    "Niñas, niños y adolescentes" to
+        "Si la persona es menor de 18 años, autoriza y firma su madre, padre o representante " +
+        "legal, después de explicarle el registro y tener en cuenta su opinión. Sus datos se " +
+        "tratan respetando su interés superior y sus derechos fundamentales.",
+    "Cuánto tiempo se conservan" to
+        "Sin autorización para inteligencia artificial, la foto se borra después de la " +
+        "revisión del dermatólogo. Con autorización, se conserva mientras dure su uso para " +
+        "entrenamiento e investigación o hasta que se retire la autorización.",
+    "Retirar la autorización" to
+        "Se puede retirar en cualquier momento. El caso sale de los próximos entrenamientos " +
+        "y conjuntos de datos; un modelo ya entrenado no puede olvidar lo aprendido, pero no " +
+        "guarda las imágenes del caso. Ninguna decisión sobre la " +
+        "salud de la persona la toma la inteligencia artificial por sí sola.",
+    "Derechos" to
+        "Conocer, actualizar y rectificar los datos; pedir prueba de la autorización; saber " +
+        "cómo se usaron; retirar la autorización o pedir la supresión cuando proceda; y " +
+        "presentar quejas ante la Superintendencia de Industria y Comercio.",
+    "Pendiente de definir por la institución" to
+        "Responsable del tratamiento y canal para ejercer los derechos; región de Huawei " +
+        "Cloud donde se guardan y procesan los datos (si es fuera de Colombia, se informará " +
+        "la transferencia internacional); tiempos exactos de conservación.",
+)
 
 @Composable
 private fun BodyZoneSelector(

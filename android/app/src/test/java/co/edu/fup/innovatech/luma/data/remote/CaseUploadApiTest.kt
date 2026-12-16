@@ -5,6 +5,7 @@ import co.edu.fup.innovatech.luma.domain.model.CaseIntake
 import co.edu.fup.innovatech.luma.domain.model.ClassScores
 import co.edu.fup.innovatech.luma.domain.model.Classification
 import co.edu.fup.innovatech.luma.domain.model.ConsentMethod
+import co.edu.fup.innovatech.luma.domain.model.ConsentSigner
 import co.edu.fup.innovatech.luma.domain.model.Evolution
 import co.edu.fup.innovatech.luma.domain.model.EvolutionUnit
 import co.edu.fup.innovatech.luma.domain.model.LesionClass
@@ -34,7 +35,7 @@ class CaseUploadApiTest {
             setOf(
                 "id", "health_facility", "health_facility_code", "body_zone", "evolution",
                 "evolution_amount", "evolution_unit", "approx_age", "approx_age_unit", "sex",
-                "consent_analysis", "consent_research", "consent_method", "witness_name",
+                "consent_analysis", "consent_research", "consent_method", "consent_signer", "witness_name",
                 "consent_text_version", "consent_recorded_at", "predicted_class",
                 "score_malignant", "score_benign", "score_non_neoplastic", "model_version",
                 "captured_at",
@@ -45,6 +46,7 @@ class CaseUploadApiTest {
         assertEquals("LEFT_ARM", json["body_zone"].asString)
         assertEquals("MONTHS", json["evolution_unit"].asString)
         assertEquals("VERBAL_WITH_WITNESS", json["consent_method"].asString)
+        assertEquals("SELF", json["consent_signer"].asString)
         assertEquals("BENIGN", json["predicted_class"].asString)
         assertEquals(0.4f, json["score_malignant"].asFloat, 0f)
         assertEquals("2025-12-04T00:00:00Z", json["consent_recorded_at"].asString)
@@ -93,6 +95,7 @@ class CaseUploadApiTest {
             sex = Sex.FEMALE,
             consentAnalysis = true,
             consentResearch = true,
+            consentSigner = ConsentSigner.SELF,
             consentMethod = ConsentMethod.VERBAL_WITH_WITNESS,
             witnessName = "Testigo",
             consentRecordedAt = 1_764_806_400_000,

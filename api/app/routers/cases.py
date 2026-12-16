@@ -27,6 +27,7 @@ from app.core.storage import (
     StorageCorruptionError,
 )
 from app.db.models.case import Case
+from app.db.models.review import ClinicalReview
 from app.db.models.user import User, UserRole
 from app.db.session import get_db
 from app.schemas.case import CaseCreate, CaseSubmissionResponse, MyCaseResponse
@@ -181,14 +182,15 @@ def list_my_cases(
     limit: int = Query(default=50, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
 ) -> list[MyCaseResponse]:
-    cases = db.scalars(
-        select(Case)
+    rows = db.execute(
+        select(Case, ClinicalReview)
+        .outerjoin(ClinicalReview, ClinicalReview.case_id == Case.id)
         .where(Case.created_by_user_id == user.id)
         .order_by(Case.received_at.desc())
         .offset(offset)
         .limit(limit),
     ).all()
-    return [MyCaseResponse(**my_case_response_data(case)) for case in cases]
+    return [MyCaseResponse(**my_case_response_data(case, review)) for case, review in rows]
 
 
 @router.get("/{case_id}/image")

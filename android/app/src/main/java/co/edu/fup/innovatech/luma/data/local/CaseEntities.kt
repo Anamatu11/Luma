@@ -7,6 +7,7 @@ import co.edu.fup.innovatech.luma.domain.model.CaseIntake
 import co.edu.fup.innovatech.luma.domain.model.ClassScores
 import co.edu.fup.innovatech.luma.domain.model.Classification
 import co.edu.fup.innovatech.luma.domain.model.ConsentMethod
+import co.edu.fup.innovatech.luma.domain.model.ConsentSigner
 import co.edu.fup.innovatech.luma.domain.model.Evolution
 import co.edu.fup.innovatech.luma.domain.model.EvolutionUnit
 import co.edu.fup.innovatech.luma.domain.model.LesionClass
@@ -30,6 +31,7 @@ data class CaseIntakeEntity(
     val consentAnalysis: Boolean,
     val consentResearch: Boolean,
     val consentMethod: String,
+    val consentSigner: String? = null,
     val witnessName: String?,
     val signatureEvidencePath: String?,
     val consentTextVersion: String,
@@ -49,6 +51,7 @@ data class CaseIntakeEntity(
         consentAnalysis = consentAnalysis,
         consentResearch = consentResearch,
         consentMethod = ConsentMethod.valueOf(consentMethod),
+        consentSigner = consentSigner?.let(ConsentSigner::valueOf),
         witnessName = witnessName,
         signatureEvidencePath = signatureEvidencePath,
         consentTextVersion = consentTextVersion,
@@ -75,6 +78,7 @@ data class CaseIntakeEntity(
                 consentAnalysis = intake.consentAnalysis,
                 consentResearch = intake.consentResearch,
                 consentMethod = intake.consentMethod.name,
+                consentSigner = intake.consentSigner?.name,
                 witnessName = intake.witnessName,
                 signatureEvidencePath = intake.signatureEvidencePath,
                 consentTextVersion = intake.consentTextVersion,
@@ -100,6 +104,7 @@ data class QueuedCaseEntity(
     val consentAnalysis: Boolean,
     val consentResearch: Boolean,
     val consentMethod: String,
+    val consentSigner: String? = null,
     val witnessName: String?,
     val signatureEvidencePath: String?,
     val consentTextVersion: String,
@@ -148,6 +153,7 @@ data class QueuedCaseEntity(
             consentAnalysis = consentAnalysis,
             consentResearch = consentResearch,
             consentMethod = consentMethod,
+            consentSigner = consentSigner,
             witnessName = witnessName,
             signatureEvidencePath = signatureEvidencePath,
             consentTextVersion = consentTextVersion,
@@ -179,6 +185,7 @@ data class QueuedCaseEntity(
             consentAnalysis = case.intake.consentAnalysis,
             consentResearch = case.intake.consentResearch,
             consentMethod = case.intake.consentMethod.name,
+            consentSigner = case.intake.consentSigner?.name,
             witnessName = case.intake.witnessName,
             signatureEvidencePath = case.intake.signatureEvidencePath,
             consentTextVersion = case.intake.consentTextVersion,

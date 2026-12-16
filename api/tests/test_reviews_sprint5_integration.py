@@ -220,7 +220,7 @@ def test_sprint5_end_to_end_sync_review_and_admin_facility_consistency(cross_rol
         headers=specialist_headers,
         json={
             "final_label": "MALIGNANT",
-            "fitzpatrick_group": "V_VI",
+            "fitzpatrick_group": "V_VI", "suggested_action": "PRIORITY_MEDICAL_EVALUATION",
             "candidate_for_training": True,
         },
     )
@@ -232,7 +232,7 @@ def test_sprint5_end_to_end_sync_review_and_admin_facility_consistency(cross_rol
         headers=specialist_headers,
         json={
             "final_label": "BENIGN",
-            "fitzpatrick_group": "III_IV",
+            "fitzpatrick_group": "III_IV", "suggested_action": "PRIORITY_MEDICAL_EVALUATION",
             "candidate_for_training": False,
         },
     )

@@ -7,7 +7,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
 from app.db.models.case import LesionClass
-from app.schemas.review import FitzpatrickGroup, ReviewOutcome
+from app.schemas.review import FitzpatrickGroup, ReviewOutcome, SuggestedAction
 
 
 def _enum(enum_cls: type[StrEnum], name: str) -> Enum:
@@ -32,6 +32,10 @@ class ClinicalReview(Base):
         _enum(FitzpatrickGroup, "fitzpatrick_group"),
     )
     outcome: Mapped[ReviewOutcome] = mapped_column(_enum(ReviewOutcome, "review_outcome"))
+    # Acción sugerida al Promotor (no es diagnóstico ni remisión). Null en revisiones previas a 0005.
+    suggested_action: Mapped[SuggestedAction | None] = mapped_column(
+        _enum(SuggestedAction, "suggested_action"),
+    )
     comment: Mapped[str | None] = mapped_column(String(1000))
     candidate_for_training: Mapped[bool] = mapped_column(default=False, server_default=false())
     reviewed_at: Mapped[datetime] = mapped_column(

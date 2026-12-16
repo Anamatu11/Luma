@@ -208,6 +208,13 @@ fun ReviewConfirmationScreen(
                         }
                     }
 
+                    review.suggestedAction?.let { action ->
+                        SummaryItemRow(
+                            label = "Acción para el promotor",
+                            value = action.displayLabel,
+                        )
+                    }
+
                     SummaryItemRow(
                         label = "Cola de entrenamiento",
                         value = if (review.candidateForTraining) {
