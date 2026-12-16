@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import co.edu.fup.innovatech.luma.R
 import co.edu.fup.innovatech.luma.domain.model.UserRole
 import co.edu.fup.innovatech.luma.domain.model.UserSession
+import co.edu.fup.innovatech.luma.ui.welcome.WelcomeScreen
 
 @Composable
 fun DevSessionGate(
@@ -148,41 +149,11 @@ private fun DevRolePicker(
     onSignIn: () -> Unit,
     onSelect: (UserRole) -> Unit,
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .safeDrawingPadding()
-            .padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Image(
-            painter = painterResource(R.drawable.luma_logo_vertical),
-            contentDescription = "Logo de LUMA",
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(190.dp),
-            contentScale = ContentScale.Fit,
-        )
-        Text(
-            "Bienvenido",
-            modifier = Modifier.fillMaxWidth(),
-            style = MaterialTheme.typography.headlineSmall,
-            textAlign = TextAlign.Center,
-        )
-        Button(
-            onClick = onSignIn,
-            enabled = !isAuthenticating,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Text(if (isAuthenticating) "Conectando…" else "Iniciar sesión con LUMA")
-        }
-        if (authenticationError != null) {
-            Text(authenticationError, color = MaterialTheme.colorScheme.error)
-        }
-        UserRole.entries.forEach { role ->
-            Button(onClick = { onSelect(role) }, modifier = Modifier.fillMaxWidth()) {
-                Text("Probar ${role.displayName}")
-            }
-        }
-    }
+    // Misma pantalla que release; aquí las tarjetas de roles abren perfiles de prueba.
+    WelcomeScreen(
+        isAuthenticating = isAuthenticating,
+        authenticationError = authenticationError,
+        onSignIn = onSignIn,
+        onRoleSelected = onSelect,
+    )
 }
