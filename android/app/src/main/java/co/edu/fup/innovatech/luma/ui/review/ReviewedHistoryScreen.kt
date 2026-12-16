@@ -1,5 +1,19 @@
 package co.edu.fup.innovatech.luma.ui.review
 
+import androidx.compose.foundation.layout.height
+import co.edu.fup.innovatech.luma.ui.components.LumaTag
+import co.edu.fup.innovatech.luma.ui.components.LumaStatusChip
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.LocationOn
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material3.Icon
+import co.edu.fup.innovatech.luma.domain.model.FitzpatrickGroup
+import co.edu.fup.innovatech.luma.ui.components.LumaCardShape
+import co.edu.fup.innovatech.luma.ui.components.lumaCard
+import co.edu.fup.innovatech.luma.ui.components.LumaHeaderTitle
+import co.edu.fup.innovatech.luma.ui.components.LumaPalette
+import co.edu.fup.innovatech.luma.ui.components.bleedHorizontal
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -46,8 +60,8 @@ fun ReviewedHistoryScreen(
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
-        contentPadding = PaddingValues(16.dp),
+            .background(LumaPalette.ScreenBackground),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
@@ -141,103 +155,146 @@ private fun ReviewedHeaderSection(
         is ReviewedHistoryUiState.Error -> "Error de conexión"
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(
-            text = "Revisados",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
+    Column {
+        LumaHeaderTitle(
+            eyebrow = SPECIALIST_EYEBROW,
+            title = "Revisados",
+            subtitle = subtitle,
+            modifier = Modifier.bleedHorizontal(16.dp),
+            extendBelow = 0.dp,
+            bottomPadding = 30.dp,
         )
-        Text(
-            text = subtitle,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        Spacer(Modifier.height(22.dp))
     }
 }
 
 @Composable
 private fun ReviewedCaseHistoryCard(review: ClinicalReview) {
     val isCorrected = review.outcome == ReviewOutcome.CORRECTED
-    val borderColor = if (isCorrected) AmberHighPriorityBorder else MaterialTheme.colorScheme.outline
 
     Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, borderColor),
-        shape = RoundedCornerShape(8.dp),
-        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        border = if (isCorrected) BorderStroke(1.5.dp, AmberHighPriorityBorder) else null,
+        shape = LumaCardShape,
+        modifier = Modifier.fillMaxWidth().lumaCard(),
     ) {
         Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            CaseCardHeader(
+                caseId = review.caseId,
+                date = shortDateLabel(review.reviewedAt),
+                healthFacility = review.healthFacility,
+            )
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    text = "#${review.caseId.take(4).uppercase(Locale.ROOT)} · ${review.healthFacility}",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = review.reviewedAt.take(10),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                LumaTag(review.finalLabel.displayLabel())
+                OutcomeChip(isCorrected = isCorrected, text = review.outcome.displayLabel)
             }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+            if (isCorrected) {
                 Text(
-                    text = review.finalLabel.displayLabel(),
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Surface(
-                    color = if (isCorrected) AmberHighPriorityBg else OliveValidatedBg,
-                    shape = RoundedCornerShape(4.dp),
-                ) {
-                    Text(
-                        text = review.outcome.displayLabel,
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (isCorrected) AmberHighPriorityText else OliveValidatedText,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                    )
-                }
-            }
-
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(10.dp)
-                        .clip(CircleShape)
-                        .background(fitzpatrickSwatchColor(review.fitzpatrickGroup)),
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = formatReviewComparisonSubtitle(review),
+                    text = "App: ${review.predictedClass?.displayLabel() ?: "No concluyente"} → " +
+                        review.finalLabel.displayLabel(),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = LumaPalette.Muted,
                 )
             }
+            FitzpatrickLine(review.fitzpatrickGroup)
 
             if (!review.comment.isNullOrBlank()) {
                 Text(
                     text = review.comment,
                     style = MaterialTheme.typography.bodySmall,
+                    color = LumaPalette.Muted,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
         }
+    }
+}
+/** Encabezado común de las tarjetas de caso: "Caso #XXXX", fecha y sede. */
+@Composable
+internal fun CaseCardHeader(caseId: String, date: String, healthFacility: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = "Caso #${caseId.take(4).uppercase(Locale.ROOT)}",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = LumaPalette.Navy,
+                modifier = Modifier.weight(1f),
+            )
+            Text(text = date, style = MaterialTheme.typography.labelMedium, color = LumaPalette.Muted)
+        }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Icon(
+                Icons.Outlined.LocationOn,
+                contentDescription = null,
+                tint = LumaPalette.Muted,
+                modifier = Modifier.size(16.dp),
+            )
+            Text(
+                text = healthFacility,
+                style = MaterialTheme.typography.bodySmall,
+                color = LumaPalette.Muted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+private fun OutcomeChip(isCorrected: Boolean, text: String) {
+    if (!isCorrected) {
+        LumaStatusChip(text = text, good = true)
+        return
+    }
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .background(AmberHighPriorityBg)
+            .padding(start = 8.dp, end = 12.dp, top = 5.dp, bottom = 5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Icon(Icons.Outlined.Edit, contentDescription = null, tint = AmberHighPriorityText, modifier = Modifier.size(16.dp))
+        Text(
+            text,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = AmberHighPriorityText,
+        )
+    }
+}
+
+/** Punto con el color del tono de piel y el grupo Fitzpatrick. */
+@Composable
+internal fun FitzpatrickLine(group: FitzpatrickGroup?) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        if (group != null) {
+            Box(
+                modifier = Modifier
+                    .size(12.dp)
+                    .clip(CircleShape)
+                    .background(fitzpatrickSwatchColor(group)),
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+        }
+        Text(
+            text = group?.let { "Fitzpatrick ${it.code}" } ?: "Fitzpatrick por validar",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
     }
 }

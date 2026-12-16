@@ -1,5 +1,8 @@
 package co.edu.fup.innovatech.luma.dev
 
+import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Color
+import co.edu.fup.innovatech.luma.ui.components.LumaHeaderBrush
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -114,8 +117,9 @@ private fun SessionBanner(
     isAuthenticating: Boolean = false,
 ) {
     Surface(
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        modifier = Modifier.fillMaxWidth(),
+        color = Color.Transparent,
+        contentColor = Color.White,
+        modifier = Modifier.fillMaxWidth().background(LumaHeaderBrush),
     ) {
         Row(
             modifier = Modifier
@@ -127,17 +131,17 @@ private fun SessionBanner(
                 text = title,
                 modifier = Modifier.weight(1f),
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = Color.White.copy(alpha = 0.85f),
             )
             if (secondaryAction != null) {
                 TextButton(
                     onClick = onSecondaryAction,
                     enabled = !isAuthenticating,
                 ) {
-                    Text(if (isAuthenticating) "Conectando…" else secondaryAction)
+                    Text(if (isAuthenticating) "Conectando…" else secondaryAction, color = Color.White)
                 }
             }
-            TextButton(onClick = onAction) { Text(actionLabel) }
+            TextButton(onClick = onAction) { Text(actionLabel, color = Color.White) }
         }
     }
 }

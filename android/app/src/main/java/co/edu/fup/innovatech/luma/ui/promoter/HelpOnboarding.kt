@@ -46,12 +46,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import co.edu.fup.innovatech.luma.ui.components.FitToScreen
+import co.edu.fup.innovatech.luma.ui.components.LumaHeaderBrush
+import co.edu.fup.innovatech.luma.ui.components.LumaPalette
+import co.edu.fup.innovatech.luma.ui.components.LumaPrimaryButton
+import co.edu.fup.innovatech.luma.ui.components.LumaSecondaryButton
+import co.edu.fup.innovatech.luma.ui.components.lumaCard
+import co.edu.fup.innovatech.luma.ui.components.lumaHeaderBackdrop
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 
-private val Navy = Color(0xFF0B3A66)
-private val SoftNavy = Color(0xFFE3ECF4)
-private val CardOutline = Color(0xFFE1E4E8)
-private val MutedText = Color(0xFF5B6773)
+private val Navy = LumaPalette.Navy
+private val MutedText = LumaPalette.Muted
 private val DotInactive = Color(0xFFC9D2DB)
 
 // Mismos colores de las variantes de la pantalla de resultado (F1.6).
@@ -167,19 +173,23 @@ fun HelpOnboarding(onNewCase: () -> Unit, modifier: Modifier = Modifier) {
 
     Column(modifier = modifier.fillMaxSize()) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(LumaHeaderBrush)
+                .padding(horizontal = 24.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 "Guía del Promotor",
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
+                color = Color.White,
                 modifier = Modifier.weight(1f),
             )
             Text(
                 "${pagerState.currentPage + 1} de ${PAGES.size}",
                 style = MaterialTheme.typography.labelLarge,
-                color = MutedText,
+                color = Color.White.copy(alpha = 0.85f),
             )
         }
 
@@ -197,13 +207,18 @@ fun HelpOnboarding(onNewCase: () -> Unit, modifier: Modifier = Modifier) {
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (pagerState.currentPage > 0) {
-                OutlinedButton(
+                LumaSecondaryButton(
+                    text = "Atrás",
                     onClick = { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) } },
-                    shape = RoundedCornerShape(50),
-                    modifier = Modifier.weight(1f).height(52.dp),
-                ) { Text("Atrás") }
+                    modifier = Modifier.weight(1f),
+                )
             }
-            Button(
+            LumaPrimaryButton(
+                text = when {
+                    isLast -> "Registrar un caso"
+                    pagerState.currentPage == 0 -> "Comenzar"
+                    else -> "Siguiente"
+                },
                 onClick = {
                     if (isLast) {
                         onNewCase()
@@ -211,59 +226,93 @@ fun HelpOnboarding(onNewCase: () -> Unit, modifier: Modifier = Modifier) {
                         scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) }
                     }
                 },
-                shape = RoundedCornerShape(50),
-                modifier = Modifier.weight(1f).height(52.dp),
-            ) {
-                Text(
-                    when {
-                        isLast -> "Registrar un caso"
-                        pagerState.currentPage == 0 -> "Comenzar"
-                        else -> "Siguiente"
-                    },
-                    style = MaterialTheme.typography.titleSmall,
-                )
-            }
+                modifier = Modifier.weight(1f),
+            )
         }
     }
 }
 
 @Composable
 private fun PageContent(page: HelpPage) {
+    val icon = when (page) {
+        is HelpPage.Results -> Icons.Outlined.FactCheck
+        is HelpPage.Points -> page.icon
+    }
     FitToScreen(modifier = Modifier.fillMaxSize()) {
     Column(
-        modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+        verticalArrangement = Arrangement.Top,
     ) {
-        PageArt(page)
-        page.step?.let {
-            Text(
-                it.uppercase(),
-                style = MaterialTheme.typography.labelLarge,
-                color = Navy,
-                fontWeight = FontWeight.SemiBold,
+        if (icon == null) {
+            // Bienvenida: título e introducción sobre el encabezado azul.
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .lumaHeaderBackdrop(extendBelow = 40.dp)
+                    .padding(start = 28.dp, end = 28.dp, top = 18.dp, bottom = 22.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    page.title,
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
+                    color = Color.White,
+                )
+                Text(
+                    page.intro,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Color.White.copy(alpha = 0.8f),
+                    textAlign = TextAlign.Center,
+                )
+            }
+        } else {
+            // Pasos: el ícono queda montado sobre el borde curvo del encabezado.
+            Spacer(
+                Modifier
+                    .fillMaxWidth()
+                    .height(28.dp)
+                    .lumaHeaderBackdrop(extendBelow = 52.dp),
             )
-            Spacer(Modifier.height(4.dp))
+            IconBadge(icon)
+            Spacer(Modifier.height(16.dp))
+            Column(
+                modifier = Modifier.padding(horizontal = 28.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                page.step?.let {
+                    Text(
+                        it.uppercase(),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = Navy,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = 1.6.sp,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                }
+                Text(
+                    page.title,
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
+                    color = MaterialTheme.colorScheme.onBackground,
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    page.intro,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MutedText,
+                    textAlign = TextAlign.Center,
+                )
+            }
+            Spacer(Modifier.height(20.dp))
         }
-        Text(
-            page.title,
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center,
-            // La bienvenida va en el azul de la app; los pasos ya tienen su etiqueta azul.
-            color = if (page.step == null) Navy else MaterialTheme.colorScheme.onBackground,
-        )
-        Spacer(Modifier.height(8.dp))
-        Text(
-            page.intro,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MutedText,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(Modifier.height(20.dp))
-        when (page) {
-            is HelpPage.Points -> PointsCard(page.points)
-            is HelpPage.Results -> ResultsCards()
+        Box(modifier = Modifier.padding(horizontal = 20.dp)) {
+            when (page) {
+                is HelpPage.Points -> PointsCard(page.points)
+                is HelpPage.Results -> ResultsCards()
+            }
         }
         Spacer(Modifier.height(12.dp))
     }
@@ -271,53 +320,40 @@ private fun PageContent(page: HelpPage) {
 }
 
 @Composable
-private fun PageArt(page: HelpPage) {
-    // La bienvenida no lleva ilustración: el logo ya está en la barra superior.
-    val icon = when (page) {
-        is HelpPage.Results -> Icons.Outlined.FactCheck
-        is HelpPage.Points -> page.icon
-    } ?: return
-    IconBadge(icon)
-    Spacer(Modifier.height(20.dp))
-}
-
-@Composable
 private fun IconBadge(icon: ImageVector) {
     Box(
-        modifier = Modifier.size(112.dp).background(SoftNavy, CircleShape),
+        modifier = Modifier.size(104.dp).lumaCard(CircleShape, elevation = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
         Box(
-            modifier = Modifier.size(76.dp).background(Navy, CircleShape),
+            modifier = Modifier.size(72.dp).background(LumaHeaderBrush, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(38.dp))
+            Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(34.dp))
         }
     }
 }
 
 @Composable
 private fun PointsCard(points: List<String>) {
-    Surface(
-        shape = RoundedCornerShape(18.dp),
-        color = Color.White,
-        border = BorderStroke(1.dp, CardOutline),
-        modifier = Modifier.fillMaxWidth(),
+    Column(
+        modifier = Modifier.fillMaxWidth().lumaCard().padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Column(
-            modifier = Modifier.padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            points.forEach { point ->
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
+        points.forEach { point ->
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.Top) {
+                Box(
+                    modifier = Modifier.size(24.dp).background(Navy, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
                     Icon(
-                        Icons.Outlined.CheckCircle,
+                        Icons.Outlined.Check,
                         contentDescription = null,
-                        tint = Navy,
-                        modifier = Modifier.size(22.dp),
+                        tint = Color.White,
+                        modifier = Modifier.size(16.dp),
                     )
-                    Text(point, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                 }
+                Text(point, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
             }
         }
     }
@@ -342,7 +378,7 @@ private fun ResultsCards() {
 @Composable
 private fun ResultCard(letter: String, title: String, guidance: String, container: Color, content: Color) {
     Surface(
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(18.dp),
         color = container,
         contentColor = content,
         modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Resultado $letter: $title. $guidance" },

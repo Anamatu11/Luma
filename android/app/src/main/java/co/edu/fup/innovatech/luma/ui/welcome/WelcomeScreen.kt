@@ -1,5 +1,14 @@
 package co.edu.fup.innovatech.luma.ui.welcome
 
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsTopHeight
+import co.edu.fup.innovatech.luma.ui.components.LumaHeaderBrush
+import co.edu.fup.innovatech.luma.ui.components.LumaIconBubble
+import co.edu.fup.innovatech.luma.ui.components.LumaPalette
+import co.edu.fup.innovatech.luma.ui.components.bleedHorizontal
+import co.edu.fup.innovatech.luma.ui.components.lumaCard
+import co.edu.fup.innovatech.luma.ui.components.lumaHeaderBackdrop
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -56,11 +65,10 @@ import co.edu.fup.innovatech.luma.R
 import co.edu.fup.innovatech.luma.ui.components.FitToScreen
 import co.edu.fup.innovatech.luma.domain.model.UserRole
 
-private val Navy = Color(0xFF0B3A66)
-private val NavyLight = Color(0xFF3D6489)
-private val ScreenBackground = Color(0xFFF4F6F9)
-private val CardOutline = Color(0xFFE1E4E8)
-private val MutedText = Color(0xFF5B6773)
+private val Navy = LumaPalette.Navy
+private val ScreenBackground = LumaPalette.ScreenBackground
+private val CardOutline = LumaPalette.Divider
+private val MutedText = LumaPalette.Muted
 private val ColombiaYellow = Color(0xFFFCD116)
 private val ColombiaBlue = Color(0xFF003893)
 private val ColombiaRed = Color(0xFFCE1126)
@@ -104,23 +112,45 @@ fun WelcomeScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(ScreenBackground)
-            .safeDrawingPadding(),
+            .background(ScreenBackground),
     ) {
-        FitToScreen(modifier = Modifier.fillMaxSize()) {
+        // Franja azul detrás de la barra de estado, unida al encabezado curvo.
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .windowInsetsTopHeight(WindowInsets.statusBars)
+                .background(LumaHeaderBrush),
+        )
+        FitToScreen(modifier = Modifier.fillMaxSize().safeDrawingPadding()) {
             Column(
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp),
+                modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.SpaceBetween,
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Image(
-                        painter = painterResource(R.drawable.luma_logo_vertical),
-                        contentDescription = "LUMA, tamizaje cutáneo equitativo",
-                        modifier = Modifier.fillMaxWidth().height(160.dp),
-                        contentScale = ContentScale.Fit,
+                    // Encabezado azul curvo; el logo queda en una tarjeta blanca montada encima.
+                    Spacer(
+                        Modifier
+                            .fillMaxWidth()
+                            .bleedHorizontal(24.dp)
+                            .height(36.dp)
+                            .lumaHeaderBackdrop(extendBelow = 84.dp, cornerRadius = 44.dp),
                     )
-                    Spacer(Modifier.height(22.dp))
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .lumaCard(RoundedCornerShape(28.dp))
+                            .padding(vertical = 14.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Image(
+                            painter = painterResource(R.drawable.luma_logo_vertical),
+                            contentDescription = "LUMA, tamizaje cutáneo equitativo",
+                            modifier = Modifier.fillMaxWidth().height(150.dp),
+                            contentScale = ContentScale.Fit,
+                        )
+                    }
+                    Spacer(Modifier.height(24.dp))
                     SignInButton(isAuthenticating, onSignIn)
                     if (authenticationError != null) {
                         Text(
@@ -158,11 +188,12 @@ private fun SignInButton(isAuthenticating: Boolean, onSignIn: () -> Unit) {
         onClick = onSignIn,
         enabled = !isAuthenticating,
         shape = RoundedCornerShape(50),
-        color = Navy,
+        color = Color.Transparent,
         contentColor = Color.White,
         modifier = Modifier
             .fillMaxWidth()
-            .shadow(elevation = 10.dp, shape = RoundedCornerShape(50), ambientColor = Navy, spotColor = Navy),
+            .shadow(elevation = 10.dp, shape = RoundedCornerShape(50), ambientColor = Navy, spotColor = Navy)
+            .background(LumaHeaderBrush, RoundedCornerShape(50)),
     ) {
         Row(
             modifier = Modifier.padding(start = 24.dp, end = 10.dp, top = 10.dp, bottom = 10.dp),
@@ -177,7 +208,7 @@ private fun SignInButton(isAuthenticating: Boolean, onSignIn: () -> Unit) {
                 modifier = Modifier.weight(1f),
             )
             Box(
-                modifier = Modifier.size(40.dp).background(NavyLight, CircleShape),
+                modifier = Modifier.size(40.dp).background(Color.White.copy(alpha = 0.16f), CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 if (isAuthenticating) {
@@ -192,12 +223,7 @@ private fun SignInButton(isAuthenticating: Boolean, onSignIn: () -> Unit) {
 
 @Composable
 private fun RolesCard(onRoleSelected: ((UserRole) -> Unit)?) {
-    Surface(
-        shape = RoundedCornerShape(18.dp),
-        color = Color.White,
-        border = BorderStroke(1.dp, CardOutline),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
+    Box(modifier = Modifier.fillMaxWidth().lumaCard()) {
         Column {
             ROLES.forEachIndexed { index, info ->
                 RoleRow(info, onRoleSelected)
@@ -227,9 +253,9 @@ private fun RoleRow(info: RoleInfo, onRoleSelected: ((UserRole) -> Unit)?) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Icon(info.icon, contentDescription = null, tint = Navy, modifier = Modifier.size(26.dp))
+        LumaIconBubble(info.icon, size = 44.dp)
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(info.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(info.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Navy)
             Text(info.description, style = MaterialTheme.typography.bodyMedium, color = MutedText)
         }
         if (clickable) {
