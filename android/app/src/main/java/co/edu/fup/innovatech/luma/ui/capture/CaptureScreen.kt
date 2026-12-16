@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 import android.graphics.ImageFormat
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.CameraSelector
@@ -79,7 +80,6 @@ import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.security.GeneralSecurityException
 import java.util.concurrent.Executors
-import java.util.concurrent.TimeUnit
 
 private val QualityGoodContainer = Color(0xFFE6F6EA)
 private val QualityGoodContent = Color(0xFF1D5B33)
@@ -137,24 +137,32 @@ fun CaptureScreen(
     }
     var previewView by remember { mutableStateOf<PreviewView?>(null) }
     var focusIndicator by remember { mutableStateOf<FocusIndicator?>(null) }
+    val focusTracker = remember { FocusTracker() }
+    var lastFocusRequestMillis by remember { mutableStateOf(0L) }
 
-    /** Enfoca y ajusta la exposición en [point] (coordenadas de la vista previa, en px). */
+    /**
+     * Enfoca y ajusta la exposición en [point] (coordenadas de la vista previa, en px). El área
+     * es amplia porque la piel lisa tiene poco contraste, y el enfoque queda fijo en ese punto
+     * hasta el siguiente toque (no vuelve a buscar solo mientras se sostiene el teléfono).
+     */
     fun focusAt(point: Offset) {
         val view = previewView ?: return
         val cameraControl = controller.cameraControl ?: return
-        val meteringPoint = view.meteringPointFactory.createPoint(point.x, point.y)
+        val meteringPoint = view.meteringPointFactory.createPoint(point.x, point.y, METERING_AREA)
         val action = FocusMeteringAction.Builder(
             meteringPoint,
             FocusMeteringAction.FLAG_AF or FocusMeteringAction.FLAG_AE,
         )
-            .setAutoCancelDuration(FOCUS_HOLD_SECONDS, TimeUnit.SECONDS)
+            .disableAutoCancel()
             .build()
         val indicator = FocusIndicator(point, FocusState.FOCUSING)
         focusIndicator = indicator
+        lastFocusRequestMillis = SystemClock.elapsedRealtime()
         val future = cameraControl.startFocusAndMetering(action)
         future.addListener(
             {
                 val focused = runCatching { future.get().isFocusSuccessful }.getOrDefault(false)
+                focusTracker.onCameraFocusResult(focused, SystemClock.elapsedRealtime())
                 if (focusIndicator === indicator) {
                     focusIndicator = indicator.copy(
                         state = if (focused) FocusState.FOCUSED else FocusState.FAILED,
@@ -189,11 +197,13 @@ fun CaptureScreen(
                 ContextCompat.getMainExecutor(context),
             )
             controller.setImageAnalysisAnalyzer(analysisExecutor) { image ->
-                val measuredQuality = try {
+                val measured = try {
                     CaptureQualityAnalyzer.analyze(image)
                 } finally {
                     image.close()
                 }
+                val inFocus = focusTracker.isInFocus(measured.sharpness, SystemClock.elapsedRealtime())
+                val measuredQuality = measured.copy(isInFocus = inFocus)
                 mainHandler.post { quality = measuredQuality }
             }
         }
@@ -202,6 +212,34 @@ fun CaptureScreen(
             controller.unbind()
         }
     }
+    // Ayuda automática: si la imagen lleva un rato borrosa y nadie ha tocado la pantalla,
+    // vuelve a enfocar el centro, donde va la lesión.
+    LaunchedEffect(hasCameraPermission) {
+        if (!hasCameraPermission) return@LaunchedEffect
+        var blurrySinceMillis = 0L
+        while (true) {
+            delay(AUTO_FOCUS_CHECK_MILLIS)
+            val now = SystemClock.elapsedRealtime()
+            val current = quality
+            if (current == null || current.isInFocus || isCapturing) {
+                blurrySinceMillis = 0L
+                continue
+            }
+            if (blurrySinceMillis == 0L) blurrySinceMillis = now
+            if (
+                now - blurrySinceMillis >= AUTO_FOCUS_AFTER_BLURRY_MILLIS &&
+                now - lastFocusRequestMillis >= AUTO_FOCUS_MIN_GAP_MILLIS
+            ) {
+                previewView?.let { view ->
+                    if (view.width > 0 && view.height > 0) {
+                        focusAt(Offset(view.width / 2f, view.height / 2f))
+                    }
+                }
+                blurrySinceMillis = 0L
+            }
+        }
+    }
+
     DisposableEffect(analysisExecutor) {
         onDispose { analysisExecutor.shutdown() }
     }
@@ -438,7 +476,10 @@ private fun QualityChip(icon: ImageVector, label: String, ok: Boolean?, modifier
     }
 }
 
-private const val FOCUS_HOLD_SECONDS = 5L
+private const val METERING_AREA = 0.25f
+private const val AUTO_FOCUS_CHECK_MILLIS = 500L
+private const val AUTO_FOCUS_AFTER_BLURRY_MILLIS = 2_000L
+private const val AUTO_FOCUS_MIN_GAP_MILLIS = 4_000L
 private const val FOCUS_INDICATOR_MILLIS = 900L
 private val FocusFailed = Color(0xFFFFC857)
 
