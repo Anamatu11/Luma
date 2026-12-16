@@ -1,5 +1,8 @@
 package co.edu.fup.innovatech.luma.ui.promoter
 
+import co.edu.fup.innovatech.luma.ui.components.LumaHeaderBackRow
+import co.edu.fup.innovatech.luma.ui.components.LumaPalette
+import co.edu.fup.innovatech.luma.ui.components.lumaCard
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -56,10 +59,8 @@ import kotlinx.coroutines.withContext
 import retrofit2.HttpException
 import java.io.IOException
 
-private val Navy = Color(0xFF0B3A66)
-private val ScreenBackground = Color(0xFFF7F9FC)
-private val CardOutline = Color(0xFFE1E4E8)
-private val MutedText = Color(0xFF5B6773)
+private val Navy = LumaPalette.Navy
+private val MutedText = LumaPalette.Muted
 
 /** Colores de la acción sugerida: de más a menos prioridad. */
 private fun SuggestedAction.colors(): Pair<Color, Color> = when (this) {
@@ -164,24 +165,19 @@ internal fun MyCaseDetail(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(ScreenBackground)
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp),
+            .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Volver a Mis casos")
-            }
-            Column {
-                Text(
-                    "Detalle del caso",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                )
-                Text("Solo lectura", style = MaterialTheme.typography.labelMedium, color = MutedText)
-            }
-        }
+        LumaHeaderBackRow(
+            title = "Detalle del caso",
+            subtitle = "Solo lectura",
+            onBack = onBack,
+            backDescription = "Volver a Mis casos",
+        )
+        Column(
+            modifier = Modifier.padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
 
         DetailCard {
             Text(
@@ -250,6 +246,7 @@ internal fun MyCaseDetail(
             case.receivedAt?.let { DataRow("Recibido en el servidor", localDateTimeLabel(it)) }
         }
         Spacer(Modifier.height(16.dp))
+        }
     }
 }
 
@@ -274,7 +271,7 @@ private fun ReviewCard(case: PromoterCaseSummary) {
     }
     val (container, content) = action.colors()
     Surface(
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(22.dp),
         color = container,
         contentColor = content,
         modifier = Modifier.fillMaxWidth(),
@@ -315,22 +312,15 @@ private fun ReviewCard(case: PromoterCaseSummary) {
 
 @Composable
 private fun DetailCard(content: @Composable () -> Unit) {
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = Color.White,
-        border = BorderStroke(1.dp, CardOutline),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) { content() }
-    }
+    Column(
+        modifier = Modifier.fillMaxWidth().lumaCard().padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) { content() }
 }
 
 @Composable
 private fun SectionTitle(text: String) {
-    Text(text, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+    Text(text, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = Navy)
 }
 
 @Composable

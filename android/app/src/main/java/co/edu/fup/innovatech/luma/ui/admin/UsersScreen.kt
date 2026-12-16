@@ -1,5 +1,22 @@
 package co.edu.fup.innovatech.luma.ui.admin
 
+import co.edu.fup.innovatech.luma.ui.components.LumaCard
+import co.edu.fup.innovatech.luma.ui.components.LumaPalette
+import co.edu.fup.innovatech.luma.ui.components.LumaSectionTitle
+import co.edu.fup.innovatech.luma.ui.components.LumaTag
+import co.edu.fup.innovatech.luma.ui.components.LumaInfoNote
+import co.edu.fup.innovatech.luma.ui.components.LumaPrimaryButton
+import co.edu.fup.innovatech.luma.ui.components.LumaSecondaryButton
+import co.edu.fup.innovatech.luma.ui.components.pullUp
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
+import co.edu.fup.innovatech.luma.ui.promoter.initials
+import co.edu.fup.innovatech.luma.ui.components.LumaHeaderTitle
+import co.edu.fup.innovatech.luma.ui.components.bleedHorizontal
+import co.edu.fup.innovatech.luma.ui.components.LumaCardShape
+import co.edu.fup.innovatech.luma.ui.components.lumaCard
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -120,20 +137,57 @@ fun UsersScreen(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(20.dp),
+            .padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Text("Usuarios", style = MaterialTheme.typography.headlineSmall)
+        LumaHeaderTitle(
+            title = "Usuarios",
+            modifier = Modifier.bleedHorizontal(20.dp),
+            extendBelow = 40.dp,
+            bottomPadding = 44.dp,
+        )
 
         when (val current = state) {
-            UsersState.Loading -> CircularProgressIndicator()
+            UsersState.Loading -> LumaCard(modifier = Modifier.pullUp(44.dp)) {
+                CircularProgressIndicator(color = LumaPalette.Navy, modifier = Modifier.size(28.dp))
+            }
             is UsersState.Message -> {
-                Text(current.text, style = MaterialTheme.typography.bodyLarge)
-                if (current.canRetry) Button(onClick = { reloads++ }) { Text("Reintentar") }
+                LumaCard(modifier = Modifier.pullUp(44.dp)) {
+                    Text(current.text, style = MaterialTheme.typography.bodyMedium, color = LumaPalette.Muted)
+                    if (current.canRetry) {
+                        LumaPrimaryButton("Reintentar", onClick = { reloads++ }, height = 46.dp)
+                    }
+                }
             }
             is UsersState.Loaded -> {
                 val matches = searchUsers(current.users, roleFilter, query)
                 val visible = if (query.isBlank() && !showAll) matches.take(RECENT_USERS) else matches
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    placeholder = { Text("Buscar por nombre", color = LumaPalette.Muted) },
+                    leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null, tint = LumaPalette.Muted) },
+                    trailingIcon = {
+                        if (query.isNotEmpty()) {
+                            IconButton(onClick = { query = "" }) {
+                                Icon(Icons.Outlined.Close, contentDescription = "Borrar búsqueda")
+                            }
+                        }
+                    },
+                    singleLine = true,
+                    shape = RoundedCornerShape(18.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = Color.White,
+                        unfocusedContainerColor = Color.White,
+                        focusedBorderColor = LumaPalette.Navy.copy(alpha = 0.4f),
+                        unfocusedBorderColor = Color.Transparent,
+                        cursorColor = LumaPalette.Navy,
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .pullUp(44.dp)
+                        .lumaCard(RoundedCornerShape(18.dp)),
+                )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -145,38 +199,16 @@ fun UsersScreen(
                             roleFilter = it
                             showAll = false
                         },
-                        modifier = Modifier.weight(1f),
                     )
-                    UserCounts(current.users, modifier = Modifier.weight(1f))
+                    Spacer(Modifier.weight(1f))
+                    UserCounts(current.users)
                 }
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    placeholder = { Text("Buscar por nombre") },
-                    leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
-                    trailingIcon = {
-                        if (query.isNotEmpty()) {
-                            IconButton(onClick = { query = "" }) {
-                                Icon(Icons.Outlined.Close, contentDescription = "Borrar búsqueda")
-                            }
-                        }
-                    },
-                    singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = Color.White,
-                        unfocusedContainerColor = Color.White,
-                    ),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Text(
+                LumaSectionTitle(
                     when {
                         query.isNotBlank() -> "${plural(matches.size, "resultado", "resultados")} para \"${query.trim()}\""
                         showAll || matches.size <= RECENT_USERS -> "Cuentas"
                         else -> "Cuentas más recientes"
                     },
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
                 )
                 visible.forEach { user ->
                     UserCard(user, isCurrentUser = user.id == currentUserId, onClick = { editing = user })
@@ -184,19 +216,22 @@ fun UsersScreen(
                 if (matches.isEmpty()) {
                     Text(
                         if (query.isNotBlank()) "No hay cuentas con ese nombre." else "No hay cuentas con este rol.",
-                        style = MaterialTheme.typography.bodyLarge,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = LumaPalette.Muted,
                     )
                 }
                 if (query.isBlank() && matches.size > RECENT_USERS) {
-                    TextButton(onClick = { showAll = !showAll }) {
+                    TextButton(onClick = { showAll = !showAll }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
                         Text(
                             if (showAll) "Ver solo las $RECENT_USERS más recientes"
                             else "Ver las ${matches.size} cuentas",
+                            color = LumaPalette.Navy,
+                            fontWeight = FontWeight.SemiBold,
                         )
                     }
                 }
                 CreateAccountNote()
-                OutlinedButton(onClick = { reloads++ }) { Text("Actualizar") }
+                LumaSecondaryButton("Actualizar", onClick = { reloads++ }, height = 46.dp, modifier = Modifier.fillMaxWidth())
             }
         }
     }
@@ -243,22 +278,28 @@ private fun normalizeName(value: String): String =
 private fun RoleFilter(selected: UserRole?, onSelect: (UserRole?) -> Unit, modifier: Modifier = Modifier) {
     var open by remember { mutableStateOf(false) }
     Box(modifier = modifier) {
-        OutlinedCard(
+        Surface(
             onClick = { open = true },
-            colors = CardDefaults.outlinedCardColors(containerColor = Color.White),
-            modifier = Modifier.fillMaxWidth().semantics {
+            shape = RoundedCornerShape(50),
+            color = Color.White,
+            contentColor = LumaPalette.Navy,
+            border = BorderStroke(1.dp, LumaPalette.Outline),
+            shadowElevation = 1.dp,
+            modifier = Modifier.semantics {
                 contentDescription = "Rol: ${selected?.displayName ?: "Todos"}. Toca para cambiar."
             },
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                modifier = Modifier.padding(start = 14.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("Rol", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(selected?.displayName ?: "Todos", style = MaterialTheme.typography.bodyMedium)
-                }
-                Icon(Icons.Outlined.ArrowDropDown, contentDescription = null, modifier = Modifier.size(20.dp))
+                Text(
+                    "Rol: ${selected?.displayName ?: "Todos"}",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = null, modifier = Modifier.size(18.dp))
             }
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = Color.White) {
@@ -273,12 +314,17 @@ private fun RoleFilter(selected: UserRole?, onSelect: (UserRole?) -> Unit, modif
 @Composable
 private fun UserCounts(users: List<AdminUser>, modifier: Modifier = Modifier) {
     val active = users.count { it.isActive }
-    Column(modifier = modifier) {
-        Text("${plural(users.size, "cuenta", "cuentas")}", style = MaterialTheme.typography.titleMedium)
+    Column(modifier = modifier, horizontalAlignment = Alignment.End) {
+        Text(
+            "${plural(users.size, "cuenta", "cuentas")}",
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = LumaPalette.Navy,
+        )
         Text(
             "${plural(active, "activa", "activas")} · ${plural(users.size - active, "inactiva", "inactivas")}",
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = LumaPalette.Muted,
         )
     }
 }
@@ -286,50 +332,60 @@ private fun UserCounts(users: List<AdminUser>, modifier: Modifier = Modifier) {
 @Composable
 private fun UserCard(user: AdminUser, isCurrentUser: Boolean, onClick: () -> Unit) {
     Card(
+        shape = LumaCardShape,
         colors = CardDefaults.cardColors(containerColor = Color.White),
-        border = BorderStroke(1.dp, CardOutline),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().lumaCard(),
     ) {
-        Column(
+        Row(
             modifier = Modifier
                 .clickable(onClickLabel = "Editar cuenta", onClick = onClick)
                 .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(
+                modifier = Modifier.size(46.dp).background(LumaPalette.SoftNavy, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
                 Text(
-                    user.displayName + if (isCurrentUser) " (tú)" else "",
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.weight(1f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                RoleBadge(user.role)
-            }
-            user.healthFacility?.let {
-                Text(
-                    it,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
+                    initials(user.displayName),
+                    color = LumaPalette.Navy,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
                 )
             }
-            ActiveStatus(user.isActive)
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        user.displayName + if (isCurrentUser) " (tú)" else "",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = LumaPalette.Navy,
+                        modifier = Modifier.weight(1f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    RoleBadge(user.role)
+                }
+                user.healthFacility?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = LumaPalette.Muted,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                ActiveStatus(user.isActive)
+            }
         }
     }
 }
 
 @Composable
 private fun RoleBadge(role: UserRole) {
-    Surface(
-        color = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        shape = RoundedCornerShape(50),
-    ) {
-        Text(role.displayName, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp))
-    }
+    LumaTag(role.displayName)
 }
 
 @Composable
@@ -344,22 +400,18 @@ private fun ActiveStatus(isActive: Boolean) {
         Text(
             if (isActive) "Activa" else "Inactiva: no puede entrar a LUMA",
             style = MaterialTheme.typography.bodySmall,
-            fontWeight = FontWeight.Medium,
+            fontWeight = FontWeight.SemiBold,
+            color = if (isActive) StatusGood else LumaPalette.Muted,
         )
     }
 }
 
 @Composable
 private fun CreateAccountNote() {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
-        Icon(Icons.Outlined.Info, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
-        Text(
-            "Para agregar una persona, se crea su cuenta en Keycloak y se habilita en LUMA. " +
-                "Aquí puedes cambiar su rol, su Puesto de Salud o desactivarla.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
+    LumaInfoNote(
+        "Para agregar una persona, se crea su cuenta en Keycloak y se habilita en LUMA. " +
+            "Aquí puedes cambiar su rol, su Puesto de Salud o desactivarla.",
+    )
 }
 
 @Composable

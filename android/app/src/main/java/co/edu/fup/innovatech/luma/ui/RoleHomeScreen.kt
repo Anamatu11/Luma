@@ -3,21 +3,29 @@ package co.edu.fup.innovatech.luma.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.Image
-import androidx.compose.material3.Button
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowForward
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import co.edu.fup.innovatech.luma.R
 import co.edu.fup.innovatech.luma.domain.model.RoleFeature
 import co.edu.fup.innovatech.luma.domain.model.UserSession
+import co.edu.fup.innovatech.luma.ui.components.LumaCard
+import co.edu.fup.innovatech.luma.ui.components.LumaHeaderChip
+import co.edu.fup.innovatech.luma.ui.components.LumaHeaderTitle
+import co.edu.fup.innovatech.luma.ui.components.LumaPalette
+import co.edu.fup.innovatech.luma.ui.components.LumaSecondaryButton
+import co.edu.fup.innovatech.luma.ui.components.LumaTopBar
 
 @Composable
 fun RoleHomeScreen(
@@ -27,26 +35,43 @@ fun RoleHomeScreen(
     onSignOut: () -> Unit,
     onOpenFeature: (RoleFeature) -> Unit,
 ) {
-    Column(
-        modifier = Modifier.fillMaxSize().padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Image(
-            painter = painterResource(R.drawable.luma_logo_horizontal),
-            contentDescription = "LUMA",
-            modifier = Modifier.width(150.dp).height(54.dp),
-            contentScale = ContentScale.Fit,
-        )
-        Text("Hola, ${session.displayName}")
-        Text("Rol: ${session.role.displayName}")
-        if (isOidcAuthenticated) {
-            TextButton(onClick = onSignOut) { Text("Cerrar sesión") }
-        } else {
-            Text("Perfil de prueba · no autenticado")
+    Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        LumaTopBar {
+            LumaHeaderChip(text = session.role.displayName)
         }
-        features.forEach { feature ->
-            Button(onClick = { onOpenFeature(feature) }) {
-                Text(feature.title)
+        LumaHeaderTitle(
+            title = "Hola, ${session.displayName}",
+            subtitle = if (isOidcAuthenticated) "Rol: ${session.role.displayName}" else "Perfil de prueba · no autenticado",
+        )
+        Column(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            features.forEach { feature ->
+                LumaCard(onClick = { onOpenFeature(feature) }) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            feature.title,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = LumaPalette.Navy,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Icon(
+                            Icons.AutoMirrored.Outlined.ArrowForward,
+                            contentDescription = null,
+                            tint = LumaPalette.Navy,
+                        )
+                    }
+                }
+            }
+            if (isOidcAuthenticated) {
+                LumaSecondaryButton(
+                    text = "Cerrar sesión",
+                    onClick = onSignOut,
+                    contentColor = LumaPalette.Danger,
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
         }
     }

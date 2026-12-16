@@ -68,6 +68,14 @@ import co.edu.fup.innovatech.luma.R
 import co.edu.fup.innovatech.luma.data.remote.AccessTokenProvider
 import co.edu.fup.innovatech.luma.ui.components.BottomBarItem
 import co.edu.fup.innovatech.luma.ui.components.LumaBottomBar
+import co.edu.fup.innovatech.luma.ui.components.LumaCard
+import co.edu.fup.innovatech.luma.ui.components.LumaHeaderChip
+import co.edu.fup.innovatech.luma.ui.components.LumaHeaderTitle
+import co.edu.fup.innovatech.luma.ui.components.LumaIconBubble
+import co.edu.fup.innovatech.luma.ui.components.LumaPalette
+import co.edu.fup.innovatech.luma.ui.components.LumaPrimaryButton
+import co.edu.fup.innovatech.luma.ui.components.LumaTopBar
+import co.edu.fup.innovatech.luma.ui.components.lumaCard
 import co.edu.fup.innovatech.luma.data.remote.LumaCasesRepository
 import co.edu.fup.innovatech.luma.domain.model.UserSession
 
@@ -91,15 +99,7 @@ private enum class PromoterTab(val label: String, val icon: ImageVector) {
     PROFILE("Perfil", Icons.Outlined.PersonOutline),
 }
 
-private val HomeNavy = Color(0xFF0B3A66)
-private val HeroEnd = Color(0xFF0E5F86)
-private val HomeTeal = Color(0xFF0E6E86)
-private val HomeBackground = Color(0xFFF7F9FC)
-private val TileBackground = Color(0xFFEEF2F7)
-private val ChipNeutral = Color(0xFFEAF0F6)
-private val OnlineContainer = Color(0xFFE3F5EC)
-private val OnlineContent = Color(0xFF1D6B45)
-private val MutedHomeText = Color(0xFF5B6773)
+private val OfflineDot = Color(0xFFFFB74D)
 
 @Composable
 fun PromoterHomeScreen(
@@ -154,10 +154,9 @@ fun PromoterHomeScreen(
     }
 
     Scaffold(
-        containerColor = HomeBackground,
-        topBar = {
-            PromoterTopBar(state = state)
-        },
+        containerColor = LumaPalette.ScreenBackground,
+        // Los márgenes del sistema ya los aplica LumaNavHost; aquí sumarían un espacio extra.
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
             LumaBottomBar(
                 items = PromoterTab.entries.map { BottomBarItem(it.label, it.icon) },
@@ -166,101 +165,60 @@ fun PromoterHomeScreen(
             )
         },
     ) { innerPadding ->
-        when (selectedTab) {
-            PromoterTab.HOME -> HomeContent(
-                session = session,
-                state = state.copy(newClinicalReviews = unreadReviews),
-                onNewCase = onNewCase,
-                onOpenReviews = { selectedTab = PromoterTab.CASES },
-                modifier = Modifier.padding(innerPadding),
-            )
-            PromoterTab.CASES -> MyCasesTab(
-                isOidcAuthenticated = isOidcAuthenticated,
-                casesRepository = casesRepository,
-                accessTokenProvider = accessTokenProvider,
-                onSignIn = onSignIn,
-                modifier = Modifier.padding(innerPadding),
-            )
-            PromoterTab.HELP -> HelpOnboarding(
-                onNewCase = onNewCase,
-                modifier = Modifier.padding(innerPadding),
-            )
-            PromoterTab.PROFILE -> PromoterProfile(
-                session = session,
-                state = state,
-                isOidcAuthenticated = isOidcAuthenticated,
-                onSignOut = onSignOut,
-                modifier = Modifier.padding(innerPadding),
-            )
+        Column(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
+            PromoterTopBar(state = state)
+            val tabModifier = Modifier.weight(1f).fillMaxWidth()
+            when (selectedTab) {
+                PromoterTab.HOME -> HomeContent(
+                    session = session,
+                    state = state.copy(newClinicalReviews = unreadReviews),
+                    onNewCase = onNewCase,
+                    onOpenReviews = { selectedTab = PromoterTab.CASES },
+                    modifier = tabModifier,
+                )
+                PromoterTab.CASES -> MyCasesTab(
+                    isOidcAuthenticated = isOidcAuthenticated,
+                    casesRepository = casesRepository,
+                    accessTokenProvider = accessTokenProvider,
+                    onSignIn = onSignIn,
+                    modifier = tabModifier,
+                )
+                PromoterTab.HELP -> HelpOnboarding(
+                    onNewCase = onNewCase,
+                    modifier = tabModifier,
+                )
+                PromoterTab.PROFILE -> PromoterProfile(
+                    session = session,
+                    state = state,
+                    isOidcAuthenticated = isOidcAuthenticated,
+                    onSignOut = onSignOut,
+                    modifier = tabModifier,
+                )
+            }
         }
     }
 }
 
 @Composable
 private fun PromoterTopBar(state: PromoterHomeUiState) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(HomeBackground)
-            .height(64.dp)
-            .padding(horizontal = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Image(
-            painter = painterResource(R.drawable.luma_logo_horizontal),
-            contentDescription = "LUMA",
-            modifier = Modifier.width(100.dp).height(40.dp),
-            contentScale = ContentScale.Fit,
+    LumaTopBar {
+        LumaHeaderChip(
+            text = when (state.isConnected) {
+                true -> "Con conexión"
+                false -> "Sin conexión"
+                null -> "Verificando"
+            },
+            dotColor = when (state.isConnected) {
+                true -> LumaPalette.Online
+                false -> OfflineDot
+                null -> Color.White.copy(alpha = 0.6f)
+            },
         )
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            val online = state.isConnected == true
-            StatusChip(
-                icon = if (state.isConnected == false) Icons.Outlined.WifiOff else Icons.Outlined.Wifi,
-                text = when (state.isConnected) {
-                    true -> "Con conexión"
-                    false -> "Sin conexión"
-                    null -> "Verificando"
-                },
-                container = if (online) OnlineContainer else ChipNeutral,
-                content = if (online) OnlineContent else MutedHomeText,
-            )
-            StatusChip(
-                icon = Icons.Outlined.CloudUpload,
-                text = state.pendingUploads?.toString() ?: "—",
-                container = ChipNeutral,
-                content = HomeNavy,
-                description = "Casos por sincronizar: ${state.pendingUploads ?: "sin dato"}",
-            )
-        }
-    }
-}
-
-@Composable
-private fun StatusChip(
-    icon: ImageVector,
-    text: String,
-    container: Color,
-    content: Color,
-    description: String? = null,
-) {
-    Surface(
-        shape = RoundedCornerShape(50),
-        color = container,
-        contentColor = content,
-        modifier = if (description != null) Modifier.semantics { contentDescription = description } else Modifier,
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
-            Text(text, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-        }
+        LumaHeaderChip(
+            text = state.pendingUploads?.toString() ?: "—",
+            icon = Icons.Outlined.CloudUpload,
+            description = "Casos por sincronizar: ${state.pendingUploads ?: "sin dato"}",
+        )
     }
 }
 
@@ -273,37 +231,24 @@ private fun HomeContent(
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(
-        modifier = modifier
-            .fillMaxSize()
-            .background(HomeBackground)
-            .padding(horizontal = 16.dp),
+        modifier = modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item {
-            Spacer(Modifier.height(6.dp))
-            Text(
-                text = "ATENCIÓN PRIMARIA",
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = 0.8.sp,
-                color = HomeTeal,
+            LumaHeaderTitle(
+                eyebrow = "Atención primaria",
+                title = "Hola, ${session.displayName}",
+                subtitle = state.healthFacility,
+                extendBelow = 44.dp,
+                bottomPadding = 12.dp,
             )
-            Text(
-                text = "Hola, ${session.displayName}",
-                style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.onBackground,
-            )
-            state.healthFacility?.let { facility ->
-                Text(
-                    text = facility,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MutedHomeText,
-                )
-            }
         }
-        item { NewCaseHero(onNewCase) }
+        item { NewCaseHero(onNewCase, Modifier.padding(horizontal = 16.dp)) }
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.padding(horizontal = 16.dp),
+            ) {
                 SummaryCard(
                     value = state.casesToday?.toString() ?: "—",
                     label = "Casos de hoy",
@@ -321,23 +266,27 @@ private fun HomeContent(
         item {
             val reviewCount = state.newClinicalReviews
             if (reviewCount != null && reviewCount > 0) {
-                Surface(
+                LumaCard(
                     onClick = onOpenReviews,
-                    shape = RoundedCornerShape(20.dp),
-                    color = TileBackground,
-                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = 16.dp,
+                    modifier = Modifier.padding(horizontal = 16.dp),
                 ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(16.dp),
+                        modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(
-                            text = reviewCount.toString(),
-                            color = HomeNavy,
-                            fontSize = 26.sp,
-                            fontWeight = FontWeight.Bold,
-                        )
+                        Box(
+                            modifier = Modifier.size(44.dp).background(LumaPalette.SoftNavy, CircleShape),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = reviewCount.toString(),
+                                color = LumaPalette.Navy,
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = if (reviewCount == 1) {
@@ -351,13 +300,13 @@ private fun HomeContent(
                             Text(
                                 text = "Ver en Mis casos",
                                 style = MaterialTheme.typography.labelMedium,
-                                color = MutedHomeText,
+                                color = LumaPalette.Muted,
                             )
                         }
                         Icon(
                             Icons.AutoMirrored.Outlined.ArrowForward,
                             contentDescription = null,
-                            tint = HomeNavy,
+                            tint = LumaPalette.Navy,
                         )
                     }
                 }
@@ -365,26 +314,22 @@ private fun HomeContent(
         }
         item {
             if (state.modelUpdateAvailable == true) {
-                Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = TileBackground,
-                    modifier = Modifier.fillMaxWidth(),
+                LumaCard(
+                    contentPadding = 16.dp,
+                    spacing = 6.dp,
+                    modifier = Modifier.padding(horizontal = 16.dp),
                 ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        Text(
-                            "Hay una nueva versión del modelo disponible",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = HomeNavy,
-                        )
-                        Text(
-                            "La instalación del modelo estará disponible en una próxima iteración.",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MutedHomeText,
-                        )
-                    }
+                    Text(
+                        "Hay una nueva versión del modelo disponible",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = LumaPalette.Navy,
+                    )
+                    Text(
+                        "La instalación del modelo estará disponible en una próxima iteración.",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = LumaPalette.Muted,
+                    )
                 }
             }
         }
@@ -394,65 +339,35 @@ private fun HomeContent(
 
 /** Tarjeta principal del Inicio: acceso al registro de un caso nuevo. */
 @Composable
-private fun NewCaseHero(onNewCase: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(28.dp))
-            .background(Brush.linearGradient(listOf(HomeNavy, HeroEnd)))
-            .padding(20.dp),
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
-            Row(verticalAlignment = Alignment.Top) {
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        "Tamizaje cutáneo",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White,
-                    )
-                    Text(
-                        "Consentimiento, registro y análisis sin conexión",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Color.White.copy(alpha = 0.85f),
-                    )
-                }
-                Box(
-                    modifier = Modifier
-                        .padding(start = 12.dp)
-                        .size(52.dp)
-                        .background(Color.White.copy(alpha = 0.15f), CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        Icons.Outlined.AddAPhoto,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(28.dp),
-                    )
-                }
+private fun NewCaseHero(onNewCase: () -> Unit, modifier: Modifier = Modifier) {
+    LumaCard(modifier = modifier, contentPadding = 20.dp, spacing = 20.dp) {
+        Row(verticalAlignment = Alignment.Top) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    "Tamizaje cutáneo",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = LumaPalette.Navy,
+                )
+                Text(
+                    "Consentimiento, registro y análisis sin conexión",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = LumaPalette.Muted,
+                )
             }
-            Surface(
-                onClick = onNewCase,
-                shape = RoundedCornerShape(50),
-                color = Color.White,
-                contentColor = HomeNavy,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 22.dp, vertical = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        "Nuevo caso",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Icon(Icons.AutoMirrored.Outlined.ArrowForward, contentDescription = null)
-                }
-            }
+            LumaIconBubble(
+                icon = Icons.Outlined.AddAPhoto,
+                filled = true,
+                size = 52.dp,
+                modifier = Modifier.padding(start = 12.dp),
+            )
         }
+        LumaPrimaryButton(
+            text = "Nuevo caso",
+            onClick = onNewCase,
+            trailingIcon = Icons.AutoMirrored.Outlined.ArrowForward,
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 
@@ -463,33 +378,24 @@ private fun SummaryCard(
     icon: ImageVector,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
-        shape = RoundedCornerShape(24.dp),
-        color = TileBackground,
+    Column(
         modifier = modifier
-            .height(132.dp)
-            .semantics(mergeDescendants = true) {},
+            .height(124.dp)
+            .lumaCard()
+            .semantics(mergeDescendants = true) {}
+            .padding(18.dp),
+        verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        Column(
-            modifier = Modifier.fillMaxSize().padding(18.dp),
-            verticalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Row(verticalAlignment = Alignment.Top) {
-                Text(
-                    text = value,
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = HomeNavy,
-                    modifier = Modifier.weight(1f),
-                )
-                Box(
-                    modifier = Modifier.size(36.dp).background(Color.White, CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(icon, contentDescription = null, tint = HomeNavy, modifier = Modifier.size(20.dp))
-                }
-            }
-            Text(text = label, style = MaterialTheme.typography.bodyLarge, color = MutedHomeText)
+        Row(verticalAlignment = Alignment.Top) {
+            Text(
+                text = value,
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold,
+                color = LumaPalette.Navy,
+                modifier = Modifier.weight(1f),
+            )
+            LumaIconBubble(icon)
         }
+        Text(text = label, style = MaterialTheme.typography.bodyMedium, color = LumaPalette.Muted)
     }
 }
-

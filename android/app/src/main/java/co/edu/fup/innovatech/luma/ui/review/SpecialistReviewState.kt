@@ -181,3 +181,9 @@ fun formatApproximateAge(amount: Int, unit: EvolutionUnit): String {
     }
     return "$amount $unitLabel"
 }
+/** "2026-12-16T..." → "16/12/2026"; si no tiene ese formato, se muestra tal cual. */
+internal fun shortDateLabel(isoDateTime: String): String {
+    val date = isoDateTime.take(10)
+    val parts = date.split("-")
+    return if (parts.size == 3 && parts[0].length == 4) "${parts[2]}/${parts[1]}/${parts[0]}" else date
+}

@@ -1,5 +1,9 @@
 package co.edu.fup.innovatech.luma.ui.admin
 
+import co.edu.fup.innovatech.luma.ui.components.LumaHeaderChip
+import co.edu.fup.innovatech.luma.ui.components.LumaPalette
+import co.edu.fup.innovatech.luma.ui.components.LumaTopBar
+import androidx.compose.material.icons.automirrored.outlined.Logout
 import co.edu.fup.innovatech.luma.data.remote.AccessTokenProvider
 import co.edu.fup.innovatech.luma.ui.components.BottomBarItem
 import co.edu.fup.innovatech.luma.ui.components.LumaBottomBar
@@ -70,29 +74,21 @@ fun AdminHomeScreen(
     var selectedTab by remember { mutableStateOf(AdminTab.EQUITY) }
 
     Scaffold(
-        containerColor = Color.White,
+        containerColor = LumaPalette.ScreenBackground,
+        // Los márgenes del sistema ya los aplica LumaNavHost; aquí sumarían un espacio extra.
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text("Administración", style = MaterialTheme.typography.titleLarge)
-                        Text(
-                            "${session.displayName} · ${session.role.displayName}",
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                    }
-                    if (isOidcAuthenticated) {
-                        TextButton(onClick = onSignOut) { Text("Cerrar sesión") }
-                    } else {
-                        Text("Perfil de prueba", style = MaterialTheme.typography.labelSmall)
-                    }
+            LumaTopBar {
+                LumaHeaderChip(text = session.role.displayName, dotColor = LumaPalette.Online)
+                if (isOidcAuthenticated) {
+                    LumaHeaderChip(
+                        text = "Salir",
+                        icon = Icons.AutoMirrored.Outlined.Logout,
+                        description = "Cerrar sesión",
+                        onClick = onSignOut,
+                    )
+                } else {
+                    LumaHeaderChip(text = "Perfil de prueba")
                 }
             }
         },

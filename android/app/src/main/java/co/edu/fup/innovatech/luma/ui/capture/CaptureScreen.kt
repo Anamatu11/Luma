@@ -1,5 +1,7 @@
 package co.edu.fup.innovatech.luma.ui.capture
 
+import co.edu.fup.innovatech.luma.ui.components.LumaHeaderTitle
+import co.edu.fup.innovatech.luma.ui.components.bleedHorizontal
 import android.Manifest
 import android.content.pm.PackageManager
 import android.graphics.ImageFormat
@@ -279,10 +281,14 @@ fun CaptureScreen(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
+            .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("Captura guiada (F1.4)", style = MaterialTheme.typography.headlineSmall)
+        LumaHeaderTitle(
+            title = "Captura guiada (F1.4)",
+            modifier = Modifier.bleedHorizontal(16.dp),
+            extendBelow = 0.dp,
+        )
         Text("Centra la lesión, evita reflejos y mantén el teléfono quieto.")
         Text(
             "Fotografía solo la lesión sobre la piel; no fotografíes pantallas, papeles ni objetos.",
