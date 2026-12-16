@@ -122,9 +122,8 @@ fun PromoterHomeScreen(
                 onSignIn = onSignIn,
                 modifier = Modifier.padding(innerPadding),
             )
-            PromoterTab.HELP -> InformationTab(
-                title = "Ayuda",
-                message = "La guía paso a paso se incorporará en una próxima iteración.",
+            PromoterTab.HELP -> HelpOnboarding(
+                onNewCase = onNewCase,
                 modifier = Modifier.padding(innerPadding),
             )
             PromoterTab.PROFILE -> ProfileTab(
@@ -369,23 +368,6 @@ private fun SummaryCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-    }
-}
-
-@Composable
-private fun InformationTab(
-    title: String,
-    message: String,
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Text(title, style = MaterialTheme.typography.headlineSmall)
-        Text(message, style = MaterialTheme.typography.bodyLarge)
     }
 }
 

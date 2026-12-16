@@ -52,11 +52,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.unit.Constraints
-import kotlin.math.roundToInt
 import co.edu.fup.innovatech.luma.R
+import co.edu.fup.innovatech.luma.ui.components.FitToScreen
 import co.edu.fup.innovatech.luma.domain.model.UserRole
 
 private val Navy = Color(0xFF0B3A66)
@@ -150,37 +147,6 @@ fun WelcomeScreen(
                     HorizontalDivider(color = CardOutline, modifier = Modifier.padding(bottom = 12.dp))
                     TeamFooter()
                 }
-            }
-        }
-    }
-}
-
-/**
- * Muestra el contenido completo sin desplazamiento: si sobra espacio, el contenido ocupa toda la
- * altura (y su `Arrangement` reparte el espacio); si no cabe, se reduce de forma proporcional.
- */
-@Composable
-private fun FitToScreen(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    Layout(content = content, modifier = modifier) { measurables, constraints ->
-        val child = measurables.single()
-        val width = constraints.maxWidth
-        val height = constraints.maxHeight
-        val natural = child.maxIntrinsicHeight(width).coerceAtLeast(1)
-        val scale = minOf(1f, height.toFloat() / natural)
-        val scaledWidth = (width / scale).roundToInt()
-        val placeable = child.measure(
-            Constraints(
-                minWidth = scaledWidth,
-                maxWidth = scaledWidth,
-                minHeight = (height / scale).roundToInt(),
-                maxHeight = Constraints.Infinity,
-            ),
-        )
-        layout(width, height) {
-            placeable.placeWithLayer(x = (width - scaledWidth) / 2, y = 0) {
-                scaleX = scale
-                scaleY = scale
-                transformOrigin = TransformOrigin(0.5f, 0f)
             }
         }
     }

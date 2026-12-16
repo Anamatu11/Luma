@@ -1,6 +1,8 @@
 package co.edu.fup.innovatech.luma.ui.capture
 
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -38,5 +40,14 @@ class CaptureQualityAnalyzerTest {
 
         assertFalse(quality.isWellLit)
         assertFalse(quality.isInFocus)
+    }
+
+    @Test
+    fun photoIsAllowedOnlyWithGoodLightAndFocus() {
+        assertNull(captureBlocker(CaptureQualityAnalyzer.assess(meanLuminance = 120f, sharpness = 12f)))
+        assertNotNull(captureBlocker(null))
+        assertNotNull(captureBlocker(CaptureQualityAnalyzer.assess(meanLuminance = 30f, sharpness = 20f)))
+        assertNotNull(captureBlocker(CaptureQualityAnalyzer.assess(meanLuminance = 120f, sharpness = 2f)))
+        assertNotNull(captureBlocker(CaptureQualityAnalyzer.assess(meanLuminance = 30f, sharpness = 2f)))
     }
 }
