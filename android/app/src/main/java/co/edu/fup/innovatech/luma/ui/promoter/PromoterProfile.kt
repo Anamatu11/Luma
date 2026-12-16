@@ -1,18 +1,11 @@
 package co.edu.fup.innovatech.luma.ui.promoter
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.CloudOff
@@ -23,50 +16,35 @@ import androidx.compose.material.icons.outlined.PersonOff
 import androidx.compose.material.icons.outlined.Psychology
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.outlined.Today
-import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material.icons.outlined.Wifi
 import androidx.compose.material.icons.outlined.WifiOff
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import co.edu.fup.innovatech.luma.BuildConfig
 import co.edu.fup.innovatech.luma.domain.model.UserSession
 import co.edu.fup.innovatech.luma.ui.admin.InstalledModel
 import co.edu.fup.innovatech.luma.ui.admin.parseInstalledModel
 import co.edu.fup.innovatech.luma.ui.components.FitToScreen
-import co.edu.fup.innovatech.luma.ui.components.LumaHeaderBrush
 import co.edu.fup.innovatech.luma.ui.components.LumaPalette
 import co.edu.fup.innovatech.luma.ui.components.LumaSecondaryButton
-import co.edu.fup.innovatech.luma.ui.components.LumaSectionLabel
-import co.edu.fup.innovatech.luma.ui.components.lumaCard
+import co.edu.fup.innovatech.luma.ui.components.ProfileAccountHeader
+import co.edu.fup.innovatech.luma.ui.components.ProfileInfoRow
+import co.edu.fup.innovatech.luma.ui.components.ProfileNoteRow
+import co.edu.fup.innovatech.luma.ui.components.ProfileRowDivider
+import co.edu.fup.innovatech.luma.ui.components.ProfileSectionCard
 import co.edu.fup.innovatech.luma.ui.components.lumaHeaderBackdrop
 import androidx.compose.foundation.layout.Spacer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-private val Navy = LumaPalette.Navy
-private val CardOutline = LumaPalette.Divider
-private val MutedText = LumaPalette.Muted
-private val StatusGood = Color(0xFF0AAC23)
 private val SignOutRed = Color(0xFFB3261E)
 
 /** Perfil del Promotor: cuenta, actividad en el teléfono, modelo en uso y privacidad. */
@@ -96,10 +74,10 @@ fun PromoterProfile(
             modifier = Modifier.padding(horizontal = 18.dp, vertical = 4.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            AccountHeader(session, isOidcAuthenticated)
+            ProfileAccountHeader(session, isOidcAuthenticated)
 
-            SectionCard("Actividad en este teléfono") {
-                InfoRow(
+            ProfileSectionCard("Actividad en este teléfono") {
+                ProfileInfoRow(
                     icon = if (state.isConnected == false) Icons.Outlined.WifiOff else Icons.Outlined.Wifi,
                     label = "Conexión",
                     value = when (state.isConnected) {
@@ -108,31 +86,31 @@ fun PromoterProfile(
                         null -> "—"
                     },
                 )
-                RowDivider()
-                InfoRow(Icons.Outlined.Today, "Casos de hoy", state.casesToday?.toString() ?: "—")
-                RowDivider()
-                InfoRow(
+                ProfileRowDivider()
+                ProfileInfoRow(Icons.Outlined.Today, "Casos de hoy", state.casesToday?.toString() ?: "—")
+                ProfileRowDivider()
+                ProfileInfoRow(
                     icon = if ((state.pendingUploads ?: 0) > 0) Icons.Outlined.CloudOff else Icons.Outlined.CloudUpload,
                     label = "Pendientes de envío",
                     value = state.pendingUploads?.toString() ?: "—",
                 )
             }
 
-            SectionCard("Aplicación") {
-                InfoRow(
+            ProfileSectionCard("Aplicación") {
+                ProfileInfoRow(
                     icon = Icons.Outlined.Psychology,
                     label = "Modelo en uso",
                     value = model?.name ?: "—",
                     detail = model?.let { if (it.approved) "Aprobado por la Compuerta de equidad" else "No aprobado" },
                 )
-                RowDivider()
-                InfoRow(Icons.Outlined.Info, "Versión de LUMA", BuildConfig.VERSION_NAME)
+                ProfileRowDivider()
+                ProfileInfoRow(Icons.Outlined.Info, "Versión de LUMA", BuildConfig.VERSION_NAME)
             }
 
-            SectionCard("Seguridad y privacidad") {
-                NoteRow(Icons.Outlined.Timer, "La sesión se cierra tras 5 minutos sin uso.")
-                NoteRow(Icons.Outlined.Lock, "Fotos y datos de los casos se guardan cifrados en el teléfono.")
-                NoteRow(Icons.Outlined.PersonOff, "El nombre del paciente nunca se envía al servidor.")
+            ProfileSectionCard("Seguridad y privacidad") {
+                ProfileNoteRow(Icons.Outlined.Timer, "La sesión se cierra tras 5 minutos sin uso.")
+                ProfileNoteRow(Icons.Outlined.Lock, "Fotos y datos de los casos se guardan cifrados en el teléfono.")
+                ProfileNoteRow(Icons.Outlined.PersonOff, "El nombre del paciente nunca se envía al servidor.")
             }
 
             if (isOidcAuthenticated) {
@@ -149,120 +127,6 @@ fun PromoterProfile(
         }
     }
 }
-
-@Composable
-private fun AccountHeader(session: UserSession, isOidcAuthenticated: Boolean) {
-    Box(modifier = Modifier.fillMaxWidth().lumaCard()) {
-        Row(
-            modifier = Modifier.padding(18.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Box(
-                modifier = Modifier.size(60.dp).background(LumaHeaderBrush, CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    initials(session.displayName),
-                    color = Color.White,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                )
-            }
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    session.displayName,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = Navy,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Surface(
-                    color = LumaPalette.SoftNavy,
-                    contentColor = Navy,
-                    shape = RoundedCornerShape(50),
-                ) {
-                    Text(
-                        session.role.displayName,
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-                    )
-                }
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Icon(
-                        if (isOidcAuthenticated) Icons.Outlined.VerifiedUser else Icons.Outlined.Info,
-                        contentDescription = null,
-                        tint = if (isOidcAuthenticated) StatusGood else MutedText,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Text(
-                        if (isOidcAuthenticated) "Sesión verificada con LUMA" else "Perfil de prueba: no consulta la API",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MutedText,
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SectionCard(title: String, content: @Composable () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        LumaSectionLabel(title)
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .lumaCard(elevation = 6.dp)
-                .padding(horizontal = 16.dp, vertical = 6.dp),
-        ) { content() }
-    }
-}
-
-@Composable
-private fun InfoRow(icon: ImageVector, label: String, value: String, detail: String? = null) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 10.dp)
-            .semantics { contentDescription = "$label: $value" + (detail?.let { ". $it" } ?: "") },
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Icon(icon, contentDescription = null, tint = Navy, modifier = Modifier.size(22.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(label, style = MaterialTheme.typography.bodyMedium, color = MutedText)
-            if (detail != null) {
-                Text(detail, style = MaterialTheme.typography.labelSmall, color = StatusGood)
-            }
-        }
-        Text(
-            value,
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f, fill = false),
-        )
-    }
-}
-
-@Composable
-private fun NoteRow(icon: ImageVector, text: String) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Icon(icon, contentDescription = null, tint = Navy, modifier = Modifier.size(22.dp))
-        Text(text, style = MaterialTheme.typography.bodyMedium)
-    }
-}
-
-@Composable
-private fun RowDivider() = HorizontalDivider(color = CardOutline)
 
 /** Iniciales para el avatar: primera letra de las dos primeras palabras del nombre. */
 internal fun initials(name: String): String =
