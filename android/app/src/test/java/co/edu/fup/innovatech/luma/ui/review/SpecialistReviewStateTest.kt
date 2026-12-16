@@ -219,6 +219,105 @@ class SpecialistReviewStateTest {
         assertEquals("Sin revisiones", agreementLabel(0, 0))
     }
 
+    @Test
+    fun reviewedHistoryFiltersUseRepsCatalogForFacilityAndMunicipality() {
+        val popayanSite = co.edu.fup.innovatech.luma.data.local.HealthFacility(
+            code = "190010754701",
+            providerCode = "1900107547",
+            provider = "EMPRESA SOCIAL DEL ESTADO POPAYAN E.S.E.",
+            site = "CENTRO DE SALUD LOMA DE LA VIRGEN",
+        )
+        val elTamboSite = co.edu.fup.innovatech.luma.data.local.HealthFacility(
+            code = "192560001001",
+            providerCode = "1925600010",
+            provider = "EMPRESA SOCIAL DEL ESTADO CENTRO 2 E.S.E.",
+            site = "PUESTO DE SALUD EL TAMBO",
+        )
+        val catalog = listOf(popayanSite, elTamboSite)
+        val base = ClinicalReview(
+            reviewId = "r1",
+            caseId = "a9d3c0de-1111-4111-8111-111111111111",
+            reviewerUserId = "u1",
+            // Nombre como lo guarda el Promotor al elegir la sede del catálogo.
+            healthFacility = "EMPRESA SOCIAL DEL ESTADO POPAYÁN E.S.E. — CENTRO DE SALUD LOMA DE LA VIRGEN",
+            predictedClass = LesionClass.BENIGN,
+            finalLabel = LesionClass.BENIGN,
+            fitzpatrickGroup = FitzpatrickGroup.III_IV,
+            outcome = ReviewOutcome.CONFIRMED,
+            comment = null,
+            candidateForTraining = false,
+            // 04:00 UTC del 10/12 es todavía 9/12 en Bogotá (UTC-5).
+            reviewedAt = "2026-12-10T04:00:00Z",
+        )
+        // Nombre escrito distinto: se ubica por el código REPS.
+        val corrected = base.copy(
+            reviewId = "r2",
+            caseId = "3247beef-2222-4222-8222-222222222222",
+            healthFacility = "Puesto El Tambo",
+            healthFacilityCode = "192560001001",
+            finalLabel = LesionClass.MALIGNANT,
+            fitzpatrickGroup = FitzpatrickGroup.V_VI,
+            outcome = ReviewOutcome.CORRECTED,
+            comment = "Lesión asimétrica",
+            reviewedAt = "2026-12-15T15:00:00Z",
+        )
+        val located = locateReviews(listOf(base, corrected), catalog)
+        assertEquals(listOf(popayanSite, elTamboSite), located.map { it.facility })
+        assertEquals(listOf("Popayán", "El Tambo"), located.map { it.municipality })
+
+        val bogota = java.time.ZoneId.of("America/Bogota")
+        fun ids(filter: ReviewedHistoryFilter) = filterReviewedHistory(located, filter, bogota).map { it.review.reviewId }
+
+        assertEquals(listOf("r1", "r2"), ids(ReviewedHistoryFilter()))
+        assertEquals(listOf("r2"), ids(ReviewedHistoryFilter(outcome = ReviewOutcome.CORRECTED)))
+        assertEquals(listOf("r1"), ids(ReviewedHistoryFilter(municipality = "Popayán")))
+        assertEquals(listOf("r2"), ids(ReviewedHistoryFilter(facility = elTamboSite)))
+        assertEquals(listOf("r2"), ids(ReviewedHistoryFilter(finalLabel = LesionClass.MALIGNANT)))
+        assertEquals(listOf("r1"), ids(ReviewedHistoryFilter(fitzpatrickGroup = FitzpatrickGroup.III_IV)))
+
+        val day9 = java.time.LocalDate.of(2026, 12, 9)
+        assertEquals(
+            listOf("r1"),
+            ids(ReviewedHistoryFilter(dateRange = co.edu.fup.innovatech.luma.ui.admin.DateRange(day9, day9))),
+        )
+        val week = co.edu.fup.innovatech.luma.ui.admin.DateRange(day9.plusDays(1), day9.plusDays(7))
+        assertEquals(listOf("r2"), ids(ReviewedHistoryFilter(dateRange = week)))
+        assertEquals(emptyList<String>(), ids(ReviewedHistoryFilter(dateRange = week, outcome = ReviewOutcome.CONFIRMED)))
+        assertEquals(2, ReviewedHistoryFilter(dateRange = week, outcome = ReviewOutcome.CONFIRMED).activeCount)
+
+        // Lista de Revisados: solo las más recientes, primero la última revisada.
+        val many = (1..7).map { day ->
+            LocatedReview(base.copy(reviewId = "d$day", reviewedAt = "2026-12-%02dT12:00:00Z".format(day)), null, null)
+        }.shuffled(java.util.Random(7))
+        assertEquals(listOf("d7", "d6", "d5", "d4", "d3"), mostRecentReviews(many, 5).map { it.review.reviewId })
+
+        assertEquals(listOf("El Tambo", "Popayán"), catalogMunicipalities(catalog))
+        assertEquals(listOf(elTamboSite), catalogFacilities(catalog, "El Tambo"))
+
+        val laSierra = co.edu.fup.innovatech.luma.data.local.HealthFacility(
+            code = "193920002301",
+            providerCode = "1939200023",
+            provider = "EMPRESA SOCIAL DEL ESTADO CENTRO 2 E.S.E.",
+            site = "EMPRESA SOCIAL DEL ESTADO CENTRO 2 E.S.E. UNIDAD DE ATENCION EN SALUD LA SIERRA",
+        )
+        assertEquals("UNIDAD DE ATENCION EN SALUD LA SIERRA", shortSiteName(laSierra))
+        assertEquals("CENTRO DE SALUD LOMA DE LA VIRGEN", shortSiteName(popayanSite))
+        // El prestador termina en "E.S.E." y la sede lo repite como "E.S.E".
+        assertEquals(
+            "UNIDAD DE ATENCION EN SALUD SURORIENTE",
+            shortSiteName(
+                popayanSite.copy(site = "EMPRESA SOCIAL DEL ESTADO POPAYAN E.S.E  UNIDAD DE ATENCION EN SALUD SURORIENTE"),
+            ),
+        )
+        assertEquals("Casa Rosada", shortSiteName(popayanSite.copy(site = "Casa Rosada")))
+        assertEquals("Popayán · CENTRO DE SALUD LOMA DE LA VIRGEN", located.first().facilityLabel())
+        assertEquals(
+            "La Sierra · UNIDAD DE ATENCION EN SALUD LA SIERRA",
+            locateReviews(listOf(base.copy(healthFacility = "x", healthFacilityCode = "193920002301")), listOf(laSierra))
+                .single().facilityLabel(),
+        )
+    }
+
     private fun sampleCase(
         id: String,
         facility: String,

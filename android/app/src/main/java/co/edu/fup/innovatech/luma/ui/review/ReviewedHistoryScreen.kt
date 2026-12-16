@@ -1,6 +1,5 @@
 package co.edu.fup.innovatech.luma.ui.review
 
-import androidx.compose.foundation.layout.height
 import co.edu.fup.innovatech.luma.ui.components.LumaTag
 import co.edu.fup.innovatech.luma.ui.components.LumaStatusChip
 import androidx.compose.material.icons.Icons
@@ -37,10 +36,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.remember
+import co.edu.fup.innovatech.luma.data.local.HealthFacility
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import co.edu.fup.innovatech.luma.domain.model.ClinicalReview
@@ -48,16 +52,34 @@ import co.edu.fup.innovatech.luma.domain.model.ReviewOutcome
 import java.util.Locale
 
 @Composable
-fun ReviewedHistoryScreen(
+internal fun ReviewedHistoryScreen(
     uiState: ReviewedHistoryUiState,
+    filter: ReviewedHistoryFilter,
+    onFilterChange: (ReviewedHistoryFilter) -> Unit,
     onRetry: () -> Unit,
     onSignIn: () -> Unit,
     modifier: Modifier = Modifier,
+    // Catálogo REPS del Cauca (reps_cauca.json): de ahí salen sedes y municipios de los filtros.
+    catalog: List<HealthFacility> = emptyList(),
+    // Viene de fuera para que la lista conserve su posición al cambiar de pestaña y volver.
+    listState: LazyListState = rememberLazyListState(),
 ) {
-    val reviews = (uiState as? ReviewedHistoryUiState.Ready)?.reviews.orEmpty()
-    val stats = summarizeReviewedHistory(reviews)
+    val allReviews = (uiState as? ReviewedHistoryUiState.Ready)?.reviews.orEmpty()
+    val located = remember(allReviews, catalog) { locateReviews(allReviews, catalog) }
+    val municipalities = remember(catalog) { catalogMunicipalities(catalog) }
+    val reviewedPerFacility = remember(located) {
+        located.mapNotNull { it.facility }.groupingBy { it }.eachCount()
+    }
+    // Primero las sedes con casos revisados (las que sirven para filtrar), luego el resto.
+    val facilities = remember(catalog, filter.municipality, reviewedPerFacility) {
+        catalogFacilities(catalog, filter.municipality)
+            .sortedByDescending { (reviewedPerFacility[it] ?: 0) > 0 }
+    }
+    val visible = filterReviewedHistory(located, filter)
+    val stats = summarizeReviewedHistory(visible.map { it.review })
 
     LazyColumn(
+        state = listState,
         modifier = modifier
             .fillMaxSize()
             .background(LumaPalette.ScreenBackground),
@@ -65,7 +87,24 @@ fun ReviewedHistoryScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            ReviewedHeaderSection(uiState = uiState, stats = stats)
+            ReviewedHeaderSection(
+                uiState = uiState,
+                stats = stats,
+                totalCount = allReviews.size,
+                isFiltered = filter.activeCount > 0,
+            )
+        }
+
+        if (allReviews.isNotEmpty()) {
+            item {
+                ReviewedFiltersBar(
+                    filter = filter,
+                    municipalities = municipalities,
+                    facilities = facilities,
+                    reviewedPerFacility = reviewedPerFacility,
+                    onFilterChange = onFilterChange,
+                )
+            }
         }
 
         when (uiState) {
@@ -117,7 +156,16 @@ fun ReviewedHistoryScreen(
                 }
             }
             is ReviewedHistoryUiState.Ready -> {
-                if (reviews.isEmpty()) {
+                if (allReviews.isNotEmpty() && visible.isEmpty()) {
+                    item {
+                        StatusMessageCard(
+                            title = "Sin coincidencias para estos filtros",
+                            body = "Ningún caso revisado coincide con la combinación actual de filtros.",
+                            actionLabel = "Limpiar filtros",
+                            onAction = { onFilterChange(ReviewedHistoryFilter()) },
+                        )
+                    }
+                } else if (visible.isEmpty()) {
                     item {
                         StatusMessageCard(
                             title = "Aún no hay casos revisados",
@@ -127,8 +175,28 @@ fun ReviewedHistoryScreen(
                         )
                     }
                 } else {
-                    items(reviews, key = { it.reviewId }) { review ->
-                        ReviewedCaseHistoryCard(review = review)
+                    // Solo los más recientes, para no saturar la pantalla; los filtros llevan al resto.
+                    items(
+                        mostRecentReviews(visible, REVIEWED_LIST_LIMIT),
+                        key = { it.review.reviewId },
+                        contentType = { "review" },
+                    ) { item ->
+                        ReviewedCaseHistoryCard(
+                            review = item.review,
+                            facilityLabel = item.facilityLabel(),
+                        )
+                    }
+                    if (visible.size > REVIEWED_LIST_LIMIT) {
+                        item {
+                            Text(
+                                text = "Se muestran los $REVIEWED_LIST_LIMIT más recientes de ${visible.size}. " +
+                                    "Usa los filtros para encontrar otros casos.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = LumaPalette.Muted,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
+                            )
+                        }
                     }
                 }
             }
@@ -140,10 +208,16 @@ fun ReviewedHistoryScreen(
 private fun ReviewedHeaderSection(
     uiState: ReviewedHistoryUiState,
     stats: ReviewedHistoryStats,
+    totalCount: Int,
+    isFiltered: Boolean,
 ) {
     val subtitle = when (uiState) {
         is ReviewedHistoryUiState.Ready -> {
-            val casesWord = if (stats.totalCount == 1) "1 caso" else "${stats.totalCount} casos"
+            val casesWord = when {
+                isFiltered -> "${stats.totalCount} de $totalCount casos"
+                stats.totalCount == 1 -> "1 caso"
+                else -> "${stats.totalCount} casos"
+            }
             val correctedWord =
                 if (stats.correctedCount == 1) "1 corregido" else "${stats.correctedCount} corregidos"
             "$casesWord · $correctedWord"
@@ -164,12 +238,11 @@ private fun ReviewedHeaderSection(
             extendBelow = 0.dp,
             bottomPadding = 30.dp,
         )
-        Spacer(Modifier.height(22.dp))
     }
 }
 
 @Composable
-private fun ReviewedCaseHistoryCard(review: ClinicalReview) {
+private fun ReviewedCaseHistoryCard(review: ClinicalReview, facilityLabel: String) {
     val isCorrected = review.outcome == ReviewOutcome.CORRECTED
 
     Card(
@@ -185,7 +258,7 @@ private fun ReviewedCaseHistoryCard(review: ClinicalReview) {
             CaseCardHeader(
                 caseId = review.caseId,
                 date = shortDateLabel(review.reviewedAt),
-                healthFacility = review.healthFacility,
+                healthFacility = facilityLabel,
             )
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),

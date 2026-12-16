@@ -28,7 +28,14 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.platform.LocalContext
+import co.edu.fup.innovatech.luma.data.local.HealthFacility
+import co.edu.fup.innovatech.luma.data.local.loadCaucaHealthFacilities
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -71,6 +78,15 @@ fun SpecialistHomeScreen(
     val coroutineScope = rememberCoroutineScope()
     var selectedTab by remember { mutableStateOf(SpecialistTab.QUEUE) }
     var filter by remember { mutableStateOf(ReviewQueueFilter()) }
+    var historyFilter by remember { mutableStateOf(ReviewedHistoryFilter()) }
+    // Se conservan al cambiar de pestaña: posición de la lista de Revisados y catálogo REPS.
+    val historyListState = rememberLazyListState()
+    val context = LocalContext.current
+    val facilityCatalog by produceState(initialValue = emptyList<HealthFacility>(), context) {
+        value = withContext(Dispatchers.IO) {
+            runCatching { loadCaucaHealthFacilities(context) }.getOrDefault(emptyList())
+        }
+    }
     var queueReloadTrigger by remember { mutableIntStateOf(0) }
     var historyReloadTrigger by remember { mutableIntStateOf(0) }
 
@@ -115,13 +131,17 @@ fun SpecialistHomeScreen(
             historyState = ReviewedHistoryUiState.ForbiddenRole
             return@LaunchedEffect
         }
-        historyState = ReviewedHistoryUiState.Loading
+        // Si ya hay casos, se siguen mostrando mientras se actualiza: así la lista no se
+        // reemplaza por "Consultando…" ni vuelve al inicio cada vez que se entra a la pestaña.
+        val previous = historyState as? ReviewedHistoryUiState.Ready
+        if (previous == null) historyState = ReviewedHistoryUiState.Loading
         historyState = when (val result = reviewRepository.fetchReviewedHistory()) {
             is ReviewServiceResult.Success -> ReviewedHistoryUiState.Ready(result.data)
             ReviewServiceResult.ServiceNotConnected -> ReviewedHistoryUiState.ServiceNotConnected
             ReviewServiceResult.Unauthorized -> ReviewedHistoryUiState.SignInRequired
             ReviewServiceResult.Forbidden -> ReviewedHistoryUiState.ForbiddenRole
-            is ReviewServiceResult.Failure -> ReviewedHistoryUiState.Error(result.message)
+            // Un fallo de red al refrescar no borra lo que ya se estaba viendo.
+            is ReviewServiceResult.Failure -> previous ?: ReviewedHistoryUiState.Error(result.message)
         }
     }
 
@@ -296,6 +316,10 @@ fun SpecialistHomeScreen(
                 SpecialistTab.REVIEWED -> {
                     ReviewedHistoryScreen(
                         uiState = historyState,
+                        filter = historyFilter,
+                        onFilterChange = { historyFilter = it },
+                        catalog = facilityCatalog,
+                        listState = historyListState,
                         onRetry = { historyReloadTrigger += 1 },
                         onSignIn = onSignIn,
                     )

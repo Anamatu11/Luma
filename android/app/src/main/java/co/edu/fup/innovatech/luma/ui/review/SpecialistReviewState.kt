@@ -12,6 +12,17 @@ import co.edu.fup.innovatech.luma.domain.model.ReviewQueueFilter
 import co.edu.fup.innovatech.luma.domain.model.ReviewQueueSort
 import co.edu.fup.innovatech.luma.domain.model.ReviewableCaseSummary
 import co.edu.fup.innovatech.luma.domain.model.Sex
+import co.edu.fup.innovatech.luma.domain.model.FitzpatrickGroup
+import co.edu.fup.innovatech.luma.data.local.HealthFacility
+import co.edu.fup.innovatech.luma.ui.admin.DateRange
+import co.edu.fup.innovatech.luma.ui.admin.municipalityFor
+import java.text.Collator
+import java.text.Normalizer
+import java.util.concurrent.ConcurrentHashMap
+import java.util.Locale
+import java.time.LocalDate
+import java.time.OffsetDateTime
+import java.time.ZoneId
 
 /** Municipios rurales del Cauca priorizados en los filtros rápidos de F2.1. */
 val CAUCA_FILTER_FACILITIES: List<String> = listOf(
@@ -187,3 +198,161 @@ internal fun shortDateLabel(isoDateTime: String): String {
     val parts = date.split("-")
     return if (parts.size == 3 && parts[0].length == 4) "${parts[2]}/${parts[1]}/${parts[0]}" else date
 }
+
+/** Filtros de la pestaña Revisados (F2.4). Null o vacío en un campo significa "todos". */
+internal data class ReviewedHistoryFilter(
+    val dateRange: DateRange? = null,
+    val municipality: String? = null,
+    val facility: HealthFacility? = null,
+    val finalLabel: LesionClass? = null,
+    val outcome: ReviewOutcome? = null,
+    val fitzpatrickGroup: FitzpatrickGroup? = null,
+) {
+    val activeCount: Int
+        get() = listOfNotNull(
+            dateRange,
+            municipality,
+            facility,
+            finalLabel,
+            outcome,
+            fitzpatrickGroup,
+        ).size
+}
+
+/** Revisión ubicada en el catálogo REPS: su sede y municipio, si se pudieron identificar. */
+internal data class LocatedReview(
+    val review: ClinicalReview,
+    val facility: HealthFacility?,
+    val municipality: String?,
+)
+
+/**
+ * Ubica cada revisión en el catálogo REPS (reps_cauca.json). Primero por el nombre que guardó el
+ * Promotor ("prestador — sede", o solo la sede); si no coincide, por el código REPS. El municipio
+ * sale del código DANE (5 primeros dígitos del código de la sede).
+ */
+internal fun locateReviews(reviews: List<ClinicalReview>, catalog: List<HealthFacility>): List<LocatedReview> {
+    val byName = HashMap<String, HealthFacility>()
+    catalog.forEach { facility ->
+        byName.putIfAbsent(normalizeForMatch("${facility.provider} — ${facility.site}"), facility)
+        byName.putIfAbsent(normalizeForMatch(facility.site), facility)
+    }
+    val byCode = catalog.filter { it.code != null }.associateBy { it.code!! }
+    return reviews.map { review ->
+        val facility = byName[normalizeForMatch(review.healthFacility)]
+            ?: review.healthFacilityCode?.trim()?.let(byCode::get)
+        val municipality = municipalityFor(facility?.code ?: facility?.providerCode ?: review.healthFacilityCode)
+        LocatedReview(review, facility, municipality)
+    }
+}
+
+/**
+ * Nombre corto de la sede: en el REPS el nombre de la sede suele repetir al inicio el del
+ * prestador ("E.S.E. CENTRO 2 … UNIDAD DE ATENCION EN SALUD LA SIERRA"); se quita ese prefijo.
+ */
+internal fun shortSiteName(facility: HealthFacility): String =
+    // Se calcula una vez por sede: se usa en cada tarjeta y en los filtros al desplazar la lista.
+    shortSiteNames.getOrPut(facility) { computeShortSiteName(facility) }
+
+private val shortSiteNames = ConcurrentHashMap<HealthFacility, String>()
+
+private fun computeShortSiteName(facility: HealthFacility): String {
+    val site = facility.site.trim()
+    // Solo letras y números: el REPS escribe "E.S.E." en un campo y "E.S.E" en el otro.
+    val provider = normalizeForMatch(facility.provider).filter { it.isLetterOrDigit() }
+    if (provider.isEmpty()) return site
+    var matched = 0
+    for ((index, char) in site.withIndex()) {
+        val plain = foldChar(char)
+        if (!plain.isLetterOrDigit()) continue
+        if (plain != provider[matched]) return site
+        matched++
+        if (matched == provider.length) {
+            return site.substring(index + 1).trim(' ', '-', '—', '–', ',', '.').ifEmpty { site }
+        }
+    }
+    return site
+}
+
+/** Municipio de una sede del catálogo, a partir de su código REPS. */
+internal fun facilityMunicipality(facility: HealthFacility): String? =
+    municipalityFor(facility.code ?: facility.providerCode)
+
+/** Texto de la sede en la tarjeta: "Municipio · sede"; sin ubicar, el nombre tal como se guardó. */
+internal fun LocatedReview.facilityLabel(): String =
+    facility?.let { listOfNotNull(municipality, shortSiteName(it)).joinToString(" · ") }
+        ?: review.healthFacility
+
+/** Cuántos casos muestra la lista de Revisados (los más recientes). */
+internal const val REVIEWED_LIST_LIMIT = 5
+
+/** Las [limit] revisiones más recientes por fecha de revisión; las de fecha ilegible van al final. */
+internal fun mostRecentReviews(reviews: List<LocatedReview>, limit: Int): List<LocatedReview> =
+    reviews
+        .sortedByDescending { runCatching { OffsetDateTime.parse(it.review.reviewedAt).toInstant() }.getOrNull() }
+        .take(limit)
+
+/** Municipios presentes en el catálogo REPS, en orden alfabético. */
+internal fun catalogMunicipalities(catalog: List<HealthFacility>): List<String> =
+    catalog.mapNotNull { municipalityFor(it.code ?: it.providerCode) }.distinct().sortedWith(SpanishOrder)
+
+/** Sedes del catálogo en [municipality] (todas si es null), en orden alfabético. */
+internal fun catalogFacilities(catalog: List<HealthFacility>, municipality: String?): List<HealthFacility> =
+    catalog
+        .filter { municipality == null || facilityMunicipality(it) == municipality }
+        .sortedWith(compareBy(SpanishOrder) { shortSiteName(it) })
+
+/**
+ * Aplica los filtros de Revisados. La fecha de revisión se compara como día local en [zone];
+ * una revisión con fecha ilegible queda fuera solo cuando hay un rango de fechas activo.
+ */
+internal fun filterReviewedHistory(
+    reviews: List<LocatedReview>,
+    filter: ReviewedHistoryFilter,
+    zone: ZoneId = ZoneId.systemDefault(),
+): List<LocatedReview> =
+    reviews.filter { located ->
+        val review = located.review
+        (filter.municipality == null || located.municipality == filter.municipality) &&
+            (filter.facility == null || located.facility == filter.facility) &&
+            (filter.finalLabel == null || review.finalLabel == filter.finalLabel) &&
+            (filter.outcome == null || review.outcome == filter.outcome) &&
+            (filter.fitzpatrickGroup == null || review.fitzpatrickGroup == filter.fitzpatrickGroup) &&
+            (filter.dateRange == null || reviewedLocalDate(review.reviewedAt, zone)?.let { day ->
+                !day.isBefore(filter.dateRange.from) && !day.isAfter(filter.dateRange.to)
+            } == true)
+    }
+
+private val SpanishOrder: Comparator<String> = Collator.getInstance(Locale.forLanguageTag("es-CO")).let { collator ->
+    Comparator { a, b -> collator.compare(a, b) }
+}
+
+private val CombiningMarks = Regex("\\p{Mn}+")
+private val Spaces = Regex("\\s+")
+
+/** Minúsculas, sin tildes, guiones unificados y espacios simples: para comparar nombres. */
+private fun normalizeForMatch(value: String): String =
+    CombiningMarks.replace(Normalizer.normalize(value, Normalizer.Form.NFD), "")
+        .replace('—', '-')
+        .replace('–', '-')
+        .let { Spaces.replace(it, " ") }
+        .trim()
+        .lowercase(Locale.ROOT)
+
+/** Una letra en minúscula y sin tilde ("Á" → 'a'), sin crear cadenas ni expresiones. */
+private fun foldChar(char: Char): Char {
+    val lower = char.lowercaseChar()
+    return when (lower) {
+        'á', 'à', 'ä', 'â' -> 'a'
+        'é', 'è', 'ë', 'ê' -> 'e'
+        'í', 'ì', 'ï', 'î' -> 'i'
+        'ó', 'ò', 'ö', 'ô' -> 'o'
+        'ú', 'ù', 'ü', 'û' -> 'u'
+        'ñ' -> 'n'
+        else -> lower
+    }
+}
+
+private fun reviewedLocalDate(isoDateTime: String, zone: ZoneId): LocalDate? =
+    runCatching { OffsetDateTime.parse(isoDateTime).atZoneSameInstant(zone).toLocalDate() }.getOrNull()
+        ?: runCatching { LocalDate.parse(isoDateTime.take(10)) }.getOrNull()
