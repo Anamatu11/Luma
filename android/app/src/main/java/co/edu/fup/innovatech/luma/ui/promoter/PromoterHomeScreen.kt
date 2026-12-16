@@ -1,6 +1,18 @@
 package co.edu.fup.innovatech.luma.ui.promoter
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.LocalContext
+import co.edu.fup.innovatech.luma.notifications.REVIEW_CHECK_INTERVAL_MILLIS
+import co.edu.fup.innovatech.luma.notifications.ReviewNotificationStore
+import co.edu.fup.innovatech.luma.notifications.ReviewNotifier
+import co.edu.fup.innovatech.luma.notifications.checkForNewReviews
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
@@ -39,6 +51,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -100,6 +113,45 @@ fun PromoterHomeScreen(
     onSignOut: () -> Unit,
 ) {
     var selectedTab by remember { mutableStateOf(PromoterTab.HOME) }
+    val context = LocalContext.current
+    val reviewStore = remember(context) { ReviewNotificationStore(context) }
+    val unreadReviews by remember(session.userId) { reviewStore.observeUnreadCount(session.userId) }
+        .collectAsState(initial = 0)
+
+    // Permiso para avisar revisiones (Android 13+); se pide una vez por sesión de pantalla.
+    val notificationPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { }
+    var askedNotificationPermission by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(isOidcAuthenticated) {
+        if (
+            isOidcAuthenticated &&
+            !askedNotificationPermission &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            !ReviewNotifier(context).canNotify()
+        ) {
+            askedNotificationPermission = true
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
+    // Mientras la app está abierta y con sesión, consulta revisiones nuevas cada minuto.
+    LaunchedEffect(session.userId, isOidcAuthenticated, casesRepository, accessTokenProvider) {
+        if (!isOidcAuthenticated || casesRepository == null || accessTokenProvider == null) {
+            return@LaunchedEffect
+        }
+        while (true) {
+            checkForNewReviews(context, session.userId, casesRepository, accessTokenProvider, reviewStore)
+            delay(REVIEW_CHECK_INTERVAL_MILLIS)
+        }
+    }
+
+    // Al abrir Mis casos, las revisiones nuevas quedan vistas.
+    LaunchedEffect(selectedTab, unreadReviews) {
+        if (selectedTab == PromoterTab.CASES && unreadReviews > 0) {
+            reviewStore.markAllRead(session.userId)
+        }
+    }
 
     Scaffold(
         containerColor = HomeBackground,
@@ -117,8 +169,9 @@ fun PromoterHomeScreen(
         when (selectedTab) {
             PromoterTab.HOME -> HomeContent(
                 session = session,
-                state = state,
+                state = state.copy(newClinicalReviews = unreadReviews),
                 onNewCase = onNewCase,
+                onOpenReviews = { selectedTab = PromoterTab.CASES },
                 modifier = Modifier.padding(innerPadding),
             )
             PromoterTab.CASES -> MyCasesTab(
@@ -216,6 +269,7 @@ private fun HomeContent(
     session: UserSession,
     state: PromoterHomeUiState,
     onNewCase: () -> Unit,
+    onOpenReviews: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(
@@ -268,6 +322,7 @@ private fun HomeContent(
             val reviewCount = state.newClinicalReviews
             if (reviewCount != null && reviewCount > 0) {
                 Surface(
+                    onClick = onOpenReviews,
                     shape = RoundedCornerShape(20.dp),
                     color = TileBackground,
                     modifier = Modifier.fillMaxWidth(),
@@ -283,14 +338,26 @@ private fun HomeContent(
                             fontSize = 26.sp,
                             fontWeight = FontWeight.Bold,
                         )
-                        Text(
-                            text = if (reviewCount == 1) {
-                                "Caso con revisión clínica nueva"
-                            } else {
-                                "Casos con revisión clínica nueva"
-                            },
-                            modifier = Modifier.weight(1f),
-                            style = MaterialTheme.typography.bodyMedium,
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = if (reviewCount == 1) {
+                                    "Caso con revisión clínica nueva"
+                                } else {
+                                    "Casos con revisión clínica nueva"
+                                },
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            Text(
+                                text = "Ver en Mis casos",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MutedHomeText,
+                            )
+                        }
+                        Icon(
+                            Icons.AutoMirrored.Outlined.ArrowForward,
+                            contentDescription = null,
+                            tint = HomeNavy,
                         )
                     }
                 }
