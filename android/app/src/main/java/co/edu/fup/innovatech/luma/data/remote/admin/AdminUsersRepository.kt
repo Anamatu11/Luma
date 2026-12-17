@@ -1,5 +1,7 @@
 package co.edu.fup.innovatech.luma.data.remote.admin
 
+import androidx.annotation.StringRes
+import co.edu.fup.innovatech.luma.R
 import co.edu.fup.innovatech.luma.BuildConfig
 import co.edu.fup.innovatech.luma.data.remote.AccessTokenProvider
 import co.edu.fup.innovatech.luma.domain.model.UserRole
@@ -39,8 +41,10 @@ sealed interface AdminUsersResult<out T> {
     data object Forbidden : AdminUsersResult<Nothing>
 
     /** La API rechazó el cambio con un motivo para mostrar (409, 422, 404). */
-    data class Rejected(val message: String) : AdminUsersResult<Nothing>
-    data class Unavailable(val message: String) : AdminUsersResult<Nothing>
+    data class Rejected(@StringRes val message: Int) : AdminUsersResult<Nothing>
+
+    /** Sin conexión o error de la API; [httpCode] completa el texto si hubo respuesta. */
+    data class Unavailable(@StringRes val message: Int, val httpCode: Int? = null) : AdminUsersResult<Nothing>
 }
 
 internal interface AdminUsersHttpApi {
@@ -102,13 +106,13 @@ class AdminUsersRepository internal constructor(
             when (error.code()) {
                 401 -> AdminUsersResult.SignInRequired
                 403 -> AdminUsersResult.Forbidden
-                404 -> AdminUsersResult.Rejected("La cuenta ya no existe.")
-                409 -> AdminUsersResult.Rejected("No puedes desactivar tu cuenta ni quitarte el rol de Administrador.")
-                422 -> AdminUsersResult.Rejected("Un Promotor debe tener un Puesto de Salud.")
-                else -> AdminUsersResult.Unavailable("La API respondió con un error (${error.code()}).")
+                404 -> AdminUsersResult.Rejected(R.string.admin_error_account_missing)
+                409 -> AdminUsersResult.Rejected(R.string.admin_error_self_change)
+                422 -> AdminUsersResult.Rejected(R.string.admin_error_promoter_site)
+                else -> AdminUsersResult.Unavailable(R.string.auth_error_api_http, error.code())
             }
         } catch (error: IOException) {
-            AdminUsersResult.Unavailable("No fue posible conectar con la API de LUMA.")
+            AdminUsersResult.Unavailable(R.string.admin_error_api_unreachable)
         }
     }
 

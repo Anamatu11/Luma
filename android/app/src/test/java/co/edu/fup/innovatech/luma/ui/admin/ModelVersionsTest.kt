@@ -1,5 +1,6 @@
 package co.edu.fup.innovatech.luma.ui.admin
 
+import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -40,8 +41,9 @@ class ModelVersionsTest {
     }
 
     @Test
-    fun datesAreShownInSpanish() {
-        assertEquals("14 dic 2026", dateLabel("2026-12-14"))
+    fun datesFollowTheAppLanguage() {
+        assertEquals("14 dic 2026", dateLabel("2026-12-14", Locale.forLanguageTag("es-CO")))
+        assertEquals("14 Dec 2026", dateLabel("2026-12-14", Locale.forLanguageTag("en-US")))
         assertEquals("sin fecha", dateLabel("sin fecha"))
     }
 }

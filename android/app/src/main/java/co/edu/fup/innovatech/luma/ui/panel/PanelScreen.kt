@@ -1,5 +1,9 @@
 package co.edu.fup.innovatech.luma.ui.panel
 
+import co.edu.fup.innovatech.luma.ui.i18n.rememberCardTexts
+import androidx.annotation.StringRes
+import co.edu.fup.innovatech.luma.R
+import androidx.compose.ui.res.stringResource
 import co.edu.fup.innovatech.luma.ui.components.LumaCard
 import co.edu.fup.innovatech.luma.ui.components.LumaHeaderBrush
 import co.edu.fup.innovatech.luma.ui.components.LumaPalette
@@ -80,12 +84,11 @@ private val SwatchOutline = Color(0xFFB9C0C6)
 private val CardOutline = Color(0xFFE1E4E8)
 
 private const val EQUITY_CARD_ASSET = "equity_card.json"
-private val SpanishCo: Locale = Locale.forLanguageTag("es-CO")
 
 private sealed interface PanelState {
     data object Loading : PanelState
     data class Loaded(val card: EquityCard) : PanelState
-    data class Failed(val message: String) : PanelState
+    data class Failed(@StringRes val message: Int, val detail: String? = null) : PanelState
 }
 
 /** F3.1: Panel de Equidad del modelo instalado, en lenguaje sencillo. */
@@ -103,9 +106,9 @@ fun PanelScreen(
             }
             PanelState.Loaded(EquityCard.parse(json))
         } catch (error: IOException) {
-            PanelState.Failed("No hay una Tarjeta de Equidad instalada.")
+            PanelState.Failed(R.string.panel_card_missing)
         } catch (error: InvalidModelCardException) {
-            PanelState.Failed("La Tarjeta de Equidad no es válida: ${error.message}")
+            PanelState.Failed(R.string.panel_card_invalid, error.message.orEmpty())
         }
     }
 
@@ -117,22 +120,25 @@ fun PanelScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         LumaHeaderTitle(
-            title = "Panel de equidad",
+            title = stringResource(R.string.panel_title),
             modifier = Modifier.bleedHorizontal(20.dp),
             extendBelow = 40.dp,
             bottomPadding = 44.dp,
         )
         when (val current = state) {
             PanelState.Loading -> LumaCard(modifier = Modifier.pullUp(44.dp)) {
-                Text("Cargando métricas…", color = LumaPalette.Muted)
+                Text(stringResource(R.string.panel_loading), color = LumaPalette.Muted)
             }
             is PanelState.Failed -> LumaCard(modifier = Modifier.pullUp(44.dp)) {
-                Text(current.message, color = MaterialTheme.colorScheme.error)
+                Text(
+                    current.detail?.let { stringResource(current.message, it) } ?: stringResource(current.message),
+                    color = MaterialTheme.colorScheme.error,
+                )
             }
             is PanelState.Loaded -> EquityContent(current.card)
         }
         if (onBack != null) {
-            LumaSecondaryButton("Volver", onClick = onBack, modifier = Modifier.fillMaxWidth())
+            LumaSecondaryButton(stringResource(R.string.panel_back), onClick = onBack, modifier = Modifier.fillMaxWidth())
         }
     }
 }
@@ -161,7 +167,7 @@ private fun VerdictCard(card: EquityCard) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
-                "¿El modelo funciona igual de bien en todos los tonos de piel?",
+                stringResource(R.string.panel_question),
                 style = MaterialTheme.typography.bodyMedium,
                 color = LumaPalette.Muted,
             )
@@ -183,7 +189,7 @@ private fun VerdictCard(card: EquityCard) {
                     )
                 }
                 Text(
-                    if (card.isApproved) "Sí, cumple las reglas de equidad" else "Todavía no cumple las reglas de equidad",
+                    stringResource(if (card.isApproved) R.string.panel_verdict_yes else R.string.panel_verdict_no),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = LumaPalette.Navy,
@@ -191,8 +197,7 @@ private fun VerdictCard(card: EquityCard) {
                 )
             }
             Text(
-                "Detecta entre ${perHundred(lowest)} y ${perHundred(highest)} de cada 100 lesiones " +
-                    "malignas, según el tono de piel.",
+                stringResource(R.string.panel_detects_range, perHundred(lowest), perHundred(highest)),
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
@@ -202,10 +207,9 @@ private fun VerdictCard(card: EquityCard) {
 @Composable
 private fun DetectionSection(card: EquityCard) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 6.dp)) {
-        LumaSectionTitle("De cada 100 lesiones malignas, ¿cuántas detecta?")
+        LumaSectionTitle(stringResource(R.string.panel_detection_title))
         Text(
-            "La barra muestra cuántas detecta el modelo en cada tono de piel. " +
-                "La línea punteada es el mínimo exigido: ${perHundred(card.minGroupSensitivity)} de cada 100.",
+            stringResource(R.string.panel_detection_body, perHundred(card.minGroupSensitivity)),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -216,17 +220,20 @@ private fun DetectionSection(card: EquityCard) {
 @Composable
 private fun GroupDetection(group: GroupEquity, minimum: Float) {
     val meetsMinimum = group.sensitivity >= minimum
+    val toneName = skinToneName(group.group)
+    val description = stringResource(
+        R.string.panel_group_description,
+        toneName,
+        perHundred(group.sensitivity),
+        stringResource(if (meetsMinimum) R.string.panel_meets_minimum_sentence else R.string.panel_misses_minimum_sentence),
+    )
     Card(
         shape = LumaCardShape,
         colors = CardDefaults.cardColors(containerColor = Color.White),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = Modifier.lumaCard()
             .fillMaxWidth()
-            .semantics {
-                contentDescription = "${skinToneName(group.group)}: detecta ${perHundred(group.sensitivity)} " +
-                    "de cada 100 lesiones malignas. " +
-                    if (meetsMinimum) "Cumple el mínimo." else "No cumple el mínimo."
-            },
+            .semantics { contentDescription = description },
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -239,13 +246,13 @@ private fun GroupDetection(group: GroupEquity, minimum: Float) {
                 SkinSwatch(group.group)
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        skinToneName(group.group),
+                        toneName,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = LumaPalette.Navy,
                     )
                     Text(
-                        "Fitzpatrick ${group.group}",
+                        stringResource(R.string.panel_fitzpatrick, group.group),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -257,7 +264,7 @@ private fun GroupDetection(group: GroupEquity, minimum: Float) {
                         fontWeight = FontWeight.Bold,
                         color = LumaPalette.Navy,
                     )
-                    Text("de cada 100", style = MaterialTheme.typography.bodySmall, color = LumaPalette.Muted)
+                    Text(stringResource(R.string.panel_per_100), style = MaterialTheme.typography.bodySmall, color = LumaPalette.Muted)
                 }
             }
             ProportionBar(value = group.sensitivity, minimum = minimum)
@@ -270,7 +277,7 @@ private fun GroupDetection(group: GroupEquity, minimum: Float) {
             }
             StatusLine(
                 good = meetsMinimum,
-                text = if (meetsMinimum) "Cumple el mínimo" else "No llega al mínimo",
+                text = stringResource(if (meetsMinimum) R.string.panel_meets_minimum else R.string.panel_misses_minimum),
             )
         }
     }
@@ -283,7 +290,7 @@ private fun ProportionBar(value: Float, minimum: Float) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Box(modifier = Modifier.fillMaxWidth()) {
             Text(
-                "Mínimo ${perHundred(minimum)}",
+                stringResource(R.string.panel_minimum, perHundred(minimum)),
                 style = MaterialTheme.typography.labelSmall,
                 color = referenceColor,
                 modifier = Modifier
@@ -337,10 +344,9 @@ private fun GapSection(card: EquityCard) {
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            LumaSectionTitle("¿Hay diferencia entre tonos de piel?")
+            LumaSectionTitle(stringResource(R.string.panel_gap_title))
             Text(
-                "Entre el tono con más detección y el de menos hay ${points(card.gap)} puntos de " +
-                    "diferencia. El límite permitido es ${points(card.maxSensitivityGap)}.",
+                stringResource(R.string.panel_gap_body, points(card.gap), points(card.maxSensitivityGap)),
                 style = MaterialTheme.typography.bodyLarge,
             )
             Canvas(modifier = Modifier.fillMaxWidth().height(12.dp)) {
@@ -361,13 +367,13 @@ private fun GapSection(card: EquityCard) {
                 )
             }
             Text(
-                "Línea punteada: límite de ${points(card.maxSensitivityGap)} puntos",
+                stringResource(R.string.panel_gap_line, points(card.maxSensitivityGap)),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             StatusLine(
                 good = card.gap <= card.maxSensitivityGap,
-                text = if (card.gap <= card.maxSensitivityGap) "Dentro del límite" else "Supera el límite",
+                text = stringResource(if (card.gap <= card.maxSensitivityGap) R.string.panel_gap_within else R.string.panel_gap_over),
             )
             if (card.gapUpperBoundExceedsMax) {
                 Row(
@@ -381,9 +387,11 @@ private fun GapSection(card: EquityCard) {
                         modifier = Modifier.size(20.dp),
                     )
                     Text(
-                        "Ojo: el grupo de ${skinToneName(card.groups.minBy { it.malignant }.group).lowercase(SpanishCo)} " +
-                            "tiene menos casos, así que la diferencia real podría llegar hasta " +
-                            "${points(card.gapCiHigh)} puntos. Hacen falta más casos de ese grupo para confirmarlo.",
+                        stringResource(
+                            R.string.panel_gap_warning,
+                            skinToneShortName(card.groups.minBy { it.malignant }.group),
+                            points(card.gapCiHigh),
+                        ),
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }
@@ -394,10 +402,11 @@ private fun GapSection(card: EquityCard) {
 
 @Composable
 private fun TechnicalDetails(card: EquityCard) {
+    val cardTexts = rememberCardTexts()
     var expanded by rememberSaveable { mutableStateOf(false) }
     TextButton(onClick = { expanded = !expanded }) {
         Text(
-            if (expanded) "Ocultar detalles técnicos" else "Ver detalles técnicos",
+            stringResource(if (expanded) R.string.panel_hide_details else R.string.panel_show_details),
             color = LumaPalette.Navy,
             fontWeight = FontWeight.SemiBold,
         )
@@ -406,16 +415,26 @@ private fun TechnicalDetails(card: EquityCard) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         card.groups.forEach { group ->
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("Fitzpatrick ${group.group}", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.panel_fitzpatrick, group.group), style = MaterialTheme.typography.titleSmall)
                 Text(
-                    "Sensibilidad ${percent(group.sensitivity)} (IC 95 %: ${percent(group.ciLow)} – " +
-                        "${percent(group.ciHigh)}) · ${number(group.detected)} de ${number(group.malignant)} " +
-                        "malignos detectados, ${number(group.falseNegatives)} no detectados",
+                    stringResource(
+                        R.string.panel_sensitivity_line,
+                        percent(group.sensitivity),
+                        percent(group.ciLow),
+                        percent(group.ciHigh),
+                        number(group.detected),
+                        number(group.malignant),
+                        number(group.falseNegatives),
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                 )
                 Text(
-                    "Especificidad ${percent(group.specificity)} · No concluyentes " +
-                        "${percent(group.inconclusiveRate)} · ${number(group.images)} imágenes",
+                    stringResource(
+                        R.string.panel_specificity_line,
+                        percent(group.specificity),
+                        percent(group.inconclusiveRate),
+                        number(group.images),
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -423,15 +442,20 @@ private fun TechnicalDetails(card: EquityCard) {
             HorizontalDivider()
         }
         Text(
-            "Brecha ${points(card.gap)} puntos (IC 95 %: ${points(card.gapCiLow)} – ${points(card.gapCiHigh)}). " +
-                "Compuerta: ${card.gateReason}.",
+            stringResource(
+                R.string.panel_gap_ci,
+                points(card.gap),
+                points(card.gapCiLow),
+                points(card.gapCiHigh),
+                cardTexts.translate(card.gateReason),
+            ),
             style = MaterialTheme.typography.bodySmall,
         )
         Text(
             listOfNotNull(
-                "Modelo: ${card.model} · ${card.date}.",
-                card.evaluation,
-                "Son métricas de validación del modelo, no resultados de campo.",
+                stringResource(R.string.panel_model_line, cardTexts.translate(card.model), card.date),
+                card.evaluation?.let(cardTexts::translate),
+                stringResource(R.string.panel_validation_note),
             ).joinToString(" "),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -478,26 +502,45 @@ internal fun fitzpatrickGroup(group: String): FitzpatrickGroup? = when (group) {
     else -> null
 }
 
-internal fun skinToneName(group: String): String = when (group) {
-    "I-II" -> "Piel clara"
-    "III-IV" -> "Piel intermedia"
-    "V-VI" -> "Piel oscura"
-    else -> "Grupo $group"
+/** Nombre del tono de piel de un grupo Fitzpatrick ("Piel clara"); null si el grupo no se conoce. */
+@StringRes
+internal fun skinToneRes(group: String): Int? = when (group) {
+    "I-II" -> R.string.skin_light
+    "III-IV" -> R.string.skin_medium
+    "V-VI" -> R.string.skin_dark
+    else -> null
 }
+
+/** Forma corta para frases y etiquetas pequeñas ("clara"). */
+@StringRes
+internal fun skinToneShortRes(group: String): Int? = when (group) {
+    "I-II" -> R.string.skin_light_short
+    "III-IV" -> R.string.skin_medium_short
+    "V-VI" -> R.string.skin_dark_short
+    else -> null
+}
+
+@Composable
+internal fun skinToneName(group: String): String =
+    skinToneRes(group)?.let { stringResource(it) } ?: stringResource(R.string.skin_group, group)
+
+@Composable
+internal fun skinToneShortName(group: String): String =
+    skinToneShortRes(group)?.let { stringResource(it) } ?: group
 
 /** Proporción expresada como "N de cada 100", redondeada. */
 internal fun perHundred(value: Float): Int = (value * 100).roundToInt()
 
 private fun percent(value: Float): String =
-    NumberFormat.getPercentInstance(SpanishCo).apply {
+    NumberFormat.getPercentInstance(Locale.getDefault()).apply {
         minimumFractionDigits = 1
         maximumFractionDigits = 1
     }.format(value.toDouble())
 
 private fun points(value: Float): String =
-    NumberFormat.getNumberInstance(SpanishCo).apply {
+    NumberFormat.getNumberInstance(Locale.getDefault()).apply {
         minimumFractionDigits = 1
         maximumFractionDigits = 1
     }.format(value * 100.0)
 
-private fun number(value: Int): String = NumberFormat.getIntegerInstance(SpanishCo).format(value)
+private fun number(value: Int): String = NumberFormat.getIntegerInstance(Locale.getDefault()).format(value)

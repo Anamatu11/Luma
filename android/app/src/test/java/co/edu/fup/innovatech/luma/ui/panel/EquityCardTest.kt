@@ -1,5 +1,6 @@
 package co.edu.fup.innovatech.luma.ui.panel
 
+import co.edu.fup.innovatech.luma.testing.AppStrings
 import co.edu.fup.innovatech.luma.ml.InvalidModelCardException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
@@ -26,7 +27,9 @@ class EquityCardTest {
     fun plainLanguageHelpers() {
         assertEquals(94, perHundred(0.9375f))
         assertEquals(85, perHundred(0.8519f))
-        assertEquals("Piel oscura", skinToneName("V-VI"))
+        assertEquals("Piel oscura", AppStrings.spanish.get(skinToneRes("V-VI")!!))
+        assertEquals("Dark skin", AppStrings.english.get(skinToneRes("V-VI")!!))
+        assertEquals("oscura", AppStrings.spanish.get(skinToneShortRes("V-VI")!!))
         assertEquals(co.edu.fup.innovatech.luma.domain.model.FitzpatrickGroup.III_IV, fitzpatrickGroup("III-IV"))
     }
 

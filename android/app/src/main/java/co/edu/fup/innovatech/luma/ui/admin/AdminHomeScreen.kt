@@ -1,5 +1,9 @@
 package co.edu.fup.innovatech.luma.ui.admin
 
+import co.edu.fup.innovatech.luma.ui.i18n.labelRes
+import androidx.annotation.StringRes
+import co.edu.fup.innovatech.luma.R
+import androidx.compose.ui.res.stringResource
 import co.edu.fup.innovatech.luma.ui.components.LumaHeaderChip
 import co.edu.fup.innovatech.luma.ui.components.LumaPalette
 import co.edu.fup.innovatech.luma.ui.components.LumaTopBar
@@ -41,14 +45,13 @@ import co.edu.fup.innovatech.luma.domain.model.canAccess
 import co.edu.fup.innovatech.luma.ui.panel.PanelScreen
 
 private enum class AdminTab(
-    val title: String,
-    val label: String,
+    @StringRes val label: Int,
     val feature: RoleFeature,
 ) {
-    EQUITY("Equidad", "Equidad", RoleFeature.VIEW_EQUITY),
-    VERSIONS("Versiones", "Versiones", RoleFeature.VIEW_MODEL_VERSIONS),
-    USERS("Usuarios", "Usuarios", RoleFeature.MANAGE_USERS),
-    HEALTH_FACILITIES("Puestos de Salud", "Puestos", RoleFeature.VIEW_HEALTH_FACILITIES),
+    EQUITY(R.string.admin_tab_equity, RoleFeature.VIEW_EQUITY),
+    VERSIONS(R.string.admin_tab_versions, RoleFeature.VIEW_MODEL_VERSIONS),
+    USERS(R.string.admin_tab_users, RoleFeature.MANAGE_USERS),
+    HEALTH_FACILITIES(R.string.admin_tab_facilities, RoleFeature.VIEW_HEALTH_FACILITIES),
 }
 
 @Composable
@@ -79,22 +82,22 @@ fun AdminHomeScreen(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             LumaTopBar {
-                LumaHeaderChip(text = session.role.displayName, dotColor = LumaPalette.Online)
+                LumaHeaderChip(text = stringResource(session.role.labelRes()), dotColor = LumaPalette.Online)
                 if (isOidcAuthenticated) {
                     LumaHeaderChip(
-                        text = "Salir",
+                        text = stringResource(R.string.admin_sign_out_chip),
                         icon = Icons.AutoMirrored.Outlined.Logout,
-                        description = "Cerrar sesión",
+                        description = stringResource(R.string.common_sign_out),
                         onClick = onSignOut,
                     )
                 } else {
-                    LumaHeaderChip(text = "Perfil de prueba")
+                    LumaHeaderChip(text = stringResource(R.string.admin_test_profile))
                 }
             }
         },
         bottomBar = {
             LumaBottomBar(
-                items = tabs.map { BottomBarItem(it.label, it.icon()) },
+                items = tabs.map { BottomBarItem(stringResource(it.label), it.icon()) },
                 selectedIndex = tabs.indexOf(selectedTab).coerceAtLeast(0),
                 onSelect = { selectedTab = tabs[it] },
             )

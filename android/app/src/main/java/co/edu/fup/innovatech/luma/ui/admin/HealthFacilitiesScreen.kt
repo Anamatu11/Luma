@@ -1,5 +1,9 @@
 package co.edu.fup.innovatech.luma.ui.admin
 
+import androidx.annotation.StringRes
+import androidx.compose.ui.res.pluralStringResource
+import co.edu.fup.innovatech.luma.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import co.edu.fup.innovatech.luma.ui.components.LumaCard
 import co.edu.fup.innovatech.luma.ui.components.LumaPalette
@@ -88,6 +92,7 @@ import java.util.Locale
 private val SeriesBlue = Color(0xFF257DE0)
 private val Track = Color(0xFFE7E7E7)
 private val CardOutline = Color(0xFFE1E4E8)
+/** Los municipios son nombres propios en español: se ordenan con las reglas del español. */
 private val SpanishCo: Locale = Locale.forLanguageTag("es-CO")
 
 /** Rango de fechas de consulta de F3.2, en días locales completos (ambos incluidos). */
@@ -101,9 +106,9 @@ internal data class DateRange(val from: LocalDate, val to: LocalDate) {
         from.atStartOfDay(zone).toInstant() to to.plusDays(1).atStartOfDay(zone).toInstant().minusMillis(1)
 
     /** Texto corto para el filtro; el año solo aparece si no es el año en curso. */
-    fun label(currentYear: Int = LocalDate.now().year): String {
-        val short = DateTimeFormatter.ofPattern("d MMM", SpanishCo)
-        val long = DateTimeFormatter.ofPattern("d MMM yy", SpanishCo)
+    fun label(currentYear: Int = LocalDate.now().year, locale: Locale = Locale.getDefault()): String {
+        val short = DateTimeFormatter.ofPattern("d MMM", locale)
+        val long = DateTimeFormatter.ofPattern("d MMM yy", locale)
         val format = if (from.year == currentYear && to.year == currentYear) short else long
         return "${from.format(format)} – ${to.format(format)}".replace(".", "")
     }
@@ -121,9 +126,9 @@ internal data class DateRange(val from: LocalDate, val to: LocalDate) {
 
 private sealed interface FacilitiesState {
     data object Loading : FacilitiesState
-    data class Loaded(val groups: List<MunicipalityGroup>, val totals: Totals, val uniquePeopleLabel: String) :
+    data class Loaded(val groups: List<MunicipalityGroup>, val totals: Totals, val uniquePeopleLabel: String?) :
         FacilitiesState
-    data class Message(val text: String, val canRetry: Boolean) : FacilitiesState
+    data class Message(@StringRes val text: Int, val canRetry: Boolean, val httpCode: Int? = null) : FacilitiesState
 }
 
 /** F3.2: casos por municipio y Puesto de Salud, solo para el Administrador. */
@@ -143,7 +148,7 @@ fun HealthFacilitiesScreen(
 
     LaunchedEffect(fromDay, toDay, reloads, repository) {
         if (repository == null) {
-            state = FacilitiesState.Message("Configura la URL de la API para ver los Puestos de Salud.", false)
+            state = FacilitiesState.Message(R.string.admin_error_api_not_configured_sites, false)
             return@LaunchedEffect
         }
         state = FacilitiesState.Loading
@@ -152,18 +157,11 @@ fun HealthFacilitiesScreen(
             is FacilitySummaryResult.Loaded -> FacilitiesState.Loaded(
                 groups = groupByMunicipality(result.facilities),
                 totals = Totals.of(result.facilities),
-                uniquePeopleLabel = result.facilities.firstOrNull()?.uniquePeopleLabel ?: "No disponible",
+                uniquePeopleLabel = result.facilities.firstOrNull()?.uniquePeopleLabel,
             )
-            FacilitySummaryResult.SignInRequired -> FacilitiesState.Message(
-                "Inicia sesión con una cuenta de Administrador para ver las métricas. " +
-                    "Los perfiles de prueba no consultan la API.",
-                canRetry = false,
-            )
-            FacilitySummaryResult.Forbidden -> FacilitiesState.Message(
-                "Tu cuenta no tiene permiso de Administrador en LUMA.",
-                canRetry = false,
-            )
-            is FacilitySummaryResult.Unavailable -> FacilitiesState.Message(result.message, canRetry = true)
+            FacilitySummaryResult.SignInRequired -> FacilitiesState.Message(R.string.admin_error_sign_in_metrics, canRetry = false)
+            FacilitySummaryResult.Forbidden -> FacilitiesState.Message(R.string.admin_error_not_admin, canRetry = false)
+            is FacilitySummaryResult.Unavailable -> FacilitiesState.Message(result.message, canRetry = true, result.httpCode)
         }
     }
 
@@ -175,7 +173,7 @@ fun HealthFacilitiesScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         LumaHeaderTitle(
-            title = "Puestos de Salud",
+            title = stringResource(R.string.sites_title),
             modifier = Modifier.bleedHorizontal(20.dp),
             extendBelow = 40.dp,
             bottomPadding = 44.dp,
@@ -183,7 +181,7 @@ fun HealthFacilitiesScreen(
         val municipalities = remember { CAUCA_MUNICIPALITIES.values.sortedWith(SpanishCollator) }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth().pullUp(46.dp)) {
             FilterField(
-                label = "Fechas",
+                label = stringResource(R.string.sites_filter_dates),
                 value = range.label(),
                 icon = Icons.Outlined.CalendarMonth,
                 onClick = { showDatePicker = true },
@@ -215,9 +213,13 @@ fun HealthFacilitiesScreen(
             FacilitiesState.Loading -> CircularProgressIndicator(color = LumaPalette.Navy)
             is FacilitiesState.Message -> {
                 LumaCard {
-                    Text(current.text, style = MaterialTheme.typography.bodyMedium, color = LumaPalette.Muted)
+                    Text(
+                        current.httpCode?.let { stringResource(current.text, it) } ?: stringResource(current.text),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = LumaPalette.Muted,
+                    )
                     if (current.canRetry) {
-                        LumaPrimaryButton("Reintentar", onClick = { reloads++ }, height = 46.dp)
+                        LumaPrimaryButton(stringResource(R.string.admin_retry), onClick = { reloads++ }, height = 46.dp)
                     }
                 }
             }
@@ -232,18 +234,21 @@ fun HealthFacilitiesScreen(
                 SummaryCard(selectedTotals, current.uniquePeopleLabel)
                 if (visible.isEmpty()) {
                     Text(
-                        if (municipality == null) "No hay casos recibidos entre estas fechas."
-                        else "No hay casos de $municipality entre estas fechas.",
+                        if (municipality == null) {
+                            stringResource(R.string.sites_no_cases)
+                        } else {
+                            stringResource(R.string.sites_no_cases_in, municipality.orEmpty())
+                        },
                         style = MaterialTheme.typography.bodyMedium,
                         color = LumaPalette.Muted,
                     )
                 } else {
                     LumaSectionTitle(
                         when {
-                            municipality != null -> "Sedes de $municipality"
+                            municipality != null -> stringResource(R.string.sites_sites_of, municipality.orEmpty())
                             current.groups.size > TOP_MUNICIPALITIES && !showAll ->
-                                "Municipios con más casos"
-                            else -> "Por municipio"
+                                stringResource(R.string.sites_top_municipalities)
+                            else -> stringResource(R.string.sites_by_municipality)
                         },
                     )
                     visible.forEach { group ->
@@ -252,22 +257,25 @@ fun HealthFacilitiesScreen(
                     if (municipality == null && current.groups.size > TOP_MUNICIPALITIES) {
                         TextButton(onClick = { showAll = !showAll }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
                             Text(
-                                if (showAll) "Ver solo los $TOP_MUNICIPALITIES con más casos"
-                                else "Ver los ${current.groups.size} municipios",
+                                if (showAll) {
+                                    stringResource(R.string.sites_show_top, TOP_MUNICIPALITIES)
+                                } else {
+                                    stringResource(R.string.sites_show_all, current.groups.size)
+                                },
                                 color = LumaPalette.Navy,
                                 fontWeight = FontWeight.SemiBold,
                             )
                         }
                     }
                 }
-                LumaSecondaryButton("Actualizar", onClick = { reloads++ }, height = 46.dp, modifier = Modifier.fillMaxWidth())
+                LumaSecondaryButton(stringResource(R.string.admin_refresh), onClick = { reloads++ }, height = 46.dp, modifier = Modifier.fillMaxWidth())
             }
         }
     }
 }
 
 @Composable
-private fun SummaryCard(totals: Totals, uniquePeopleLabel: String) {
+private fun SummaryCard(totals: Totals, uniquePeopleLabel: String?) {
     Card(
         shape = LumaCardShape,
         colors = CardDefaults.cardColors(containerColor = Color.White),
@@ -279,9 +287,9 @@ private fun SummaryCard(totals: Totals, uniquePeopleLabel: String) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                BigNumber(totals.received, "Casos recibidos", Modifier.weight(1f))
-                BigNumber(totals.pendingReview, "Pendientes de revisión", Modifier.weight(1f))
-                BigNumber(totals.reviewed, "Validados por dermatólogo", Modifier.weight(1f))
+                BigNumber(totals.received, stringResource(R.string.sites_received), Modifier.weight(1f))
+                BigNumber(totals.pendingReview, stringResource(R.string.sites_pending_review), Modifier.weight(1f))
+                BigNumber(totals.reviewed, stringResource(R.string.sites_validated), Modifier.weight(1f))
             }
             ReviewedBar(reviewed = totals.reviewed, received = totals.received)
             HorizontalDivider(color = LumaPalette.Divider)
@@ -297,14 +305,16 @@ private fun SummaryCard(totals: Totals, uniquePeopleLabel: String) {
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
-                        "Personas atendidas: $uniquePeopleLabel",
+                        stringResource(
+                            R.string.sites_people,
+                            uniquePeopleLabel ?: stringResource(R.string.admin_not_available),
+                        ),
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = LumaPalette.Navy,
                     )
                     Text(
-                        "Un caso no equivale a una persona: una misma persona puede tener varios casos. " +
-                            "Se mostrará cuando exista un método anonimizado aprobado.",
+                        stringResource(R.string.sites_people_note),
                         style = MaterialTheme.typography.bodySmall,
                         color = LumaPalette.Muted,
                     )
@@ -332,17 +342,14 @@ private fun BigNumber(value: Int, label: String, modifier: Modifier = Modifier) 
 @Composable
 private fun ReviewedBar(reviewed: Int, received: Int) {
     val fraction = if (received == 0) 0f else reviewed.toFloat() / received
+    val description = stringResource(R.string.sites_validated_description, reviewed, received)
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         LumaProgressBar(
             fraction = fraction,
-            modifier = Modifier.semantics { contentDescription = "$reviewed de $received casos validados" },
+            modifier = Modifier.semantics { contentDescription = description },
         )
         Text(
-            if (received == 1) {
-                "${number(reviewed)} de 1 caso ya fue validado"
-            } else {
-                "${number(reviewed)} de ${number(received)} casos ya fueron validados"
-            },
+            pluralStringResource(R.plurals.sites_reviewed_progress, received, reviewed, received),
             style = MaterialTheme.typography.bodySmall,
             color = LumaPalette.Muted,
         )
@@ -367,21 +374,22 @@ private fun MunicipalityCard(group: MunicipalityGroup, startExpanded: Boolean = 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        group.municipality,
+                        municipalityLabel(group.municipality),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = LumaPalette.Navy,
                     )
                     Text(
-                        "${group.facilities.size} ${if (group.facilities.size == 1) "sede" else "sedes"} · " +
-                            plural(group.totals.received, "caso", "casos"),
+                        pluralStringResource(R.plurals.count_sites, group.facilities.size, group.facilities.size) +
+                            " · " +
+                            pluralStringResource(R.plurals.count_cases, group.totals.received, group.totals.received),
                         style = MaterialTheme.typography.bodySmall,
                         color = LumaPalette.Muted,
                     )
                 }
                 Icon(
                     if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
-                    contentDescription = if (expanded) "Ocultar sedes" else "Ver sedes",
+                    contentDescription = stringResource(if (expanded) R.string.sites_hide else R.string.sites_show),
                     tint = LumaPalette.Navy,
                 )
             }
@@ -409,21 +417,20 @@ private fun FacilityDetail(facility: FacilitySummary) {
         )
         facility.healthFacilityCode?.let {
             Text(
-                "Código REPS $it",
+                stringResource(R.string.sites_reps_code, it),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         Text(
-            "${plural(facility.received, "recibido", "recibidos")} · " +
-                "${plural(facility.pendingReview, "pendiente", "pendientes")} · " +
-                plural(facility.reviewed, "validado", "validados"),
+            pluralStringResource(R.plurals.count_received, facility.received, facility.received) + " · " +
+                pluralStringResource(R.plurals.count_pending, facility.pendingReview, facility.pendingReview) + " · " +
+                pluralStringResource(R.plurals.count_validated, facility.reviewed, facility.reviewed),
             style = MaterialTheme.typography.bodySmall,
         )
         if (facility.reviewed > 0) {
             Text(
-                "El dermatólogo confirmó el resultado del modelo en ${number(facility.confirmed)} " +
-                    "y lo corrigió en ${number(facility.corrected)}.",
+                stringResource(R.string.sites_confirmed_corrected, number(facility.confirmed), number(facility.corrected)),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -434,12 +441,15 @@ private fun FacilityDetail(facility: FacilitySummary) {
 @Composable
 private fun CountsLine(pending: Int, reviewed: Int) {
     Text(
-        "${plural(pending, "pendiente", "pendientes")} de revisión · ${plural(reviewed, "validado", "validados")}",
+        stringResource(
+            R.string.sites_pending_of_review,
+            pluralStringResource(R.plurals.count_pending, pending, pending),
+            pluralStringResource(R.plurals.count_validated, reviewed, reviewed),
+        ),
         style = MaterialTheme.typography.bodyMedium,
     )
 }
 
-internal const val ALL_MUNICIPALITIES = "Todos los municipios"
 internal const val TOP_MUNICIPALITIES = 3
 
 /** Municipios a mostrar: el elegido, o los 3 con más casos salvo que se pidan todos. */
@@ -466,11 +476,12 @@ private fun FilterField(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val description = stringResource(R.string.sites_filter_description, label, value)
     Box(
         modifier = modifier
             .lumaCard(RoundedCornerShape(18.dp))
             .clickable(onClick = onClick)
-            .semantics { contentDescription = "$label: $value. Toca para cambiar." },
+            .semantics { contentDescription = description },
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
@@ -503,8 +514,8 @@ private fun MunicipalityFilter(
     var open by remember { mutableStateOf(false) }
     Box(modifier = modifier) {
         FilterField(
-            label = "Municipio",
-            value = selected ?: "Todos",
+            label = stringResource(R.string.sites_filter_municipality),
+            value = selected ?: stringResource(R.string.users_all),
             icon = Icons.Outlined.KeyboardArrowDown,
             onClick = { open = true },
             modifier = Modifier.fillMaxWidth(),
@@ -516,7 +527,7 @@ private fun MunicipalityFilter(
             modifier = Modifier.heightIn(max = 360.dp),
         ) {
             DropdownMenuItem(
-                text = { Text(ALL_MUNICIPALITIES, fontWeight = FontWeight.Medium) },
+                text = { Text(stringResource(R.string.sites_all_municipalities), fontWeight = FontWeight.Medium) },
                 onClick = {
                     open = false
                     onSelect(null)
@@ -563,16 +574,16 @@ internal fun DateRangeDialog(
             TextButton(
                 onClick = { if (start != null && end != null) onConfirm(DateRange.fromPickerMillis(start, end)) },
                 enabled = start != null && end != null,
-            ) { Text("Aplicar") }
+            ) { Text(stringResource(R.string.date_apply)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.admin_cancel)) } },
     ) {
         DateRangePicker(
             state = pickerState,
             colors = colors,
             title = {
                 Text(
-                    "Elige desde y hasta qué fecha",
+                    stringResource(R.string.date_pick_range),
                     style = MaterialTheme.typography.titleMedium,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 4.dp),
@@ -580,7 +591,11 @@ internal fun DateRangeDialog(
             },
             headline = {
                 Text(
-                    pickerHeadline(start, end),
+                    when {
+                        start == null -> stringResource(R.string.date_pick_start)
+                        end == null -> stringResource(R.string.date_pick_end, pickerDayLabel(start))
+                        else -> "${pickerDayLabel(start)} – ${pickerDayLabel(end)}"
+                    },
                     style = MaterialTheme.typography.headlineSmall,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
@@ -592,19 +607,14 @@ internal fun DateRangeDialog(
     }
 }
 
-/** Rango elegido en el calendario, o qué falta por elegir. */
-internal fun pickerHeadline(startMillis: Long?, endMillis: Long?): String {
-    val format = DateTimeFormatter.ofPattern("d MMM yyyy", SpanishCo)
-    fun day(millis: Long) = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
-        .format(format).replace(".", "")
-    return when {
-        startMillis == null -> "Elige la fecha inicial"
-        endMillis == null -> "${day(startMillis)} – elige la final"
-        else -> "${day(startMillis)} – ${day(endMillis)}"
-    }
-}
+/** Día elegido en el calendario (medianoche UTC), como "16 nov 2026" o "16 Nov 2026". */
+internal fun pickerDayLabel(millis: Long, locale: Locale = Locale.getDefault()): String =
+    Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
+        .format(DateTimeFormatter.ofPattern("d MMM yyyy", locale)).replace(".", "")
 
-internal fun plural(value: Int, singular: String, pluralForm: String): String =
-    "${number(value)} ${if (value == 1) singular else pluralForm}"
+/** Municipio para mostrar; las sedes sin municipio identificado se agrupan aparte. */
+@Composable
+private fun municipalityLabel(municipality: String): String =
+    if (municipality == UNKNOWN_MUNICIPALITY) stringResource(R.string.sites_unknown_municipality) else municipality
 
-private fun number(value: Int): String = NumberFormat.getIntegerInstance(SpanishCo).format(value)
+private fun number(value: Int): String = NumberFormat.getIntegerInstance(Locale.getDefault()).format(value)
