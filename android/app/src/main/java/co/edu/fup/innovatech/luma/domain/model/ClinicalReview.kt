@@ -27,7 +27,14 @@ data class ReviewQueueFilter(
     val healthFacility: String? = null,
     val predictedClass: LesionClass? = null,
     val fitzpatrickGroup: FitzpatrickGroup? = null,
-    val sortBy: ReviewQueueSort = ReviewQueueSort.PRIORITY,
+    // La cola se muestra del caso más reciente al más antiguo; los sospechosos de malignidad
+    // siguen resaltados en su tarjeta.
+    val sortBy: ReviewQueueSort = ReviewQueueSort.RECEIVED_DATE,
+    /** Municipio de la sede (catálogo REPS); null = todos. */
+    val municipality: String? = null,
+    /** Rango de fecha de recepción, en días locales e incluidos ambos extremos; null = sin límite. */
+    val receivedFrom: java.time.LocalDate? = null,
+    val receivedTo: java.time.LocalDate? = null,
 )
 
 /**
