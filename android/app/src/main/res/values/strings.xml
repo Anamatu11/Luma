@@ -677,4 +677,198 @@
     <string name="panel_gap_ci">Brecha %1$s puntos (IC 95 %%: %2$s – %3$s). Compuerta: %4$s.</string>
     <string name="panel_model_line">Modelo: %1$s · %2$s.</string>
     <string name="panel_validation_note">Son métricas de validación del modelo, no resultados de campo.</string>
+
+    <!-- Especialista: valores clínicos -->
+    <string name="lesion_benign">Benigno</string>
+    <string name="lesion_non_neoplastic">No neoplásico</string>
+    <string name="evolution_under_1_month">&lt; 1 mes</string>
+    <string name="evolution_1_to_6_months">1–6 meses</string>
+    <string name="evolution_over_6_months">&gt; 6 meses</string>
+    <string name="evolution_unknown">No sabe</string>
+    <string name="review_sex_female">Mujer</string>
+    <string name="review_sex_male">Hombre</string>
+    <string name="review_sex_undisclosed">Prefiere no decir</string>
+    <string name="outcome_confirmed">Confirmó la predicción</string>
+    <string name="outcome_corrected">Corregido</string>
+    <string name="outcome_filter_confirmed">Confirmados</string>
+    <string name="outcome_filter_corrected">Corregidos</string>
+    <string name="review_comparison_confirmed">Confirmó la predicción · Fitzpatrick %1$s</string>
+    <string name="review_comparison_corrected">App: %1$s → %2$s · Fitzpatrick %3$s</string>
+    <string name="review_app_change">App: %1$s → %2$s</string>
+    <string name="review_change">%1$s → %2$s</string>
+    <string name="review_fitzpatrick">Fitzpatrick %1$s</string>
+    <string name="review_fitzpatrick_pending">Fitzpatrick por validar</string>
+    <string name="review_case_number">Caso #%1$s</string>
+    <string name="review_case_header">Caso #%1$s · %2$s</string>
+
+    <!-- Especialista: errores del servicio -->
+    <string name="review_error_empty_image">La imagen recibida está vacía.</string>
+    <string name="review_error_photo_gone">La fotografía ya no está disponible.</string>
+    <string name="review_error_photo_http">No fue posible descargar la fotografía (%1$d).</string>
+    <string name="review_error_photo_network">Error de red al descargar la fotografía.</string>
+    <string name="review_error_choose_fitzpatrick">Elige el grupo Fitzpatrick para guardar.</string>
+    <string name="review_error_choose_action">Elige la acción sugerida para el promotor.</string>
+    <string name="review_error_no_research_consent">El caso no cuenta con consentimiento de investigación.</string>
+    <string name="review_error_case_missing">El caso solicitado no existe.</string>
+    <string name="review_error_already_reviewed">Este caso ya cuenta con una revisión registrada.</string>
+    <string name="review_error_invalid">Datos de revisión no válidos o sin consentimiento.</string>
+    <string name="review_error_unexpected">Respuesta inesperada del servidor.</string>
+    <string name="review_image_not_connected">Servicio de imágenes no conectado</string>
+    <string name="review_image_sign_in">Inicia sesión OIDC para ver la fotografía</string>
+    <string name="review_image_forbidden">Tu rol no tiene permiso para ver esta imagen</string>
+    <string name="review_submit_not_connected">El servicio de revisiones aún no está conectado.</string>
+    <string name="review_submit_session_expired">Tu sesión expiró. Inicia sesión de nuevo para guardar.</string>
+    <string name="review_submit_forbidden">Tu cuenta no tiene permisos para registrar revisiones.</string>
+
+    <!-- Especialista: inicio y perfil -->
+    <string name="specialist_eyebrow">Dermatología especializada</string>
+    <string name="specialist_tab_queue">Cola</string>
+    <string name="specialist_tab_reviewed">Revisados</string>
+    <string name="specialist_tab_profile">Perfil</string>
+    <string name="specialist_role_chip">Revisor clínico</string>
+    <string name="specialist_greeting">Hola, Dr. %1$s</string>
+    <string name="specialist_no_reviews">Sin revisiones</string>
+    <string name="specialist_agreement">%1$d de %2$d (%3$d %%)</string>
+    <string name="specialist_sign_in">Iniciar sesión</string>
+    <string name="specialist_queue_section">Cola de revisión</string>
+    <string name="specialist_pending">Casos pendientes</string>
+    <string name="specialist_suspected_malignant">Con sospecha de malignidad</string>
+    <string name="specialist_activity">Mi actividad reciente</string>
+    <string name="specialist_reviewed">Casos revisados</string>
+    <string name="specialist_agreement_label">Coincidencia con la app</string>
+    <string name="specialist_training_candidates">Candidatos a entrenamiento</string>
+    <string name="specialist_last_review">Última revisión</string>
+    <string name="specialist_no_name">El nombre del paciente no llega a la revisión: solo la foto y los datos clínicos.</string>
+    <string name="specialist_audited">Cada revisión queda registrada con tu usuario.</string>
+
+    <!-- Especialista: cola de revisión -->
+    <string name="queue_loading_title">Consultando bandeja de revisión…</string>
+    <string name="queue_loading_body">Recuperando casos sincronizados desde los puestos de salud.</string>
+    <string name="queue_not_connected_title">Servicio de revisión clínica no conectado</string>
+    <string name="queue_not_connected_body">La bandeja mostrará únicamente casos reales sincronizados cuando se conecten los endpoints /api/v1/reviews en el Sprint 2.</string>
+    <string name="queue_check_again">Verificar de nuevo</string>
+    <string name="queue_sign_in_title">Sesión OIDC requerida para consultar casos</string>
+    <string name="queue_sign_in_body">Estás viendo el diseño en modo de prueba local. Para consultar casos reales del servidor inicia sesión con una cuenta Especialista.</string>
+    <string name="queue_restricted_title">Acceso restringido</string>
+    <string name="queue_restricted_body">Esta bandeja es exclusiva para cuentas habilitadas con el rol Especialista.</string>
+    <string name="queue_error_title">No fue posible cargar la cola</string>
+    <string name="queue_retry">Reintentar</string>
+    <string name="queue_no_match_title">Sin coincidencias para estos filtros</string>
+    <string name="queue_no_match_body">Ningún caso pendiente coincide con la combinación actual de municipio, fecha, clase predicha y grupo Fitzpatrick.</string>
+    <string name="queue_clear_filters">Limpiar filtros</string>
+    <string name="queue_empty_title">No hay casos pendientes por revisar</string>
+    <string name="queue_empty_body">Cuando un puesto de salud sincronice nuevos casos aparecerán aquí.</string>
+    <string name="queue_refresh">Actualizar</string>
+    <string name="queue_loading_short">Cargando cola…</string>
+    <string name="queue_no_service">Sin conexión al servicio</string>
+    <string name="queue_preview">Vista previa sin datos</string>
+    <string name="queue_forbidden">Permiso insuficiente</string>
+    <string name="queue_connection_error">Error de conexión</string>
+    <string name="queue_title">Cola de revisión</string>
+    <string name="queue_municipality">Municipio</string>
+    <string name="queue_search_municipality">Buscar municipio</string>
+    <string name="queue_date">Fecha</string>
+    <string name="queue_clear_date">Quitar filtro de fecha</string>
+    <string name="queue_predicted_class">Clase predicha</string>
+    <string name="queue_all_classes">Todas</string>
+    <string name="queue_skin_tone">Tono de piel (Fitzpatrick)</string>
+    <string name="queue_all">Todos</string>
+    <string name="queue_prediction">%1$s %2$s</string>
+    <string name="queue_inconclusive_prediction">No concluyente (Maligno %1$s)</string>
+
+    <!-- Especialista: conteos -->
+    <plurals name="queue_cases_to_review">
+        <item quantity="one">%1$d caso por revisar</item>
+        <item quantity="many">%1$d casos por revisar</item>
+        <item quantity="other">%1$d casos por revisar</item>
+    </plurals>
+    <plurals name="reviewed_cases_count">
+        <item quantity="one">%1$d caso revisado</item>
+        <item quantity="many">%1$d casos revisados</item>
+        <item quantity="other">%1$d casos revisados</item>
+    </plurals>
+    <plurals name="reviewed_corrected_count">
+        <item quantity="one">%1$d corregido</item>
+        <item quantity="many">%1$d corregidos</item>
+        <item quantity="other">%1$d corregidos</item>
+    </plurals>
+    <plurals name="confirmation_remaining">
+        <item quantity="one">Queda %1$d caso por revisar</item>
+        <item quantity="many">Quedan %1$d casos por revisar</item>
+        <item quantity="other">Quedan %1$d casos por revisar</item>
+    </plurals>
+
+    <!-- Especialista: revisados -->
+    <string name="reviewed_loading_title">Consultando historial de revisiones…</string>
+    <string name="reviewed_loading_body">Recuperando dictámenes registrados en el servidor.</string>
+    <string name="reviewed_not_connected_title">Servicio de historial no conectado</string>
+    <string name="reviewed_not_connected_body">Configura la conexión al API de LUMA para consultar casos revisados.</string>
+    <string name="reviewed_sign_in_title">Sesión OIDC requerida para ver revisados</string>
+    <string name="reviewed_sign_in_body">Inicia sesión con una cuenta Especialista para consultar el historial auditado.</string>
+    <string name="reviewed_restricted_body">El historial de revisiones clínicas solo está disponible para Especialistas.</string>
+    <string name="reviewed_error_title">No fue posible cargar el historial</string>
+    <string name="reviewed_no_match_body">Ningún caso revisado coincide con la combinación actual de filtros.</string>
+    <string name="reviewed_empty_title">Aún no hay casos revisados</string>
+    <string name="reviewed_empty_body">Cada caso que valides en la cola aparecerá aquí con su comparación frente al modelo.</string>
+    <string name="reviewed_showing_recent">Se muestran los %1$d más recientes de %2$d. Usa los filtros para encontrar otros casos.</string>
+    <string name="reviewed_filtered_count">%1$d de %2$d casos</string>
+    <string name="reviewed_summary">%1$s · %2$s</string>
+    <string name="reviewed_loading_short">Cargando historial…</string>
+    <string name="reviewed_preview">Modo vista previa sin datos remotos</string>
+    <string name="reviewed_title">Revisados</string>
+    <string name="reviewed_filter_facility">Puesto de salud</string>
+    <string name="reviewed_search_facility">Buscar puesto de salud</string>
+    <string name="reviewed_filter_class">Clasificación</string>
+    <string name="reviewed_filter_outcome">Resultado</string>
+    <string name="reviewed_filter_tone">Tono de piel</string>
+
+    <!-- Especialista: revisión del caso -->
+    <string name="review_back_to_queue">Volver a la cola</string>
+    <string name="review_missing_fitzpatrick">el grupo Fitzpatrick</string>
+    <string name="review_missing_action">la acción sugerida</string>
+    <string name="review_missing_join"> y </string>
+    <string name="review_choose_to_save">Elige %1$s para guardar</string>
+    <string name="review_skip">Omitir por ahora</string>
+    <string name="review_saving">Guardando…</string>
+    <string name="review_save">Guardar revisión</string>
+    <string name="review_photo">Fotografía clínica · %1$s</string>
+    <string name="review_no_image">Sin imagen adjunta o retirada tras política de privacidad</string>
+    <string name="review_decode_error">No fue posible decodificar la imagen recibida</string>
+    <string name="review_sign_in_photo">Inicia sesión OIDC para descargar la foto por canal autenticado</string>
+    <string name="review_photo_unavailable">Fotografía no disponible en el servidor</string>
+    <string name="review_pinch">Pellizca para ampliar</string>
+    <string name="review_zoom">%1$.1f×</string>
+    <string name="review_anonymous_data">Datos anónimos del caso</string>
+    <string name="review_zone">Zona</string>
+    <string name="review_evolution">Evolución</string>
+    <string name="review_age_sex">Edad · sexo</string>
+    <string name="review_received">Recibido</string>
+    <string name="review_app_result">Resultado de la app</string>
+    <string name="review_inconclusive">Resultado orientativo no concluyente (baja certeza)</string>
+    <string name="review_yours">Tu revisión</string>
+    <string name="review_clinical_label">Etiqueta clínica (preseleccionada con la predicción)</string>
+    <string name="review_fitzpatrick_required">Grupo Fitzpatrick (obligatorio)</string>
+    <string name="review_action_required">Acción sugerida para el promotor (obligatorio)</string>
+    <string name="review_action_note">El promotor la verá para orientar a la persona. No es diagnóstico ni remisión: el médico general decide en la consulta.</string>
+    <string name="review_comment">Comentario clínico (opcional)</string>
+    <string name="review_comment_placeholder">Hallazgos, sugerencia de conducta…</string>
+    <string name="review_comment_counter">%1$d / %2$d · No incluir datos personales</string>
+    <string name="review_training_candidate">Candidato para entrenamiento</string>
+    <string name="review_training_note">Tu revisión no reentrena el modelo automáticamente.</string>
+    <string name="review_training_unavailable">No disponible: el paciente no autorizó uso en investigación.</string>
+
+    <!-- Especialista: confirmación -->
+    <string name="confirmation_none_left">No quedan más casos por revisar en la cola</string>
+    <string name="confirmation_next">Siguiente caso</string>
+    <string name="confirmation_saved">Revisión guardada</string>
+    <string name="confirmation_audited">El dictamen quedó registrado de forma auditable.</string>
+    <string name="confirmation_final_label">Etiqueta final</string>
+    <string name="confirmation_vs_app">Frente a la app</string>
+    <string name="confirmation_change">Cambio registrado</string>
+    <string name="confirmation_fitzpatrick">Fitzpatrick</string>
+    <string name="confirmation_action">Acción para el promotor</string>
+    <string name="confirmation_training_queue">Cola de entrenamiento</string>
+    <string name="confirmation_training_yes">Candidato registrado</string>
+    <string name="confirmation_training_no">No incluido</string>
+    <string name="confirmation_comment">Comentario clínico</string>
 </resources>

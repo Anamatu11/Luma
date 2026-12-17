@@ -1,5 +1,11 @@
 package co.edu.fup.innovatech.luma.ui.review
 
+import co.edu.fup.innovatech.luma.ui.i18n.labelRes
+import androidx.compose.ui.res.pluralStringResource
+import co.edu.fup.innovatech.luma.ui.i18n.asString
+import co.edu.fup.innovatech.luma.ui.i18n.UiText
+import co.edu.fup.innovatech.luma.R
+import androidx.compose.ui.res.stringResource
 import co.edu.fup.innovatech.luma.ui.components.LumaTag
 import co.edu.fup.innovatech.luma.ui.components.LumaStatusChip
 import androidx.compose.material.icons.Icons
@@ -111,8 +117,8 @@ internal fun ReviewedHistoryScreen(
             ReviewedHistoryUiState.Loading -> {
                 item {
                     StatusMessageCard(
-                        title = "Consultando historial de revisiones…",
-                        body = "Recuperando dictámenes registrados en el servidor.",
+                        title = stringResource(R.string.reviewed_loading_title),
+                        body = stringResource(R.string.reviewed_loading_body),
                         showProgress = true,
                     )
                 }
@@ -120,9 +126,9 @@ internal fun ReviewedHistoryScreen(
             ReviewedHistoryUiState.ServiceNotConnected -> {
                 item {
                     StatusMessageCard(
-                        title = "Servicio de historial no conectado",
-                        body = "Configura la conexión al API de LUMA para consultar casos revisados.",
-                        actionLabel = "Reintentar",
+                        title = stringResource(R.string.reviewed_not_connected_title),
+                        body = stringResource(R.string.reviewed_not_connected_body),
+                        actionLabel = stringResource(R.string.queue_retry),
                         onAction = onRetry,
                     )
                 }
@@ -130,9 +136,9 @@ internal fun ReviewedHistoryScreen(
             ReviewedHistoryUiState.SignInRequired -> {
                 item {
                     StatusMessageCard(
-                        title = "Sesión OIDC requerida para ver revisados",
-                        body = "Inicia sesión con una cuenta Especialista para consultar el historial auditado.",
-                        actionLabel = "Iniciar sesión",
+                        title = stringResource(R.string.reviewed_sign_in_title),
+                        body = stringResource(R.string.reviewed_sign_in_body),
+                        actionLabel = stringResource(R.string.specialist_sign_in),
                         onAction = onSignIn,
                     )
                 }
@@ -140,17 +146,17 @@ internal fun ReviewedHistoryScreen(
             ReviewedHistoryUiState.ForbiddenRole -> {
                 item {
                     StatusMessageCard(
-                        title = "Acceso restringido",
-                        body = "El historial de revisiones clínicas solo está disponible para Especialistas.",
+                        title = stringResource(R.string.queue_restricted_title),
+                        body = stringResource(R.string.reviewed_restricted_body),
                     )
                 }
             }
             is ReviewedHistoryUiState.Error -> {
                 item {
                     StatusMessageCard(
-                        title = "No fue posible cargar el historial",
-                        body = uiState.message,
-                        actionLabel = "Reintentar",
+                        title = stringResource(R.string.reviewed_error_title),
+                        body = uiState.message.asString(),
+                        actionLabel = stringResource(R.string.queue_retry),
                         onAction = onRetry,
                     )
                 }
@@ -159,18 +165,18 @@ internal fun ReviewedHistoryScreen(
                 if (allReviews.isNotEmpty() && visible.isEmpty()) {
                     item {
                         StatusMessageCard(
-                            title = "Sin coincidencias para estos filtros",
-                            body = "Ningún caso revisado coincide con la combinación actual de filtros.",
-                            actionLabel = "Limpiar filtros",
+                            title = stringResource(R.string.queue_no_match_title),
+                            body = stringResource(R.string.reviewed_no_match_body),
+                            actionLabel = stringResource(R.string.queue_clear_filters),
                             onAction = { onFilterChange(ReviewedHistoryFilter()) },
                         )
                     }
                 } else if (visible.isEmpty()) {
                     item {
                         StatusMessageCard(
-                            title = "Aún no hay casos revisados",
-                            body = "Cada caso que valides en la cola aparecerá aquí con su comparación frente al modelo.",
-                            actionLabel = "Actualizar",
+                            title = stringResource(R.string.reviewed_empty_title),
+                            body = stringResource(R.string.reviewed_empty_body),
+                            actionLabel = stringResource(R.string.queue_refresh),
                             onAction = onRetry,
                         )
                     }
@@ -189,8 +195,7 @@ internal fun ReviewedHistoryScreen(
                     if (visible.size > REVIEWED_LIST_LIMIT) {
                         item {
                             Text(
-                                text = "Se muestran los $REVIEWED_LIST_LIMIT más recientes de ${visible.size}. " +
-                                    "Usa los filtros para encontrar otros casos.",
+                                text = stringResource(R.string.reviewed_showing_recent, REVIEWED_LIST_LIMIT, visible.size),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = LumaPalette.Muted,
                                 textAlign = TextAlign.Center,
@@ -213,26 +218,26 @@ private fun ReviewedHeaderSection(
 ) {
     val subtitle = when (uiState) {
         is ReviewedHistoryUiState.Ready -> {
-            val casesWord = when {
-                isFiltered -> "${stats.totalCount} de $totalCount casos"
-                stats.totalCount == 1 -> "1 caso"
-                else -> "${stats.totalCount} casos"
+            val casesWord = if (isFiltered) {
+                stringResource(R.string.reviewed_filtered_count, stats.totalCount, totalCount)
+            } else {
+                pluralStringResource(R.plurals.count_cases, stats.totalCount, stats.totalCount)
             }
             val correctedWord =
-                if (stats.correctedCount == 1) "1 corregido" else "${stats.correctedCount} corregidos"
-            "$casesWord · $correctedWord"
+                pluralStringResource(R.plurals.reviewed_corrected_count, stats.correctedCount, stats.correctedCount)
+            stringResource(R.string.reviewed_summary, casesWord, correctedWord)
         }
-        ReviewedHistoryUiState.Loading -> "Cargando historial…"
-        ReviewedHistoryUiState.ServiceNotConnected -> "Sin conexión al servicio"
-        ReviewedHistoryUiState.SignInRequired -> "Modo vista previa sin datos remotos"
-        ReviewedHistoryUiState.ForbiddenRole -> "Permiso insuficiente"
-        is ReviewedHistoryUiState.Error -> "Error de conexión"
+        ReviewedHistoryUiState.Loading -> stringResource(R.string.reviewed_loading_short)
+        ReviewedHistoryUiState.ServiceNotConnected -> stringResource(R.string.queue_no_service)
+        ReviewedHistoryUiState.SignInRequired -> stringResource(R.string.reviewed_preview)
+        ReviewedHistoryUiState.ForbiddenRole -> stringResource(R.string.queue_forbidden)
+        is ReviewedHistoryUiState.Error -> stringResource(R.string.queue_connection_error)
     }
 
     Column {
         LumaHeaderTitle(
-            eyebrow = SPECIALIST_EYEBROW,
-            title = "Revisados",
+            eyebrow = stringResource(R.string.specialist_eyebrow),
+            title = stringResource(R.string.reviewed_title),
             subtitle = subtitle,
             modifier = Modifier.bleedHorizontal(16.dp),
             extendBelow = 0.dp,
@@ -265,12 +270,15 @@ private fun ReviewedCaseHistoryCard(review: ClinicalReview, facilityLabel: Strin
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 LumaTag(review.finalLabel.displayLabel())
-                OutcomeChip(isCorrected = isCorrected, text = review.outcome.displayLabel)
+                OutcomeChip(isCorrected = isCorrected, text = stringResource(review.outcome.labelRes()))
             }
             if (isCorrected) {
                 Text(
-                    text = "App: ${review.predictedClass?.displayLabel() ?: "No concluyente"} → " +
+                    text = stringResource(
+                        R.string.review_app_change,
+                        review.predictedClass.predictionLabel(),
                         review.finalLabel.displayLabel(),
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = LumaPalette.Muted,
                 )
@@ -298,7 +306,7 @@ internal fun CaseCardHeader(caseId: String, date: String, healthFacility: String
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = "Caso #${caseId.take(4).uppercase(Locale.ROOT)}",
+                text = stringResource(R.string.review_case_number, caseId.take(4).uppercase(Locale.ROOT)),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = LumaPalette.Navy,
@@ -365,7 +373,7 @@ internal fun FitzpatrickLine(group: FitzpatrickGroup?) {
             Spacer(modifier = Modifier.width(8.dp))
         }
         Text(
-            text = group?.let { "Fitzpatrick ${it.code}" } ?: "Fitzpatrick por validar",
+            text = group?.let { stringResource(R.string.review_fitzpatrick, it.code) } ?: stringResource(R.string.review_fitzpatrick_pending),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurface,
         )

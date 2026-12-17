@@ -1,20 +1,21 @@
 package co.edu.fup.innovatech.luma.domain.model
 
-enum class UserRole(val displayName: String) {
-    HEALTH_WORKER("Promotor"),
-    CLINICAL_REVIEWER("Especialista"),
-    ADMIN("Administrador"),
+/** Roles de LUMA. Sus nombres visibles están en `ui/i18n/DomainLabels.kt` (español e inglés). */
+enum class UserRole {
+    HEALTH_WORKER,
+    CLINICAL_REVIEWER,
+    ADMIN,
 }
 
-enum class RoleFeature(val title: String) {
-    CAPTURE_CASE("Registrar caso"),
-    VIEW_OWN_CASES("Mis casos"),
-    REVIEW_CASES("Bandeja de revisión"),
-    VIEW_EQUITY("Panel de equidad"),
-    VIEW_MODEL_VERSIONS("Versiones"),
-    MANAGE_USERS("Usuarios y roles"),
-    VIEW_HEALTH_FACILITIES("Puestos de salud"),
-    SYSTEM_SETTINGS("Configuración"),
+enum class RoleFeature {
+    CAPTURE_CASE,
+    VIEW_OWN_CASES,
+    REVIEW_CASES,
+    VIEW_EQUITY,
+    VIEW_MODEL_VERSIONS,
+    MANAGE_USERS,
+    VIEW_HEALTH_FACILITIES,
+    SYSTEM_SETTINGS,
 }
 
 fun UserRole.canAccess(feature: RoleFeature): Boolean = when (this) {
