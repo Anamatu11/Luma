@@ -1,5 +1,9 @@
 package co.edu.fup.innovatech.luma.ui.review
 
+import co.edu.fup.innovatech.luma.ui.i18n.UiText
+import androidx.annotation.StringRes
+import co.edu.fup.innovatech.luma.R
+import androidx.compose.ui.res.stringResource
 import co.edu.fup.innovatech.luma.ui.components.LumaHeaderTitle
 import androidx.compose.foundation.layout.WindowInsets
 import co.edu.fup.innovatech.luma.ui.components.LumaHeaderChip
@@ -59,12 +63,11 @@ import co.edu.fup.innovatech.luma.domain.model.UserSession
 import co.edu.fup.innovatech.luma.domain.model.canAccess
 import kotlinx.coroutines.launch
 
-internal const val SPECIALIST_EYEBROW = "Dermatología especializada"
 
-private enum class SpecialistTab(val label: String, val icon: ImageVector) {
-    QUEUE("Cola", Icons.AutoMirrored.Outlined.List),
-    REVIEWED("Revisados", Icons.Outlined.CheckCircle),
-    PROFILE("Perfil", Icons.Outlined.PersonOutline),
+private enum class SpecialistTab(@StringRes val label: Int, val icon: ImageVector) {
+    QUEUE(R.string.specialist_tab_queue, Icons.AutoMirrored.Outlined.List),
+    REVIEWED(R.string.specialist_tab_reviewed, Icons.Outlined.CheckCircle),
+    PROFILE(R.string.specialist_tab_profile, Icons.Outlined.PersonOutline),
 }
 
 @Composable
@@ -156,11 +159,11 @@ fun SpecialistHomeScreen(
         imageState = when (val result = reviewRepository.fetchCaseImage(currentCase.caseId)) {
             is ReviewServiceResult.Success -> CaseImageUiState.Loaded(result.data)
             ReviewServiceResult.ServiceNotConnected ->
-                CaseImageUiState.Unavailable("Servicio de imágenes no conectado")
+                CaseImageUiState.Unavailable(UiText.of(R.string.review_image_not_connected))
             ReviewServiceResult.Unauthorized ->
-                CaseImageUiState.Unavailable("Inicia sesión OIDC para ver la fotografía")
+                CaseImageUiState.Unavailable(UiText.of(R.string.review_image_sign_in))
             ReviewServiceResult.Forbidden ->
-                CaseImageUiState.Unavailable("Tu rol no tiene permiso para ver esta imagen")
+                CaseImageUiState.Unavailable(UiText.of(R.string.review_image_forbidden))
             is ReviewServiceResult.Failure ->
                 CaseImageUiState.Unavailable(result.message)
         }
@@ -230,19 +233,13 @@ fun SpecialistHomeScreen(
                             confirmedReview = result.data
                         }
                         ReviewServiceResult.ServiceNotConnected -> {
-                            submissionState = ReviewSubmissionUiState.Error(
-                                "El servicio de revisiones aún no está conectado.",
-                            )
+                            submissionState = ReviewSubmissionUiState.Error(UiText.of(R.string.review_submit_not_connected))
                         }
                         ReviewServiceResult.Unauthorized -> {
-                            submissionState = ReviewSubmissionUiState.Error(
-                                "Tu sesión expiró. Inicia sesión de nuevo para guardar.",
-                            )
+                            submissionState = ReviewSubmissionUiState.Error(UiText.of(R.string.review_submit_session_expired))
                         }
                         ReviewServiceResult.Forbidden -> {
-                            submissionState = ReviewSubmissionUiState.Error(
-                                "Tu cuenta no tiene permisos para registrar revisiones.",
-                            )
+                            submissionState = ReviewSubmissionUiState.Error(UiText.of(R.string.review_submit_forbidden))
                         }
                         is ReviewServiceResult.Failure -> {
                             submissionState = ReviewSubmissionUiState.Error(result.message)
@@ -266,7 +263,7 @@ fun SpecialistHomeScreen(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
             LumaBottomBar(
-                items = SpecialistTab.entries.map { BottomBarItem(it.label, it.icon) },
+                items = SpecialistTab.entries.map { BottomBarItem(stringResource(it.label), it.icon) },
                 selectedIndex = selectedTab.ordinal,
                 onSelect = { selectedTab = SpecialistTab.entries[it] },
             )
@@ -278,12 +275,12 @@ fun SpecialistHomeScreen(
                 .padding(innerPadding),
         ) {
             LumaTopBar {
-                LumaHeaderChip(text = "Revisor clínico", dotColor = LumaPalette.Online)
+                LumaHeaderChip(text = stringResource(R.string.specialist_role_chip), dotColor = LumaPalette.Online)
                 if (isOidcAuthenticated) {
                     LumaHeaderChip(
-                        text = "Salir",
+                        text = stringResource(R.string.admin_sign_out_chip),
                         icon = Icons.AutoMirrored.Outlined.Logout,
-                        description = "Cerrar sesión",
+                        description = stringResource(R.string.common_sign_out),
                         onClick = onSignOut,
                     )
                 }
@@ -292,8 +289,8 @@ fun SpecialistHomeScreen(
             // El saludo solo va en la Cola; Revisados y Perfil traen su propio encabezado.
             if (selectedTab == SpecialistTab.QUEUE) {
                 LumaHeaderTitle(
-                    eyebrow = SPECIALIST_EYEBROW,
-                    title = "Hola, Dr. ${session.displayName}",
+                    eyebrow = stringResource(R.string.specialist_eyebrow),
+                    title = stringResource(R.string.specialist_greeting, session.displayName),
                     extendBelow = 0.dp,
                     bottomPadding = 24.dp,
                 )

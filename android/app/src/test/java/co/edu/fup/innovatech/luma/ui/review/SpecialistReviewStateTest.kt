@@ -1,5 +1,7 @@
 package co.edu.fup.innovatech.luma.ui.review
 
+import co.edu.fup.innovatech.luma.ui.i18n.TextResolver
+import co.edu.fup.innovatech.luma.testing.AppStrings
 import co.edu.fup.innovatech.luma.domain.model.BodyZone
 import co.edu.fup.innovatech.luma.domain.model.CaseStatus
 import co.edu.fup.innovatech.luma.domain.model.ClassScores
@@ -156,17 +158,23 @@ class SpecialistReviewStateTest {
         assertEquals(2, stats.correctedCount)
         assertEquals(1, stats.confirmedCount)
 
+        val es: TextResolver = { id, args -> AppStrings.spanish.get(id, *args) }
+        val en: TextResolver = { id, args -> AppStrings.english.get(id, *args) }
         assertEquals(
             "Confirmó la predicción · Fitzpatrick III–IV",
-            formatReviewComparisonSubtitle(confirmed),
+            formatReviewComparisonSubtitle(confirmed, es),
         )
         assertEquals(
             "App: Benigno → Maligno · Fitzpatrick V–VI",
-            formatReviewComparisonSubtitle(correctedFromBenign),
+            formatReviewComparisonSubtitle(correctedFromBenign, es),
         )
         assertEquals(
             "App: No concluyente → No neoplásico · Fitzpatrick I–II",
-            formatReviewComparisonSubtitle(correctedFromInconclusive),
+            formatReviewComparisonSubtitle(correctedFromInconclusive, es),
+        )
+        assertEquals(
+            "App: Benign → Malignant · Fitzpatrick V–VI",
+            formatReviewComparisonSubtitle(correctedFromBenign, en),
         )
     }
 
@@ -210,13 +218,18 @@ class SpecialistReviewStateTest {
         assertEquals(1, stats.confirmedCount)
         assertEquals(1, stats.trainingCandidates)
         assertEquals("2026-12-14T08:00:00Z", stats.lastReviewedAt)
-        assertEquals("1 de 2 (50 %)", agreementLabel(stats.confirmedCount, stats.reviewedCount))
+        val es: TextResolver = { id, args -> AppStrings.spanish.get(id, *args) }
+        assertEquals("1 de 2 (50 %)", agreementLabel(stats.confirmedCount, stats.reviewedCount, es))
+        assertEquals(
+            "1 of 2 (50%)",
+            agreementLabel(stats.confirmedCount, stats.reviewedCount) { id, args -> AppStrings.english.get(id, *args) },
+        )
 
         val unknown = summarizeSpecialistProfile(me, ReviewQueueUiState.Loading, ReviewedHistoryUiState.ServiceNotConnected)
         assertNull(unknown.pendingCount)
         assertNull(unknown.reviewedCount)
-        assertEquals("—", agreementLabel(unknown.confirmedCount, unknown.reviewedCount))
-        assertEquals("Sin revisiones", agreementLabel(0, 0))
+        assertEquals("—", agreementLabel(unknown.confirmedCount, unknown.reviewedCount, es))
+        assertEquals("Sin revisiones", agreementLabel(0, 0, es))
     }
 
     @Test

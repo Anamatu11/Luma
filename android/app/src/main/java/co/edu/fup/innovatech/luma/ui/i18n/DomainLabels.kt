@@ -1,10 +1,15 @@
 package co.edu.fup.innovatech.luma.ui.i18n
 
+import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
 import co.edu.fup.innovatech.luma.R
 import co.edu.fup.innovatech.luma.domain.model.BodyZone
 import co.edu.fup.innovatech.luma.domain.model.ConsentSignerIssue
+import co.edu.fup.innovatech.luma.domain.model.Evolution
 import co.edu.fup.innovatech.luma.domain.model.EvolutionUnit
+import co.edu.fup.innovatech.luma.domain.model.LesionClass
+import co.edu.fup.innovatech.luma.domain.model.ReviewOutcome
+import co.edu.fup.innovatech.luma.domain.model.Sex
 import co.edu.fup.innovatech.luma.domain.model.RoleFeature
 import co.edu.fup.innovatech.luma.domain.model.SuggestedAction
 import co.edu.fup.innovatech.luma.domain.model.UserRole
@@ -57,6 +62,45 @@ fun EvolutionUnit.labelRes(): Int = when (this) {
     EvolutionUnit.WEEKS -> R.string.unit_weeks
     EvolutionUnit.MONTHS -> R.string.unit_months
     EvolutionUnit.YEARS -> R.string.unit_years
+}
+
+@StringRes
+fun LesionClass.labelRes(): Int = when (this) {
+    LesionClass.MALIGNANT -> R.string.lesion_malignant
+    LesionClass.BENIGN -> R.string.lesion_benign
+    LesionClass.NON_NEOPLASTIC -> R.string.lesion_non_neoplastic
+}
+
+/** Tiempo de evolución en categorías, como lo ve el Especialista. */
+@StringRes
+fun Evolution.labelRes(): Int = when (this) {
+    Evolution.UNDER_1_MONTH -> R.string.evolution_under_1_month
+    Evolution.FROM_1_TO_6_MONTHS -> R.string.evolution_1_to_6_months
+    Evolution.OVER_6_MONTHS -> R.string.evolution_over_6_months
+    Evolution.UNKNOWN -> R.string.evolution_unknown
+}
+
+/** Sexo como lo ve el Especialista en los datos anónimos del caso. */
+@StringRes
+fun Sex.reviewLabelRes(): Int = when (this) {
+    Sex.FEMALE -> R.string.review_sex_female
+    Sex.MALE -> R.string.review_sex_male
+    Sex.UNDISCLOSED -> R.string.review_sex_undisclosed
+}
+
+@StringRes
+fun ReviewOutcome.labelRes(): Int = when (this) {
+    ReviewOutcome.CONFIRMED -> R.string.outcome_confirmed
+    ReviewOutcome.CORRECTED -> R.string.outcome_corrected
+}
+
+/** Plural de la unidad de tiempo (1 día, 3 días…). */
+@PluralsRes
+fun EvolutionUnit.pluralRes(): Int = when (this) {
+    EvolutionUnit.DAYS -> R.plurals.time_days
+    EvolutionUnit.WEEKS -> R.plurals.time_weeks
+    EvolutionUnit.MONTHS -> R.plurals.time_months
+    EvolutionUnit.YEARS -> R.plurals.time_years
 }
 
 @StringRes

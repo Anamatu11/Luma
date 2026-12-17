@@ -1,5 +1,10 @@
 package co.edu.fup.innovatech.luma.ui.review
 
+import androidx.compose.ui.res.pluralStringResource
+import co.edu.fup.innovatech.luma.ui.i18n.asString
+import co.edu.fup.innovatech.luma.ui.i18n.UiText
+import co.edu.fup.innovatech.luma.R
+import androidx.compose.ui.res.stringResource
 import co.edu.fup.innovatech.luma.ui.components.LumaHeaderTitle
 import co.edu.fup.innovatech.luma.ui.components.LumaPalette
 import co.edu.fup.innovatech.luma.ui.components.LumaSecondaryButton
@@ -138,8 +143,8 @@ fun ReviewQueueScreen(
             ReviewQueueUiState.Loading -> {
                 item {
                     StatusMessageCard(
-                        title = "Consultando bandeja de revisión…",
-                        body = "Recuperando casos sincronizados desde los puestos de salud.",
+                        title = stringResource(R.string.queue_loading_title),
+                        body = stringResource(R.string.queue_loading_body),
                         showProgress = true,
                     )
                 }
@@ -147,10 +152,9 @@ fun ReviewQueueScreen(
             ReviewQueueUiState.ServiceNotConnected -> {
                 item {
                     StatusMessageCard(
-                        title = "Servicio de revisión clínica no conectado",
-                        body = "La bandeja mostrará únicamente casos reales sincronizados cuando " +
-                            "se conecten los endpoints /api/v1/reviews en el Sprint 2.",
-                        actionLabel = "Verificar de nuevo",
+                        title = stringResource(R.string.queue_not_connected_title),
+                        body = stringResource(R.string.queue_not_connected_body),
+                        actionLabel = stringResource(R.string.queue_check_again),
                         onAction = onRetry,
                     )
                 }
@@ -158,10 +162,9 @@ fun ReviewQueueScreen(
             ReviewQueueUiState.SignInRequired -> {
                 item {
                     StatusMessageCard(
-                        title = "Sesión OIDC requerida para consultar casos",
-                        body = "Estás viendo el diseño en modo de prueba local. Para consultar " +
-                            "casos reales del servidor inicia sesión con una cuenta Especialista.",
-                        actionLabel = "Iniciar sesión",
+                        title = stringResource(R.string.queue_sign_in_title),
+                        body = stringResource(R.string.queue_sign_in_body),
+                        actionLabel = stringResource(R.string.specialist_sign_in),
                         onAction = onSignIn,
                     )
                 }
@@ -169,17 +172,17 @@ fun ReviewQueueScreen(
             ReviewQueueUiState.ForbiddenRole -> {
                 item {
                     StatusMessageCard(
-                        title = "Acceso restringido",
-                        body = "Esta bandeja es exclusiva para cuentas habilitadas con el rol Especialista.",
+                        title = stringResource(R.string.queue_restricted_title),
+                        body = stringResource(R.string.queue_restricted_body),
                     )
                 }
             }
             is ReviewQueueUiState.Error -> {
                 item {
                     StatusMessageCard(
-                        title = "No fue posible cargar la cola",
-                        body = uiState.message,
-                        actionLabel = "Reintentar",
+                        title = stringResource(R.string.queue_error_title),
+                        body = uiState.message.asString(),
+                        actionLabel = stringResource(R.string.queue_retry),
                         onAction = onRetry,
                     )
                 }
@@ -189,17 +192,16 @@ fun ReviewQueueScreen(
                     item {
                         if (hasActiveFilters) {
                             StatusMessageCard(
-                                title = "Sin coincidencias para estos filtros",
-                                body = "Ningún caso pendiente coincide con la combinación actual " +
-                                    "de municipio, fecha, clase predicha y grupo Fitzpatrick.",
-                                actionLabel = "Limpiar filtros",
+                                title = stringResource(R.string.queue_no_match_title),
+                                body = stringResource(R.string.queue_no_match_body),
+                                actionLabel = stringResource(R.string.queue_clear_filters),
                                 onAction = { onFilterChange(ReviewQueueFilter(sortBy = filter.sortBy)) },
                             )
                         } else {
                             StatusMessageCard(
-                                title = "No hay casos pendientes por revisar",
-                                body = "Cuando un puesto de salud sincronice nuevos casos aparecerán aquí.",
-                                actionLabel = "Actualizar",
+                                title = stringResource(R.string.queue_empty_title),
+                                body = stringResource(R.string.queue_empty_body),
+                                actionLabel = stringResource(R.string.queue_refresh),
                                 onAction = onRetry,
                             )
                         }
@@ -238,12 +240,12 @@ fun ReviewQueueScreen(
 private fun QueueCounterHeader(uiState: ReviewQueueUiState, visibleCount: Int) {
     val subtitle = when (uiState) {
         is ReviewQueueUiState.Ready ->
-            if (visibleCount == 1) "1 caso por revisar" else "$visibleCount casos por revisar"
-        ReviewQueueUiState.Loading -> "Cargando cola…"
-        ReviewQueueUiState.ServiceNotConnected -> "Sin conexión al servicio"
-        ReviewQueueUiState.SignInRequired -> "Vista previa sin datos"
-        ReviewQueueUiState.ForbiddenRole -> "Permiso insuficiente"
-        is ReviewQueueUiState.Error -> "Error de conexión"
+            pluralStringResource(R.plurals.queue_cases_to_review, visibleCount, visibleCount)
+        ReviewQueueUiState.Loading -> stringResource(R.string.queue_loading_short)
+        ReviewQueueUiState.ServiceNotConnected -> stringResource(R.string.queue_no_service)
+        ReviewQueueUiState.SignInRequired -> stringResource(R.string.queue_preview)
+        ReviewQueueUiState.ForbiddenRole -> stringResource(R.string.queue_forbidden)
+        is ReviewQueueUiState.Error -> stringResource(R.string.queue_connection_error)
     }
     // El conteo va al lado del título, en la misma línea.
     Row(
@@ -252,7 +254,7 @@ private fun QueueCounterHeader(uiState: ReviewQueueUiState, visibleCount: Int) {
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Text(
-            "Cola de revisión",
+            stringResource(R.string.queue_title),
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onBackground,
@@ -288,11 +290,11 @@ private fun FilterSectionCard(
             // Municipio (con buscador, del catálogo REPS) y fecha de recepción (calendario).
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 LumaSearchableFilter(
-                    label = "Municipio",
+                    label = stringResource(R.string.queue_municipality),
                     selectedLabel = filter.municipality,
                     options = municipalities.map { it to it },
                     selected = filter.municipality,
-                    searchPlaceholder = "Buscar municipio",
+                    searchPlaceholder = stringResource(R.string.queue_search_municipality),
                     onSelect = { onFilterChange(filter.copy(municipality = it)) },
                     modifier = Modifier.weight(1f),
                 )
@@ -301,7 +303,7 @@ private fun FilterSectionCard(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     LumaFilterChipButton(
-                        text = dateRange?.label() ?: "Fecha",
+                        text = dateRange?.label() ?: stringResource(R.string.queue_date),
                         active = dateRange != null,
                         onClick = { showDatePicker = true },
                         fillWidth = true,
@@ -309,19 +311,19 @@ private fun FilterSectionCard(
                     )
                     if (dateRange != null) {
                         IconButton(onClick = { onFilterChange(filter.copy(receivedFrom = null, receivedTo = null)) }) {
-                            Icon(Icons.Outlined.Close, contentDescription = "Quitar filtro de fecha", tint = LumaPalette.Muted)
+                            Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.queue_clear_date), tint = LumaPalette.Muted)
                         }
                     }
                 }
             }
 
-            FilterGroupLabel("Clase predicha")
+            FilterGroupLabel(stringResource(R.string.queue_predicted_class))
             LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 item {
                     FilterChip(
                         selected = filter.predictedClass == null,
                         onClick = { onFilterChange(filter.copy(predictedClass = null)) },
-                        label = { Text("Todas") },
+                        label = { Text(stringResource(R.string.queue_all_classes)) },
                     )
                 }
                 items(LesionClass.entries) { lesion ->
@@ -333,13 +335,13 @@ private fun FilterSectionCard(
                 }
             }
 
-            FilterGroupLabel("Tono de piel (Fitzpatrick)")
+            FilterGroupLabel(stringResource(R.string.queue_skin_tone))
             LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 item {
                     FilterChip(
                         selected = filter.fitzpatrickGroup == null,
                         onClick = { onFilterChange(filter.copy(fitzpatrickGroup = null)) },
-                        label = { Text("Todos") },
+                        label = { Text(stringResource(R.string.queue_all)) },
                     )
                 }
                 items(FitzpatrickGroup.entries) { group ->
@@ -392,10 +394,10 @@ private fun ReviewQueueCaseCard(
     val isHighPriority = item.predictedClass == LesionClass.MALIGNANT
     val predictionText = if (item.predictedClass != null) {
         val score = formatProbabilityEs(item.classScores[item.predictedClass])
-        "${item.predictedClass.displayLabel()} $score"
+        stringResource(R.string.queue_prediction, item.predictedClass.displayLabel(), score)
     } else {
         val topScore = formatProbabilityEs(item.classScores[LesionClass.MALIGNANT])
-        "No concluyente (Maligno $topScore)"
+        stringResource(R.string.queue_inconclusive_prediction, topScore)
     }
 
     Card(
@@ -476,5 +478,6 @@ internal fun StatusMessageCard(
     }
 }
 
-internal fun formatProbabilityEs(value: Float): String =
-    String.format(Locale("es", "CO"), "%.2f", value)
+/** Probabilidad con dos decimales, con el separador del idioma elegido (0,87 o 0.87). */
+internal fun formatProbabilityEs(value: Float, locale: Locale = Locale.getDefault()): String =
+    String.format(locale, "%.2f", value)
