@@ -1,5 +1,8 @@
 package co.edu.fup.innovatech.luma.ui
 
+import co.edu.fup.innovatech.luma.ui.i18n.labelRes
+import co.edu.fup.innovatech.luma.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,32 +21,30 @@ import co.edu.fup.innovatech.luma.domain.model.RoleFeature
 
 @Composable
 fun RoleWorkspaceScreen(feature: RoleFeature, onBack: () -> Unit) {
-    val description = when (feature) {
-        RoleFeature.VIEW_OWN_CASES ->
-            "La consulta de casos estará disponible cuando se conecte el servicio de casos."
-        RoleFeature.REVIEW_CASES ->
-            "La bandeja de revisión estará disponible cuando se conecten los casos y las revisiones."
-        RoleFeature.VIEW_MODEL_VERSIONS ->
-            "Las versiones del modelo estarán disponibles cuando se conecte el servicio administrativo."
-        RoleFeature.MANAGE_USERS ->
-            "La gestión de usuarios requiere autenticación y administración de usuarios en la API."
-        RoleFeature.VIEW_HEALTH_FACILITIES ->
-            "Las métricas de Puestos de Salud estarán disponibles cuando se conecte el servicio administrativo."
-        RoleFeature.SYSTEM_SETTINGS ->
-            "La configuración centralizada estará disponible al conectar los servicios de administración."
-        RoleFeature.CAPTURE_CASE ->
-            "Usa la captura para registrar un caso."
-        RoleFeature.VIEW_EQUITY ->
-            "Consulta el panel de equidad."
-    }
+    val description = stringResource(
+        when (feature) {
+            RoleFeature.VIEW_OWN_CASES -> R.string.workspace_own_cases
+            RoleFeature.REVIEW_CASES -> R.string.workspace_review
+            RoleFeature.VIEW_MODEL_VERSIONS -> R.string.workspace_versions
+            RoleFeature.MANAGE_USERS -> R.string.workspace_users
+            RoleFeature.VIEW_HEALTH_FACILITIES -> R.string.workspace_facilities
+            RoleFeature.SYSTEM_SETTINGS -> R.string.workspace_settings
+            RoleFeature.CAPTURE_CASE -> R.string.workspace_capture
+            RoleFeature.VIEW_EQUITY -> R.string.workspace_equity
+        },
+    )
 
     Column(modifier = Modifier.fillMaxSize()) {
-        LumaHeaderBackRow(title = feature.title, onBack = onBack, backDescription = "Volver al inicio")
+        LumaHeaderBackRow(
+            title = stringResource(feature.labelRes()),
+            onBack = onBack,
+            backDescription = stringResource(R.string.workspace_back_home),
+        )
         LumaCard(modifier = Modifier.padding(horizontal = 16.dp)) {
             Text(description, style = MaterialTheme.typography.bodyMedium, color = LumaPalette.Muted)
         }
         LumaPrimaryButton(
-            text = "Volver al inicio",
+            text = stringResource(R.string.workspace_back_home),
             onClick = onBack,
             modifier = Modifier.fillMaxWidth().padding(16.dp),
         )

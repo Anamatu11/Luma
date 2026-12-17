@@ -21,6 +21,7 @@ internal val CAUCA_MUNICIPALITIES: Map<String, String> = mapOf(
     "19845" to "Villa Rica",
 )
 
+/** Clave del grupo de sedes sin municipio; la pantalla la muestra traducida. */
 internal const val UNKNOWN_MUNICIPALITY = "Sin municipio identificado"
 
 /** Municipio de una sede a partir de su código REPS, o null si no se puede identificar. */

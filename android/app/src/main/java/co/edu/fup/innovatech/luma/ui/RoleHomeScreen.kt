@@ -1,5 +1,8 @@
 package co.edu.fup.innovatech.luma.ui
 
+import co.edu.fup.innovatech.luma.ui.i18n.labelRes
+import co.edu.fup.innovatech.luma.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -37,11 +40,15 @@ fun RoleHomeScreen(
 ) {
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         LumaTopBar {
-            LumaHeaderChip(text = session.role.displayName)
+            LumaHeaderChip(text = stringResource(session.role.labelRes()))
         }
         LumaHeaderTitle(
-            title = "Hola, ${session.displayName}",
-            subtitle = if (isOidcAuthenticated) "Rol: ${session.role.displayName}" else "Perfil de prueba · no autenticado",
+            title = stringResource(R.string.promoter_home_greeting, session.displayName),
+            subtitle = if (isOidcAuthenticated) {
+                stringResource(R.string.role_home_role, stringResource(session.role.labelRes()))
+            } else {
+                stringResource(R.string.role_home_test)
+            },
         )
         Column(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
@@ -51,7 +58,7 @@ fun RoleHomeScreen(
                 LumaCard(onClick = { onOpenFeature(feature) }) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            feature.title,
+                            stringResource(feature.labelRes()),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = LumaPalette.Navy,
@@ -67,7 +74,7 @@ fun RoleHomeScreen(
             }
             if (isOidcAuthenticated) {
                 LumaSecondaryButton(
-                    text = "Cerrar sesión",
+                    text = stringResource(R.string.common_sign_out),
                     onClick = onSignOut,
                     contentColor = LumaPalette.Danger,
                     modifier = Modifier.fillMaxWidth(),

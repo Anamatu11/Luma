@@ -5,6 +5,7 @@ import co.edu.fup.innovatech.luma.R
 import co.edu.fup.innovatech.luma.domain.model.BodyZone
 import co.edu.fup.innovatech.luma.domain.model.ConsentSignerIssue
 import co.edu.fup.innovatech.luma.domain.model.EvolutionUnit
+import co.edu.fup.innovatech.luma.domain.model.RoleFeature
 import co.edu.fup.innovatech.luma.domain.model.SuggestedAction
 import co.edu.fup.innovatech.luma.domain.model.UserRole
 
@@ -18,6 +19,18 @@ fun UserRole.labelRes(): Int = when (this) {
     UserRole.HEALTH_WORKER -> R.string.role_health_worker
     UserRole.CLINICAL_REVIEWER -> R.string.role_clinical_reviewer
     UserRole.ADMIN -> R.string.role_admin
+}
+
+@StringRes
+fun RoleFeature.labelRes(): Int = when (this) {
+    RoleFeature.CAPTURE_CASE -> R.string.feature_capture_case
+    RoleFeature.VIEW_OWN_CASES -> R.string.feature_own_cases
+    RoleFeature.REVIEW_CASES -> R.string.feature_review_cases
+    RoleFeature.VIEW_EQUITY -> R.string.feature_equity
+    RoleFeature.VIEW_MODEL_VERSIONS -> R.string.feature_versions
+    RoleFeature.MANAGE_USERS -> R.string.feature_users
+    RoleFeature.VIEW_HEALTH_FACILITIES -> R.string.feature_facilities
+    RoleFeature.SYSTEM_SETTINGS -> R.string.feature_settings
 }
 
 @StringRes

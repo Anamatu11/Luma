@@ -1,5 +1,6 @@
 package co.edu.fup.innovatech.luma.ui.promoter
 
+import co.edu.fup.innovatech.luma.ui.i18n.rememberCardTexts
 import co.edu.fup.innovatech.luma.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
@@ -60,6 +61,7 @@ fun PromoterProfile(
 ) {
     val context = LocalContext.current
     val classifierName = stringResource(R.string.profile_model_classifier)
+    val cardTexts = rememberCardTexts()
     var model by remember { mutableStateOf<InstalledModel?>(null) }
     LaunchedEffect(Unit) {
         model = runCatching {
@@ -103,7 +105,7 @@ fun PromoterProfile(
                 ProfileInfoRow(
                     icon = Icons.Outlined.Psychology,
                     label = stringResource(R.string.profile_model_in_use),
-                    value = model?.name ?: "—",
+                    value = model?.name?.let(cardTexts::translate) ?: "—",
                     detail = model?.let {
                         stringResource(if (it.approved) R.string.profile_model_approved else R.string.profile_model_not_approved)
                     },
