@@ -6,10 +6,10 @@ package co.edu.fup.innovatech.luma.domain.model
  * - [SUBMITTED]: recibido en PostgreSQL, pendiente en la bandeja del Especialista (F2.1).
  * - [REVIEWED]: validado por un Especialista en `clinical_reviews` (F2.4).
  */
-enum class CaseStatus(val displayLabel: String) {
-    PENDING_SYNC("Pendiente de envío"),
-    SUBMITTED("En revisión"),
-    REVIEWED("Validado por dermatólogo"),
+enum class CaseStatus {
+    PENDING_SYNC,
+    SUBMITTED,
+    REVIEWED,
 }
 
 /** Agrupación dermatológica de fototipos Fitzpatrick empleada por LUMA y su compuerta de equidad. */

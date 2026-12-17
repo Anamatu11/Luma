@@ -1,5 +1,10 @@
 package co.edu.fup.innovatech.luma.ui.review
 
+import co.edu.fup.innovatech.luma.ui.i18n.labelRes
+import co.edu.fup.innovatech.luma.ui.i18n.asString
+import co.edu.fup.innovatech.luma.ui.i18n.UiText
+import co.edu.fup.innovatech.luma.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.WindowInsets
 import co.edu.fup.innovatech.luma.ui.components.LumaPalette
 import co.edu.fup.innovatech.luma.ui.components.lumaHeaderBackdrop
@@ -75,7 +80,7 @@ sealed interface CaseImageUiState {
     data object NotRequested : CaseImageUiState
     data object Loading : CaseImageUiState
     class Loaded(val bytes: ByteArray) : CaseImageUiState
-    data class Unavailable(val message: String) : CaseImageUiState
+    data class Unavailable(val message: UiText) : CaseImageUiState
 }
 
 @Composable
@@ -107,20 +112,23 @@ fun CaseReviewDetailScreen(
                 IconButton(onClick = onBack, enabled = !isSubmitting) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-                        contentDescription = "Volver a la cola",
+                        contentDescription = stringResource(R.string.review_back_to_queue),
                         tint = Color.White,
                     )
                 }
                 Column {
                     Text(
-                        text = "Caso #${caseSummary.caseId.take(4).uppercase(Locale.ROOT)} · " +
+                        text = stringResource(
+                            R.string.review_case_header,
+                            caseSummary.caseId.take(4).uppercase(Locale.ROOT),
                             caseSummary.healthFacility,
+                        ),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = Color.White,
                     )
                     Text(
-                        text = "Volver a la cola",
+                        text = stringResource(R.string.review_back_to_queue),
                         style = MaterialTheme.typography.labelSmall,
                         color = Color.White.copy(alpha = 0.78f),
                     )
@@ -140,12 +148,13 @@ fun CaseReviewDetailScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     val missing = listOfNotNull(
-                        "el grupo Fitzpatrick".takeIf { draft.fitzpatrickGroup == null },
-                        "la acción sugerida".takeIf { draft.suggestedAction == null },
+                        stringResource(R.string.review_missing_fitzpatrick).takeIf { draft.fitzpatrickGroup == null },
+                        stringResource(R.string.review_missing_action).takeIf { draft.suggestedAction == null },
                     )
+                    val join = stringResource(R.string.review_missing_join)
                     if (missing.isNotEmpty()) {
                         Text(
-                            text = "Elige ${missing.joinToString(" y ")} para guardar",
+                            text = stringResource(R.string.review_choose_to_save, missing.joinToString(join)),
                             style = MaterialTheme.typography.labelMedium,
                             color = AmberHighPriorityText,
                             fontWeight = FontWeight.Medium,
@@ -153,7 +162,7 @@ fun CaseReviewDetailScreen(
                     }
                     if (submissionState is ReviewSubmissionUiState.Error) {
                         Text(
-                            text = submissionState.message,
+                            text = submissionState.message.asString(),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error,
                         )
@@ -163,14 +172,14 @@ fun CaseReviewDetailScreen(
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         LumaSecondaryButton(
-                            text = "Omitir por ahora",
+                            text = stringResource(R.string.review_skip),
                             onClick = onBack,
                             enabled = !isSubmitting,
                             height = 50.dp,
                             modifier = Modifier.weight(1f),
                         )
                         LumaPrimaryButton(
-                            text = if (isSubmitting) "Guardando…" else "Guardar revisión",
+                            text = stringResource(if (isSubmitting) R.string.review_saving else R.string.review_save),
                             onClick = onSubmit,
                             enabled = draft.canSubmit && !isSubmitting,
                             height = 50.dp,
@@ -248,7 +257,7 @@ private fun ZoomableLesionViewerCard(
                     decodedBitmap != null -> {
                         Image(
                             bitmap = decodedBitmap,
-                            contentDescription = "Fotografía clínica · ${caseSummary.bodyZone.displayLabel()}",
+                            contentDescription = stringResource(R.string.review_photo, caseSummary.bodyZone.displayLabel()),
                             contentScale = ContentScale.Fit,
                             modifier = Modifier.fillMaxSize().then(zoomLayer),
                         )
@@ -259,18 +268,18 @@ private fun ZoomableLesionViewerCard(
                     else -> {
                         val detail = when {
                             !caseSummary.imageAvailable ->
-                                "Sin imagen adjunta o retirada tras política de privacidad"
-                            imageState is CaseImageUiState.Unavailable -> imageState.message
+                                stringResource(R.string.review_no_image)
+                            imageState is CaseImageUiState.Unavailable -> imageState.message.asString()
                             imageState is CaseImageUiState.Loaded ->
-                                "No fue posible decodificar la imagen recibida"
-                            else -> "Inicia sesión OIDC para descargar la foto por canal autenticado"
+                                stringResource(R.string.review_decode_error)
+                            else -> stringResource(R.string.review_sign_in_photo)
                         }
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(
                                 text = if (caseSummary.imageAvailable) {
-                                    "Fotografía clínica · ${caseSummary.bodyZone.displayLabel()}"
+                                    stringResource(R.string.review_photo, caseSummary.bodyZone.displayLabel())
                                 } else {
-                                    "Fotografía no disponible en el servidor"
+                                    stringResource(R.string.review_photo_unavailable)
                                 },
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.Medium,
@@ -291,7 +300,7 @@ private fun ZoomableLesionViewerCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = "Pellizca para ampliar",
+                    text = stringResource(R.string.review_pinch),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -309,7 +318,7 @@ private fun ZoomableLesionViewerCard(
                         Text("−")
                     }
                     Text(
-                        text = String.format(Locale("es", "CO"), "%.1f×", zoomScale),
+                        text = stringResource(R.string.review_zoom, zoomScale),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold,
                     )
@@ -337,18 +346,18 @@ private fun CaseMetadataCard(caseSummary: ReviewableCaseSummary) {
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Text(
-                text = "Datos anónimos del caso",
+                text = stringResource(R.string.review_anonymous_data),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
             )
-            MetadataRow("Zona", caseSummary.bodyZone.displayLabel())
-            MetadataRow("Evolución", caseSummary.evolution.displayLabel())
+            MetadataRow(stringResource(R.string.review_zone), caseSummary.bodyZone.displayLabel())
+            MetadataRow(stringResource(R.string.review_evolution), caseSummary.evolution.displayLabel())
             MetadataRow(
-                "Edad · sexo",
+                stringResource(R.string.review_age_sex),
                 "${formatApproximateAge(caseSummary.approxAge, caseSummary.approxAgeUnit)} · " +
                     caseSummary.sex.displayLabel(),
             )
-            MetadataRow("Recibido", caseSummary.receivedAt.take(16).replace('T', ' '))
+            MetadataRow(stringResource(R.string.review_received), caseSummary.receivedAt.take(16).replace('T', ' '))
         }
     }
 }
@@ -388,7 +397,7 @@ private fun ModelScoresCard(caseSummary: ReviewableCaseSummary) {
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(
-                    text = "Resultado de la app",
+                    text = stringResource(R.string.review_app_result),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                 )
@@ -400,7 +409,7 @@ private fun ModelScoresCard(caseSummary: ReviewableCaseSummary) {
             }
             if (caseSummary.isInconclusive) {
                 Text(
-                    text = "Resultado orientativo no concluyente (baja certeza)",
+                    text = stringResource(R.string.review_inconclusive),
                     style = MaterialTheme.typography.labelMedium,
                     color = AmberHighPriorityText,
                 )
@@ -458,14 +467,14 @@ private fun ClinicalReviewFormCard(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
-                text = "Tu revisión",
+                text = stringResource(R.string.review_yours),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
             )
 
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    text = "Etiqueta clínica (preseleccionada con la predicción)",
+                    text = stringResource(R.string.review_clinical_label),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -483,7 +492,7 @@ private fun ClinicalReviewFormCard(
 
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    text = "Grupo Fitzpatrick (obligatorio)",
+                    text = stringResource(R.string.review_fitzpatrick_required),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -509,7 +518,7 @@ private fun ClinicalReviewFormCard(
 
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    text = "Acción sugerida para el promotor (obligatorio)",
+                    text = stringResource(R.string.review_action_required),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -518,13 +527,12 @@ private fun ClinicalReviewFormCard(
                         selected = draft.suggestedAction == action,
                         onClick = { onDraftChange(draft.copy(suggestedAction = action)) },
                         enabled = enabled,
-                        label = { Text(action.displayLabel) },
+                        label = { Text(stringResource(action.labelRes())) },
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
                 Text(
-                    text = "El promotor la verá para orientar a la persona. No es diagnóstico " +
-                        "ni remisión: el médico general decide en la consulta.",
+                    text = stringResource(R.string.review_action_note),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -538,10 +546,10 @@ private fun ClinicalReviewFormCard(
                     }
                 },
                 enabled = enabled,
-                label = { Text("Comentario clínico (opcional)") },
-                placeholder = { Text("Hallazgos, sugerencia de conducta…") },
+                label = { Text(stringResource(R.string.review_comment)) },
+                placeholder = { Text(stringResource(R.string.review_comment_placeholder)) },
                 supportingText = {
-                    Text("${draft.comment.length} / ${ReviewDraft.MAX_COMMENT_LENGTH} · No incluir datos personales")
+                    Text(stringResource(R.string.review_comment_counter, draft.comment.length, ReviewDraft.MAX_COMMENT_LENGTH))
                 },
                 minLines = 2,
                 maxLines = 4,
@@ -557,15 +565,15 @@ private fun ClinicalReviewFormCard(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Candidato para entrenamiento",
+                        text = stringResource(R.string.review_training_candidate),
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Medium,
                     )
                     Text(
                         text = if (draft.canMarkAsTrainingCandidate) {
-                            "Tu revisión no reentrena el modelo automáticamente."
+                            stringResource(R.string.review_training_note)
                         } else {
-                            "No disponible: el paciente no autorizó uso en investigación."
+                            stringResource(R.string.review_training_unavailable)
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,

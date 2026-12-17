@@ -1,5 +1,10 @@
 package co.edu.fup.innovatech.luma.ui.review
 
+import co.edu.fup.innovatech.luma.ui.i18n.rememberCardTexts
+import co.edu.fup.innovatech.luma.ui.i18n.rememberTextResolver
+import co.edu.fup.innovatech.luma.ui.i18n.TextResolver
+import co.edu.fup.innovatech.luma.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -82,10 +87,10 @@ fun summarizeSpecialistProfile(
 }
 
 /** "12 de 15 (80 %)": revisiones que confirmaron la clasificación de la app. */
-internal fun agreementLabel(confirmed: Int?, total: Int?): String = when {
+internal fun agreementLabel(confirmed: Int?, total: Int?, text: TextResolver): String = when {
     confirmed == null || total == null -> "—"
-    total == 0 -> "Sin revisiones"
-    else -> "$confirmed de $total (${confirmed * 100 / total} %)"
+    total == 0 -> text(R.string.specialist_no_reviews, emptyArray())
+    else -> text(R.string.specialist_agreement, arrayOf(confirmed, total, confirmed * 100 / total))
 }
 
 /** Perfil del Revisor clínico: cuenta, actividad de revisión, modelo en uso y privacidad. */
@@ -99,12 +104,15 @@ fun SpecialistProfile(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val classifierName = stringResource(R.string.profile_model_classifier)
+    val cardTexts = rememberCardTexts()
+    val text = rememberTextResolver()
     var model by remember { mutableStateOf<InstalledModel?>(null) }
     LaunchedEffect(Unit) {
         model = runCatching {
             withContext(Dispatchers.IO) {
                 context.assets.open("model_card.json").bufferedReader(Charsets.UTF_8).use { it.readText() }
-            }.let { parseInstalledModel("Clasificador", it) }
+            }.let { parseInstalledModel(classifierName, it) }
         }.getOrNull()
     }
     val stats = summarizeSpecialistProfile(session.userId, queueState, historyState)
@@ -122,63 +130,65 @@ fun SpecialistProfile(
             // "Cerrar sesión" va en la barra superior (chip "Salir"), visible en todas las pestañas.
             if (!isOidcAuthenticated) {
                 LumaPrimaryButton(
-                    text = "Iniciar sesión",
+                    text = stringResource(R.string.specialist_sign_in),
                     onClick = onSignIn,
                     leadingIcon = Icons.AutoMirrored.Outlined.Login,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
 
-            ProfileSectionCard("Cola de revisión") {
-                ProfileInfoRow(Icons.Outlined.Inbox, "Casos pendientes", stats.pendingCount.orDash())
+            ProfileSectionCard(stringResource(R.string.specialist_queue_section)) {
+                ProfileInfoRow(Icons.Outlined.Inbox, stringResource(R.string.specialist_pending), stats.pendingCount.orDash())
                 ProfileRowDivider()
                 ProfileInfoRow(
                     Icons.Outlined.PriorityHigh,
-                    "Con sospecha de malignidad",
+                    stringResource(R.string.specialist_suspected_malignant),
                     stats.priorityCount.orDash(),
                 )
             }
 
-            ProfileSectionCard("Mi actividad reciente") {
-                ProfileInfoRow(Icons.Outlined.TaskAlt, "Casos revisados", stats.reviewedCount.orDash())
+            ProfileSectionCard(stringResource(R.string.specialist_activity)) {
+                ProfileInfoRow(Icons.Outlined.TaskAlt, stringResource(R.string.specialist_reviewed), stats.reviewedCount.orDash())
                 ProfileRowDivider()
                 ProfileInfoRow(
                     Icons.Outlined.FactCheck,
-                    "Coincidencia con la app",
-                    agreementLabel(stats.confirmedCount, stats.reviewedCount),
+                    stringResource(R.string.specialist_agreement_label),
+                    agreementLabel(stats.confirmedCount, stats.reviewedCount, text),
                 )
                 ProfileRowDivider()
                 ProfileInfoRow(
                     Icons.Outlined.School,
-                    "Candidatos a entrenamiento",
+                    stringResource(R.string.specialist_training_candidates),
                     stats.trainingCandidates.orDash(),
                 )
                 ProfileRowDivider()
                 ProfileInfoRow(
                     Icons.Outlined.Event,
-                    "Última revisión",
+                    stringResource(R.string.specialist_last_review),
                     stats.lastReviewedAt?.let(::shortDateLabel) ?: "—",
                 )
             }
 
-            ProfileSectionCard("Aplicación") {
+            ProfileSectionCard(stringResource(R.string.profile_app)) {
                 ProfileInfoRow(
                     icon = Icons.Outlined.Psychology,
-                    label = "Modelo en uso",
-                    value = model?.name ?: "—",
-                    detail = model?.let { if (it.approved) "Aprobado por la Compuerta de equidad" else "No aprobado" },
+                    label = stringResource(R.string.profile_model_in_use),
+                    value = model?.name?.let(cardTexts::translate) ?: "—",
+                    detail = model?.let {
+                        stringResource(if (it.approved) R.string.profile_model_approved else R.string.profile_model_not_approved)
+                    },
                 )
                 ProfileRowDivider()
-                ProfileInfoRow(Icons.Outlined.Info, "Versión de LUMA", BuildConfig.VERSION_NAME)
+                ProfileInfoRow(Icons.Outlined.Info, stringResource(R.string.profile_app_version), BuildConfig.VERSION_NAME)
             }
 
-            ProfileSectionCard("Seguridad y privacidad") {
-                ProfileNoteRow(Icons.Outlined.Timer, "La sesión se cierra tras 5 minutos sin uso.")
+            ProfileSectionCard(stringResource(R.string.profile_security)) {
+                ProfileNoteRow(Icons.Outlined.Timer, stringResource(R.string.profile_security_timeout))
                 ProfileNoteRow(
                     Icons.Outlined.PersonOff,
-                    "El nombre del paciente no llega a la revisión: solo la foto y los datos clínicos.",
+                    stringResource(R.string.specialist_no_name),
                 )
-                ProfileNoteRow(Icons.Outlined.Lock, "Cada revisión queda registrada con tu usuario.")
+                ProfileNoteRow(Icons.Outlined.Lock, stringResource(R.string.specialist_audited))
             }
             Spacer(Modifier.height(8.dp))
 

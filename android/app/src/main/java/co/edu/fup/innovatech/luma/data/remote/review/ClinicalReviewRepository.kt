@@ -1,5 +1,6 @@
 package co.edu.fup.innovatech.luma.data.remote.review
 
+import co.edu.fup.innovatech.luma.ui.i18n.UiText
 import co.edu.fup.innovatech.luma.domain.model.ClinicalReview
 import co.edu.fup.innovatech.luma.domain.model.ReviewDraft
 import co.edu.fup.innovatech.luma.domain.model.ReviewQueueFilter
@@ -11,7 +12,7 @@ sealed interface ReviewServiceResult<out T> {
     data object ServiceNotConnected : ReviewServiceResult<Nothing>
     data object Unauthorized : ReviewServiceResult<Nothing>
     data object Forbidden : ReviewServiceResult<Nothing>
-    data class Failure(val message: String) : ReviewServiceResult<Nothing>
+    data class Failure(val message: UiText) : ReviewServiceResult<Nothing>
 }
 
 /**
