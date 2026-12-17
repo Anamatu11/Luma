@@ -46,9 +46,25 @@ import androidx.compose.ui.unit.dp
 import co.edu.fup.innovatech.luma.domain.model.FitzpatrickGroup
 import co.edu.fup.innovatech.luma.domain.model.LesionClass
 import co.edu.fup.innovatech.luma.domain.model.ReviewQueueFilter
-import co.edu.fup.innovatech.luma.domain.model.ReviewQueueSort
 import co.edu.fup.innovatech.luma.domain.model.ReviewableCaseSummary
 import java.util.Locale
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import co.edu.fup.innovatech.luma.data.local.HealthFacility
+import co.edu.fup.innovatech.luma.ui.admin.DateRange
+import co.edu.fup.innovatech.luma.ui.admin.DateRangeDialog
+import co.edu.fup.innovatech.luma.ui.components.LumaFilterChipButton
+import co.edu.fup.innovatech.luma.ui.components.LumaPager
+import co.edu.fup.innovatech.luma.ui.components.LumaSearchableFilter
+import kotlinx.coroutines.launch
 
 internal val AmberHighPriorityBg = Color(0xFFFFF6E5)
 internal val AmberHighPriorityBorder = Color(0xFFC77D1A)
@@ -71,17 +87,35 @@ fun ReviewQueueScreen(
     onRetry: () -> Unit,
     onSignIn: () -> Unit,
     modifier: Modifier = Modifier,
+    // Catálogo REPS (reps_cauca.json): municipios del filtro y sede de cada caso.
+    catalog: List<HealthFacility> = emptyList(),
+    page: Int = 0,
+    onPageChange: (Int) -> Unit = {},
 ) {
-    val visibleCases = when (uiState) {
-        is ReviewQueueUiState.Ready -> filterAndSortReviewQueue(uiState.allCases, filter)
-        else -> emptyList()
+    val index = remember(catalog) { FacilityIndex(catalog) }
+    val municipalities = remember(catalog) { catalogMunicipalities(catalog) }
+    val visibleCases = remember(uiState, filter, index) {
+        when (uiState) {
+            is ReviewQueueUiState.Ready -> filterAndSortReviewQueue(
+                uiState.allCases,
+                filter,
+                municipalityOf = { index.municipalityOf(index.locate(it.healthFacility, it.healthFacilityCode), it.healthFacilityCode) },
+            )
+            else -> emptyList()
+        }
     }
+    val pages = pageCount(visibleCases.size)
+    val currentPage = page.coerceIn(0, pages - 1)
+    val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
     val hasActiveFilters =
-        filter.healthFacility != null ||
+        filter.municipality != null ||
+            filter.receivedFrom != null ||
             filter.predictedClass != null ||
             filter.fitzpatrickGroup != null
 
     LazyColumn(
+        state = listState,
         modifier = modifier
             .fillMaxSize()
             .background(LumaPalette.ScreenBackground),
@@ -95,6 +129,7 @@ fun ReviewQueueScreen(
         item {
             FilterSectionCard(
                 filter = filter,
+                municipalities = municipalities,
                 onFilterChange = onFilterChange,
             )
         }
@@ -156,7 +191,7 @@ fun ReviewQueueScreen(
                             StatusMessageCard(
                                 title = "Sin coincidencias para estos filtros",
                                 body = "Ningún caso pendiente coincide con la combinación actual " +
-                                    "de sede, clase predicha y grupo Fitzpatrick.",
+                                    "de municipio, fecha, clase predicha y grupo Fitzpatrick.",
                                 actionLabel = "Limpiar filtros",
                                 onAction = { onFilterChange(ReviewQueueFilter(sortBy = filter.sortBy)) },
                             )
@@ -170,10 +205,27 @@ fun ReviewQueueScreen(
                         }
                     }
                 } else {
-                    items(visibleCases, key = { it.caseId }) { item ->
+                    // De a 5 casos por página, del más reciente al más antiguo.
+                    items(pageOf(visibleCases, currentPage), key = { it.caseId }, contentType = { "case" }) { item ->
+                        val facility = index.locate(item.healthFacility, item.healthFacilityCode)
                         ReviewQueueCaseCard(
                             item = item,
+                            facilityLabel = facility?.let {
+                                listOfNotNull(index.municipalityOf(it, item.healthFacilityCode), shortSiteName(it))
+                                    .joinToString(" · ")
+                            } ?: item.healthFacility,
                             onClick = { onSelectCase(item) },
+                        )
+                    }
+                    item {
+                        LumaPager(
+                            page = currentPage,
+                            pageCount = pages,
+                            onPageChange = { next ->
+                                onPageChange(next)
+                                // Vuelve al primer caso de la página (tras el título y los filtros).
+                                scope.launch { listState.animateScrollToItem(2) }
+                            },
                         )
                     }
                 }
@@ -188,19 +240,42 @@ private fun QueueCounterHeader(uiState: ReviewQueueUiState, visibleCount: Int) {
         is ReviewQueueUiState.Ready ->
             if (visibleCount == 1) "1 caso por revisar" else "$visibleCount casos por revisar"
         ReviewQueueUiState.Loading -> "Cargando cola…"
-        ReviewQueueUiState.ServiceNotConnected -> "Sin conexión al servicio de revisiones"
-        ReviewQueueUiState.SignInRequired -> "Modo vista previa sin datos remotos"
+        ReviewQueueUiState.ServiceNotConnected -> "Sin conexión al servicio"
+        ReviewQueueUiState.SignInRequired -> "Vista previa sin datos"
         ReviewQueueUiState.ForbiddenRole -> "Permiso insuficiente"
         is ReviewQueueUiState.Error -> "Error de conexión"
     }
-    SpecialistTabTitle(title = "Cola de revisión", subtitle = subtitle)
+    // El conteo va al lado del título, en la misma línea.
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(top = 18.dp, start = 4.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text(
+            "Cola de revisión",
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onBackground,
+        )
+        Text(
+            subtitle,
+            style = MaterialTheme.typography.bodyMedium,
+            color = LumaPalette.Muted,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
+        )
+    }
 }
 
 @Composable
 private fun FilterSectionCard(
     filter: ReviewQueueFilter,
+    municipalities: List<String>,
     onFilterChange: (ReviewQueueFilter) -> Unit,
 ) {
+    var showDatePicker by remember { mutableStateOf(false) }
+    val dateRange = filter.receivedFrom?.let { from -> DateRange(from, filter.receivedTo ?: from) }
     Card(
         colors = CardDefaults.cardColors(containerColor = Color.White),
         shape = LumaCardShape,
@@ -210,21 +285,33 @@ private fun FilterSectionCard(
             modifier = Modifier.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            FilterGroupLabel("Sede")
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                item {
-                    FilterChip(
-                        selected = filter.healthFacility == null,
-                        onClick = { onFilterChange(filter.copy(healthFacility = null)) },
-                        label = { Text("Todas") },
+            // Municipio (con buscador, del catálogo REPS) y fecha de recepción (calendario).
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                LumaSearchableFilter(
+                    label = "Municipio",
+                    selectedLabel = filter.municipality,
+                    options = municipalities.map { it to it },
+                    selected = filter.municipality,
+                    searchPlaceholder = "Buscar municipio",
+                    onSelect = { onFilterChange(filter.copy(municipality = it)) },
+                    modifier = Modifier.weight(1f),
+                )
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    LumaFilterChipButton(
+                        text = dateRange?.label() ?: "Fecha",
+                        active = dateRange != null,
+                        onClick = { showDatePicker = true },
+                        fillWidth = true,
+                        modifier = Modifier.weight(1f),
                     )
-                }
-                items(CAUCA_FILTER_FACILITIES) { facility ->
-                    FilterChip(
-                        selected = filter.healthFacility == facility,
-                        onClick = { onFilterChange(filter.copy(healthFacility = facility)) },
-                        label = { Text(facility) },
-                    )
+                    if (dateRange != null) {
+                        IconButton(onClick = { onFilterChange(filter.copy(receivedFrom = null, receivedTo = null)) }) {
+                            Icon(Icons.Outlined.Close, contentDescription = "Quitar filtro de fecha", tint = LumaPalette.Muted)
+                        }
+                    }
                 }
             }
 
@@ -271,29 +358,18 @@ private fun FilterSectionCard(
                     )
                 }
             }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                FilterGroupLabel("Ordenar por")
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    FilterChip(
-                        selected = filter.sortBy == ReviewQueueSort.PRIORITY,
-                        onClick = { onFilterChange(filter.copy(sortBy = ReviewQueueSort.PRIORITY)) },
-                        label = { Text("Prioridad") },
-                    )
-                    FilterChip(
-                        selected = filter.sortBy == ReviewQueueSort.RECEIVED_DATE,
-                        onClick = {
-                            onFilterChange(filter.copy(sortBy = ReviewQueueSort.RECEIVED_DATE))
-                        },
-                        label = { Text("Fecha") },
-                    )
-                }
-            }
         }
+    }
+
+    if (showDatePicker) {
+        DateRangeDialog(
+            initial = dateRange,
+            onDismiss = { showDatePicker = false },
+            onConfirm = {
+                showDatePicker = false
+                onFilterChange(filter.copy(receivedFrom = it.from, receivedTo = it.to))
+            },
+        )
     }
 }
 
@@ -310,6 +386,7 @@ private fun FilterGroupLabel(text: String) {
 @Composable
 private fun ReviewQueueCaseCard(
     item: ReviewableCaseSummary,
+    facilityLabel: String,
     onClick: () -> Unit,
 ) {
     val isHighPriority = item.predictedClass == LesionClass.MALIGNANT
@@ -337,7 +414,7 @@ private fun ReviewQueueCaseCard(
             CaseCardHeader(
                 caseId = item.caseId,
                 date = shortDateLabel(item.receivedAt),
-                healthFacility = item.healthFacility,
+                healthFacility = facilityLabel,
             )
             Text(
                 text = predictionText,

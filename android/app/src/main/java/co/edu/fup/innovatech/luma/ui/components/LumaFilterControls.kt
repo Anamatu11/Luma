@@ -314,3 +314,39 @@ private fun normalizeForSearch(value: String): String =
     Normalizer.normalize(value.trim(), Normalizer.Form.NFD)
         .replace("\\p{Mn}+".toRegex(), "")
         .lowercase(Locale.ROOT)
+
+/** Paginación: "Anterior · Página 1 de 3 · Siguiente". Solo se muestra si hay más de una página. */
+@Composable
+fun LumaPager(
+    page: Int,
+    pageCount: Int,
+    onPageChange: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    if (pageCount <= 1) return
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        LumaFilterChipButton(
+            text = "Anterior",
+            active = false,
+            showArrow = false,
+            onClick = { if (page > 0) onPageChange(page - 1) },
+            contentColor = if (page > 0) LumaPalette.Navy else LumaPalette.Muted,
+        )
+        Text(
+            "Página ${page + 1} de $pageCount",
+            style = MaterialTheme.typography.labelLarge,
+            color = LumaPalette.Muted,
+        )
+        LumaFilterChipButton(
+            text = "Siguiente",
+            active = false,
+            showArrow = false,
+            onClick = { if (page < pageCount - 1) onPageChange(page + 1) },
+            contentColor = if (page < pageCount - 1) LumaPalette.Navy else LumaPalette.Muted,
+        )
+    }
+}
