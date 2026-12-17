@@ -1,5 +1,7 @@
 package co.edu.fup.innovatech.luma.ui.capture
 
+import co.edu.fup.innovatech.luma.R
+import androidx.compose.ui.res.stringResource
 import co.edu.fup.innovatech.luma.ui.components.LumaHeaderTitle
 import co.edu.fup.innovatech.luma.ui.components.bleedHorizontal
 import android.Manifest
@@ -112,11 +114,20 @@ fun CaptureScreen(
     var quality by remember { mutableStateOf<CaptureQuality?>(null) }
     var isCapturing by remember { mutableStateOf(false) }
     var captureError by remember { mutableStateOf<String?>(null) }
+    // Textos que se usan fuera de la composición (callbacks de la cámara y corrutinas).
+    val permissionNeeded = stringResource(R.string.capture_permission_needed)
+    val readError = stringResource(R.string.capture_read_error)
+    val saveError = stringResource(R.string.capture_save_error)
+    val encryptError = stringResource(R.string.capture_encrypt_error)
+    val storageError = stringResource(R.string.capture_storage_error)
+    val takeError = stringResource(R.string.capture_take_error)
+    val notReadyError = stringResource(R.string.capture_not_ready)
+    val noAccessError = stringResource(R.string.capture_no_access)
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { granted ->
         hasCameraPermission = granted
-        if (!granted) captureError = "Se necesita permiso de cámara para tomar la foto."
+        if (!granted) captureError = permissionNeeded
     }
     val controller = remember(context) {
         LifecycleCameraController(context).apply {
@@ -252,7 +263,7 @@ fun CaptureScreen(
         } catch (error: IOException) {
             image.close()
             scope.launch {
-                captureError = error.localizedMessage ?: "No se pudo leer la fotografía."
+                captureError = error.localizedMessage ?: readError
                 isCapturing = false
             }
             return
@@ -266,11 +277,11 @@ fun CaptureScreen(
                 }
                 onAnalyze()
             } catch (error: IOException) {
-                captureError = error.localizedMessage ?: "No se pudo guardar la foto cifrada."
+                captureError = error.localizedMessage ?: saveError
             } catch (error: GeneralSecurityException) {
-                captureError = "No se pudo cifrar la fotografía de forma segura."
+                captureError = encryptError
             } catch (error: SecurityException) {
-                captureError = "El almacenamiento cifrado no está disponible."
+                captureError = storageError
             } finally {
                 isCapturing = false
             }
@@ -285,13 +296,13 @@ fun CaptureScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         LumaHeaderTitle(
-            title = "Captura guiada (F1.4)",
+            title = stringResource(R.string.capture_title),
             modifier = Modifier.bleedHorizontal(16.dp),
             extendBelow = 0.dp,
         )
-        Text("Centra la lesión, evita reflejos y mantén el teléfono quieto.")
+        Text(stringResource(R.string.capture_instructions))
         Text(
-            "Fotografía solo la lesión sobre la piel; no fotografíes pantallas, papeles ni objetos.",
+            stringResource(R.string.capture_skin_only),
             style = MaterialTheme.typography.bodySmall,
         )
 
@@ -356,16 +367,15 @@ fun CaptureScreen(
                 )
             }
             Text(
-                "Toca la lesión para enfocarla: el círculo se pone verde al enfocar. Si no " +
-                    "enfoca, aleja un poco el teléfono y acerca la imagen con dos dedos.",
+                stringResource(R.string.capture_focus_hint),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             CaptureQualityStatus(quality)
         } else {
-            Text("Permite el acceso a la cámara para continuar.")
+            Text(stringResource(R.string.capture_allow_access))
             Button(onClick = { permissionLauncher.launch(Manifest.permission.CAMERA) }) {
-                Text("Permitir cámara")
+                Text(stringResource(R.string.capture_allow_camera))
             }
         }
 
@@ -373,7 +383,7 @@ fun CaptureScreen(
         val blocker = if (hasCameraPermission) captureBlocker(quality) else null
         if (blocker != null && !isCapturing) {
             Text(
-                blocker,
+                stringResource(blocker),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -392,18 +402,17 @@ fun CaptureScreen(
 
                             override fun onError(exception: ImageCaptureException) {
                                 scope.launch {
-                                    captureError = exception.localizedMessage
-                                        ?: "No se pudo tomar la fotografía."
+                                    captureError = exception.localizedMessage ?: takeError
                                     isCapturing = false
                                 }
                             }
                         },
                     )
                 } catch (error: IllegalStateException) {
-                    captureError = error.localizedMessage ?: "La cámara no está lista."
+                    captureError = error.localizedMessage ?: notReadyError
                     isCapturing = false
                 } catch (error: SecurityException) {
-                    captureError = "No se pudo acceder a la cámara."
+                    captureError = noAccessError
                     isCapturing = false
                 }
             },
@@ -416,7 +425,7 @@ fun CaptureScreen(
             } else {
                 Icon(Icons.Outlined.PhotoCamera, contentDescription = null)
                 Spacer(Modifier.width(10.dp))
-                Text("Tomar fotografía", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.capture_take_photo), style = MaterialTheme.typography.titleMedium)
             }
         }
         OutlinedButton(
@@ -425,7 +434,7 @@ fun CaptureScreen(
             shape = RoundedCornerShape(50),
             modifier = Modifier.fillMaxWidth().height(52.dp),
         ) {
-            Text("Volver")
+            Text(stringResource(R.string.capture_back))
         }
     }
 }
@@ -436,9 +445,9 @@ private fun CaptureQualityStatus(quality: CaptureQuality?) {
         QualityChip(
             icon = Icons.Outlined.LightMode,
             label = when {
-                quality == null -> "Iluminación…"
-                quality.isWellLit -> "Iluminación: adecuada"
-                else -> "Iluminación: ajusta la luz"
+                quality == null -> stringResource(R.string.capture_light_checking)
+                quality.isWellLit -> stringResource(R.string.capture_light_ok)
+                else -> stringResource(R.string.capture_light_bad)
             },
             ok = quality?.isWellLit,
             modifier = Modifier.weight(1f),
@@ -446,9 +455,9 @@ private fun CaptureQualityStatus(quality: CaptureQuality?) {
         QualityChip(
             icon = Icons.Outlined.CenterFocusStrong,
             label = when {
-                quality == null -> "Enfoque…"
-                quality.isInFocus -> "Enfoque: nítido"
-                else -> "Enfoque: borroso"
+                quality == null -> stringResource(R.string.capture_focus_checking)
+                quality.isInFocus -> stringResource(R.string.capture_focus_ok)
+                else -> stringResource(R.string.capture_focus_bad)
             },
             ok = quality?.isInFocus,
             modifier = Modifier.weight(1f),

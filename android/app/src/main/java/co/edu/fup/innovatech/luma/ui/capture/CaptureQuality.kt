@@ -1,5 +1,7 @@
 package co.edu.fup.innovatech.luma.ui.capture
 
+import androidx.annotation.StringRes
+import co.edu.fup.innovatech.luma.R
 import androidx.camera.core.ImageProxy
 import kotlin.math.abs
 import kotlin.math.max
@@ -121,11 +123,11 @@ class FocusTracker {
  * Qué falta corregir antes de tomar la foto, o null si la imagen tiene buena luz y enfoque.
  * La foto solo se permite con las dos condiciones, para que el análisis sea confiable.
  */
-fun captureBlocker(quality: CaptureQuality?): String? = when {
-    quality == null -> "Evaluando luz y enfoque…"
-    !quality.isWellLit && !quality.isInFocus ->
-        "Busca mejor luz y mantén el teléfono quieto hasta que la lesión se vea nítida."
-    !quality.isWellLit -> "Ajusta la luz: evita sombras fuertes y reflejos."
-    !quality.isInFocus -> "Mantén el teléfono quieto hasta que la lesión se vea nítida."
+@StringRes
+fun captureBlocker(quality: CaptureQuality?): Int? = when {
+    quality == null -> R.string.capture_blocker_checking
+    !quality.isWellLit && !quality.isInFocus -> R.string.capture_blocker_both
+    !quality.isWellLit -> R.string.capture_blocker_light
+    !quality.isInFocus -> R.string.capture_blocker_focus
     else -> null
 }

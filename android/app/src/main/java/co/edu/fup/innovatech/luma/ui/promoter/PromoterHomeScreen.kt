@@ -1,5 +1,8 @@
 package co.edu.fup.innovatech.luma.ui.promoter
 
+import androidx.annotation.StringRes
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -92,11 +95,11 @@ data class PromoterHomeUiState(
     val healthFacility: String? = null,
 )
 
-private enum class PromoterTab(val label: String, val icon: ImageVector) {
-    HOME("Inicio", Icons.Outlined.Home),
-    CASES("Mis casos", Icons.AutoMirrored.Outlined.List),
-    HELP("Ayuda", Icons.AutoMirrored.Outlined.HelpOutline),
-    PROFILE("Perfil", Icons.Outlined.PersonOutline),
+private enum class PromoterTab(@StringRes val label: Int, val icon: ImageVector) {
+    HOME(R.string.promoter_tab_home, Icons.Outlined.Home),
+    CASES(R.string.promoter_tab_cases, Icons.AutoMirrored.Outlined.List),
+    HELP(R.string.promoter_tab_help, Icons.AutoMirrored.Outlined.HelpOutline),
+    PROFILE(R.string.promoter_tab_profile, Icons.Outlined.PersonOutline),
 }
 
 private val OfflineDot = Color(0xFFFFB74D)
@@ -159,7 +162,7 @@ fun PromoterHomeScreen(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
             LumaBottomBar(
-                items = PromoterTab.entries.map { BottomBarItem(it.label, it.icon) },
+                items = PromoterTab.entries.map { BottomBarItem(stringResource(it.label), it.icon) },
                 selectedIndex = selectedTab.ordinal,
                 onSelect = { selectedTab = PromoterTab.entries[it] },
             )
@@ -204,9 +207,9 @@ private fun PromoterTopBar(state: PromoterHomeUiState) {
     LumaTopBar {
         LumaHeaderChip(
             text = when (state.isConnected) {
-                true -> "Con conexión"
-                false -> "Sin conexión"
-                null -> "Verificando"
+                true -> stringResource(R.string.common_connected)
+                false -> stringResource(R.string.common_offline)
+                null -> stringResource(R.string.common_checking)
             },
             dotColor = when (state.isConnected) {
                 true -> LumaPalette.Online
@@ -217,7 +220,10 @@ private fun PromoterTopBar(state: PromoterHomeUiState) {
         LumaHeaderChip(
             text = state.pendingUploads?.toString() ?: "—",
             icon = Icons.Outlined.CloudUpload,
-            description = "Casos por sincronizar: ${state.pendingUploads ?: "sin dato"}",
+            description = stringResource(
+                R.string.promoter_pending_sync_description,
+                state.pendingUploads?.toString() ?: stringResource(R.string.common_no_data),
+            ),
         )
     }
 }
@@ -236,8 +242,8 @@ private fun HomeContent(
     ) {
         item {
             LumaHeaderTitle(
-                eyebrow = "Atención primaria",
-                title = "Hola, ${session.displayName}",
+                eyebrow = stringResource(R.string.promoter_home_eyebrow),
+                title = stringResource(R.string.promoter_home_greeting, session.displayName),
                 subtitle = state.healthFacility,
                 extendBelow = 44.dp,
                 bottomPadding = 12.dp,
@@ -251,13 +257,13 @@ private fun HomeContent(
             ) {
                 SummaryCard(
                     value = state.casesToday?.toString() ?: "—",
-                    label = "Casos de hoy",
+                    label = stringResource(R.string.promoter_home_cases_today),
                     icon = Icons.Outlined.Schedule,
                     modifier = Modifier.weight(1f),
                 )
                 SummaryCard(
                     value = state.pendingUploads?.toString() ?: "—",
-                    label = "Por sincronizar",
+                    label = stringResource(R.string.promoter_home_pending_sync),
                     icon = Icons.Outlined.CloudUpload,
                     modifier = Modifier.weight(1f),
                 )
@@ -289,16 +295,12 @@ private fun HomeContent(
                         }
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = if (reviewCount == 1) {
-                                    "Caso con revisión clínica nueva"
-                                } else {
-                                    "Casos con revisión clínica nueva"
-                                },
+                                text = pluralStringResource(R.plurals.promoter_home_new_reviews, reviewCount),
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.SemiBold,
                             )
                             Text(
-                                text = "Ver en Mis casos",
+                                text = stringResource(R.string.promoter_home_see_in_cases),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = LumaPalette.Muted,
                             )
@@ -320,13 +322,13 @@ private fun HomeContent(
                     modifier = Modifier.padding(horizontal = 16.dp),
                 ) {
                     Text(
-                        "Hay una nueva versión del modelo disponible",
+                        stringResource(R.string.promoter_home_model_update),
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = LumaPalette.Navy,
                     )
                     Text(
-                        "La instalación del modelo estará disponible en una próxima iteración.",
+                        stringResource(R.string.promoter_home_model_update_detail),
                         style = MaterialTheme.typography.labelMedium,
                         color = LumaPalette.Muted,
                     )
@@ -344,13 +346,13 @@ private fun NewCaseHero(onNewCase: () -> Unit, modifier: Modifier = Modifier) {
         Row(verticalAlignment = Alignment.Top) {
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    "Tamizaje cutáneo",
+                    stringResource(R.string.promoter_home_screening_title),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = LumaPalette.Navy,
                 )
                 Text(
-                    "Consentimiento, registro y análisis sin conexión",
+                    stringResource(R.string.promoter_home_screening_subtitle),
                     style = MaterialTheme.typography.bodyMedium,
                     color = LumaPalette.Muted,
                 )
@@ -363,7 +365,7 @@ private fun NewCaseHero(onNewCase: () -> Unit, modifier: Modifier = Modifier) {
             )
         }
         LumaPrimaryButton(
-            text = "Nuevo caso",
+            text = stringResource(R.string.promoter_home_new_case),
             onClick = onNewCase,
             trailingIcon = Icons.AutoMirrored.Outlined.ArrowForward,
             modifier = Modifier.fillMaxWidth(),

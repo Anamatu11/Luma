@@ -1,5 +1,9 @@
 package co.edu.fup.innovatech.luma.ui.promoter
 
+import androidx.annotation.StringRes
+import co.edu.fup.innovatech.luma.R
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -154,7 +158,11 @@ private sealed interface MyCasesUiState {
         /** Nombres por id de caso, leídos solo de este teléfono. */
         val patientNames: Map<String, String>,
     ) : MyCasesUiState
-    data class Error(val message: String, val requiresSignIn: Boolean = false) : MyCasesUiState
+    data class Error(
+        @StringRes val message: Int,
+        val httpCode: Int? = null,
+        val requiresSignIn: Boolean = false,
+    ) : MyCasesUiState
 }
 
 @Composable
@@ -208,17 +216,12 @@ internal fun MyCasesTab(
             throw error
         } catch (error: HttpException) {
             casesState = when (error.code()) {
-                401 -> MyCasesUiState.Error(
-                    "La sesión expiró o fue rechazada. Inicia sesión de nuevo.",
-                    requiresSignIn = true,
-                )
-                403 -> MyCasesUiState.Error("Esta cuenta no tiene permiso para consultar casos.")
-                else -> MyCasesUiState.Error("El API respondió con un error (${error.code()}).")
+                401 -> MyCasesUiState.Error(R.string.my_cases_error_session, requiresSignIn = true)
+                403 -> MyCasesUiState.Error(R.string.my_cases_error_forbidden)
+                else -> MyCasesUiState.Error(R.string.auth_error_api_http, httpCode = error.code())
             }
         } catch (error: IOException) {
-            casesState = MyCasesUiState.Error(
-                "No fue posible conectar con el API. Verifica tu conexión e inténtalo otra vez.",
-            )
+            casesState = MyCasesUiState.Error(R.string.my_cases_error_unreachable)
         }
     }
 
@@ -250,11 +253,10 @@ internal fun MyCasesTab(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         LumaHeaderTitle(
-            title = "Mis casos",
+            title = stringResource(R.string.my_cases_title),
             subtitle = when {
                 visibleCases.isNullOrEmpty() -> null
-                visibleCases.size == 1 -> "Mostrando el caso más reciente"
-                else -> "Mostrando los ${visibleCases.size} casos más recientes"
+                else -> pluralStringResource(R.plurals.my_cases_showing, visibleCases.size, visibleCases.size)
             },
             extendBelow = 30.dp,
             bottomPadding = 14.dp,
@@ -264,48 +266,53 @@ internal fun MyCasesTab(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
         when (val currentState = casesState) {
-            MyCasesUiState.Loading -> MessageCard("Cargando casos…")
-            MyCasesUiState.Empty -> MessageCard("Aún no tienes casos enviados al servidor.")
+            MyCasesUiState.Loading -> MessageCard(stringResource(R.string.my_cases_loading))
+            MyCasesUiState.Empty -> MessageCard(stringResource(R.string.my_cases_empty))
             MyCasesUiState.SignInRequired -> MessageCard(
-                "Inicia sesión con una cuenta habilitada para consultar tus casos.",
+                stringResource(R.string.my_cases_sign_in_required),
             ) {
-                PrimaryButton("Iniciar sesión", onSignIn)
+                PrimaryButton(stringResource(R.string.my_cases_sign_in), onSignIn)
             }
-            MyCasesUiState.ApiNotConfigured -> MessageCard("El API de LUMA no está configurado en esta versión.")
-            is MyCasesUiState.Error -> MessageCard(currentState.message, isError = true) {
+            MyCasesUiState.ApiNotConfigured -> MessageCard(stringResource(R.string.my_cases_api_not_configured))
+            is MyCasesUiState.Error -> MessageCard(
+                currentState.httpCode?.let { stringResource(currentState.message, it) }
+                    ?: stringResource(currentState.message),
+                isError = true,
+            ) {
                 if (currentState.requiresSignIn) {
-                    PrimaryButton("Iniciar sesión", onSignIn)
+                    PrimaryButton(stringResource(R.string.my_cases_sign_in), onSignIn)
                 } else {
-                    LumaSecondaryButton("Reintentar", onClick = { retry++ }, height = 44.dp)
+                    LumaSecondaryButton(stringResource(R.string.my_cases_retry), onClick = { retry++ }, height = 44.dp)
                 }
             }
             is MyCasesUiState.Loaded -> {
                 LumaSearchField(
                     query = query,
                     onQueryChange = { query = it },
-                    placeholder = "Buscar por nombre, código o centro de salud",
+                    placeholder = stringResource(R.string.my_cases_search),
                 )
                 Row(
                     modifier = Modifier.horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     LumaFilterChipButton(
-                        text = dateFilter?.format(DATE_FORMAT) ?: "Fecha",
+                        text = dateFilter?.format(DATE_FORMAT) ?: stringResource(R.string.my_cases_filter_date),
                         active = dateFilter != null,
                         onClick = { showDatePicker = true },
                     )
                     LumaFilterDropdown(
-                        label = "Zona del cuerpo",
-                        selectedLabel = zoneFilter?.let(::bodyZoneLabel),
-                        options = listOf("Todas" to null) + BODY_ZONES.map { bodyZoneLabel(it) to it },
+                        label = stringResource(R.string.my_cases_filter_zone),
+                        selectedLabel = zoneFilter?.let { bodyZoneLabel(it) },
+                        options = listOf(stringResource(R.string.my_cases_filter_all_zones) to null) +
+                            BODY_ZONES.map { bodyZoneLabel(it) to it },
                         selected = zoneFilter,
                         onSelect = { zoneFilter = it },
                     )
                     LumaFilterDropdown(
-                        label = "Estado",
-                        selectedLabel = statusFilter?.toDisplayLabel(),
-                        options = listOf("Todos" to null) +
-                            PromoterCaseStatus.entries.map { it.toDisplayLabel() to it },
+                        label = stringResource(R.string.my_cases_filter_status),
+                        selectedLabel = statusFilter?.let { stringResource(it.labelRes()) },
+                        options = listOf(stringResource(R.string.my_cases_filter_all_status) to null) +
+                            PromoterCaseStatus.entries.map { stringResource(it.labelRes()) to it },
                         selected = statusFilter,
                         onSelect = { statusFilter = it },
                     )
@@ -321,7 +328,7 @@ internal fun MyCasesTab(
                     )
                 }
                 if (visibleCases.isNullOrEmpty()) {
-                    MessageCard("Ningún caso coincide con la búsqueda o los filtros.")
+                    MessageCard(stringResource(R.string.my_cases_no_match))
                 } else {
                     LazyColumn(
                         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -376,12 +383,12 @@ private fun CaseDatePickerDialog(
         confirmButton = {
             TextButton(
                 onClick = { onConfirm(pickerState.selectedDateMillis?.let(::utcMillisToLocalDate)) },
-            ) { Text("Aceptar", color = Navy) }
+            ) { Text(stringResource(R.string.my_cases_date_ok), color = Navy) }
         },
         dismissButton = {
             Row {
-                TextButton(onClick = { onConfirm(null) }) { Text("Quitar filtro", color = Navy) }
-                TextButton(onClick = onDismiss) { Text("Cancelar", color = Navy) }
+                TextButton(onClick = { onConfirm(null) }) { Text(stringResource(R.string.my_cases_date_clear), color = Navy) }
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.my_cases_date_cancel), color = Navy) }
             }
         },
     ) {
@@ -390,7 +397,7 @@ private fun CaseDatePickerDialog(
             colors = pickerColors,
             title = {
                 Text(
-                    "Fecha de captura",
+                    stringResource(R.string.my_cases_capture_date),
                     modifier = Modifier.padding(start = 24.dp, end = 12.dp, top = 16.dp),
                 )
             },
@@ -415,14 +422,14 @@ private fun MyCaseCard(case: PromoterCaseSummary, patientName: String?, onClick:
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Text(
-                text = patientName ?: "Caso ${case.id.take(8)}",
+                text = patientName ?: stringResource(R.string.my_cases_case_code, case.id.take(8)),
                 color = Navy,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
             )
             if (patientName != null) {
                 Text(
-                    text = "Caso ${case.id.take(8)}",
+                    text = stringResource(R.string.my_cases_case_code, case.id.take(8)),
                     style = MaterialTheme.typography.bodySmall,
                     color = MutedText,
                 )
@@ -441,7 +448,9 @@ private fun MyCaseCard(case: PromoterCaseSummary, patientName: String?, onClick:
                 )
                 Icon(
                     if (case.imageAvailable) Icons.Outlined.Image else Icons.Outlined.HideImage,
-                    contentDescription = if (case.imageAvailable) "Imagen disponible" else "Sin imagen",
+                    contentDescription = stringResource(
+                        if (case.imageAvailable) R.string.my_cases_image_available else R.string.my_cases_no_image,
+                    ),
                     tint = MutedText,
                     modifier = Modifier.size(18.dp),
                 )
@@ -474,7 +483,7 @@ internal fun StatusPill(status: PromoterCaseStatus) {
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Box(Modifier.size(6.dp).background(dot, CircleShape))
-            Text(status.toDisplayLabel(), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(status.labelRes()), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
         }
     }
 }
@@ -505,23 +514,35 @@ private fun PrimaryButton(text: String, onClick: () -> Unit) {
     LumaPrimaryButton(text, onClick = onClick, height = 46.dp, modifier = Modifier.padding(horizontal = 4.dp))
 }
 
-internal fun bodyZoneLabel(bodyZone: String): String = when (bodyZone) {
-    "HEAD_NECK" -> "Cabeza y cuello"
-    "TRUNK" -> "Tronco"
-    "RIGHT_ARM" -> "Brazo derecho"
-    "LEFT_ARM" -> "Brazo izquierdo"
-    "RIGHT_LEG" -> "Pierna derecha"
-    "LEFT_LEG" -> "Pierna izquierda"
-    else -> bodyZone
+/** Texto de la zona del cuerpo que envía la API; un valor desconocido se muestra tal cual. */
+@StringRes
+internal fun bodyZoneRes(bodyZone: String): Int? = when (bodyZone) {
+    "HEAD_NECK" -> R.string.body_zone_head_neck
+    "TRUNK" -> R.string.body_zone_trunk
+    "RIGHT_ARM" -> R.string.body_zone_right_arm
+    "LEFT_ARM" -> R.string.body_zone_left_arm
+    "RIGHT_LEG" -> R.string.body_zone_right_leg
+    "LEFT_LEG" -> R.string.body_zone_left_leg
+    else -> null
 }
 
-internal fun predictedClassLabel(predictedClass: String?): String = when (predictedClass) {
-    "MALIGNANT" -> "Posible maligno"
-    "BENIGN" -> "Benigno"
-    "NON_NEOPLASTIC" -> "No neoplásico"
-    null -> "No concluyente"
-    else -> predictedClass
+@Composable
+internal fun bodyZoneLabel(bodyZone: String): String =
+    bodyZoneRes(bodyZone)?.let { stringResource(it) } ?: bodyZone
+
+/** Texto del resultado de la app; null es no concluyente y un valor desconocido se muestra tal cual. */
+@StringRes
+internal fun predictedClassRes(predictedClass: String?): Int? = when (predictedClass) {
+    "MALIGNANT" -> R.string.predicted_malignant
+    "BENIGN" -> R.string.predicted_benign
+    "NON_NEOPLASTIC" -> R.string.predicted_non_neoplastic
+    null -> R.string.predicted_inconclusive
+    else -> null
 }
+
+@Composable
+internal fun predictedClassLabel(predictedClass: String?): String =
+    predictedClassRes(predictedClass)?.let { stringResource(it) } ?: predictedClass.orEmpty()
 
 /** Fecha ISO-8601 de la API mostrada en la zona horaria del teléfono. */
 internal fun localDateTimeLabel(isoDateTime: String, zone: ZoneId = ZoneId.systemDefault()): String =
@@ -535,7 +556,8 @@ private val DATE_TIME_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("d
 private val DATE_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
 
 /** Etiquetas acordadas en docs/requisitos/sprint0_contratos.md. */
-internal fun PromoterCaseStatus.toDisplayLabel(): String = when (this) {
-    PromoterCaseStatus.SUBMITTED -> "En revisión"
-    PromoterCaseStatus.REVIEWED -> "Validado por dermatólogo"
+@StringRes
+internal fun PromoterCaseStatus.labelRes(): Int = when (this) {
+    PromoterCaseStatus.SUBMITTED -> R.string.case_status_in_review
+    PromoterCaseStatus.REVIEWED -> R.string.case_status_validated
 }

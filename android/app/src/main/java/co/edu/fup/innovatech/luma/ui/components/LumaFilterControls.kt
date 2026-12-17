@@ -1,5 +1,7 @@
 package co.edu.fup.innovatech.luma.ui.components
 
+import co.edu.fup.innovatech.luma.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -121,7 +123,7 @@ fun <T> LumaFilterDropdown(
                 DropdownMenuItem(
                     text = { Text(optionLabel, maxLines = 2, overflow = TextOverflow.Ellipsis) },
                     trailingIcon = if (value == selected) {
-                        { Icon(Icons.Outlined.Check, contentDescription = "Seleccionado", tint = LumaPalette.Navy) }
+                        { Icon(Icons.Outlined.Check, contentDescription = stringResource(R.string.filter_selected), tint = LumaPalette.Navy) }
                     } else {
                         null
                     },
@@ -148,7 +150,7 @@ fun <T> LumaSearchableFilter(
     onSelect: (T?) -> Unit,
     searchPlaceholder: String,
     modifier: Modifier = Modifier,
-    allLabel: String = "Todos",
+    allLabel: String = stringResource(R.string.filter_all),
     optionDetail: ((T) -> String?)? = null,
 ) {
     var open by remember { mutableStateOf(false) }
@@ -211,7 +213,7 @@ fun <T> LumaSearchableFilter(
                     if (visible.isEmpty()) {
                         item {
                             Text(
-                                "Sin resultados para \"$query\"",
+                                stringResource(R.string.filter_no_results, query),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = LumaPalette.Muted,
                                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
@@ -222,7 +224,7 @@ fun <T> LumaSearchableFilter(
                 TextButton(
                     onClick = { open = false },
                     modifier = Modifier.align(Alignment.End).padding(end = 8.dp),
-                ) { Text("Cerrar") }
+                ) { Text(stringResource(R.string.filter_close)) }
             }
         }
     }
@@ -250,7 +252,7 @@ private fun SearchableOption(text: String, detail: String?, isSelected: Boolean,
             }
         }
         if (isSelected) {
-            Icon(Icons.Outlined.Check, contentDescription = "Seleccionado", tint = LumaPalette.Navy)
+            Icon(Icons.Outlined.Check, contentDescription = stringResource(R.string.filter_selected), tint = LumaPalette.Navy)
         }
     }
 }
@@ -330,19 +332,19 @@ fun LumaPager(
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         LumaFilterChipButton(
-            text = "Anterior",
+            text = stringResource(R.string.pager_previous),
             active = false,
             showArrow = false,
             onClick = { if (page > 0) onPageChange(page - 1) },
             contentColor = if (page > 0) LumaPalette.Navy else LumaPalette.Muted,
         )
         Text(
-            "Página ${page + 1} de $pageCount",
+            stringResource(R.string.pager_page, page + 1, pageCount),
             style = MaterialTheme.typography.labelLarge,
             color = LumaPalette.Muted,
         )
         LumaFilterChipButton(
-            text = "Siguiente",
+            text = stringResource(R.string.pager_next),
             active = false,
             showArrow = false,
             onClick = { if (page < pageCount - 1) onPageChange(page + 1) },

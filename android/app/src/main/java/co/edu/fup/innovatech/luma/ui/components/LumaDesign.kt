@@ -1,5 +1,7 @@
 package co.edu.fup.innovatech.luma.ui.components
 
+import co.edu.fup.innovatech.luma.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -305,7 +307,7 @@ fun LumaHeaderBackRow(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
-    backDescription: String = "Volver",
+    backDescription: String = stringResource(R.string.common_back),
     extendBelow: Dp = 30.dp,
 ) {
     Row(
