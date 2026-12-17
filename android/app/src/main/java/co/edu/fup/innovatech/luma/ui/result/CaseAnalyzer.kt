@@ -1,5 +1,7 @@
 package co.edu.fup.innovatech.luma.ui.result
 
+import androidx.annotation.StringRes
+import co.edu.fup.innovatech.luma.R
 import android.content.Context
 import android.database.sqlite.SQLiteException
 import android.os.SystemClock
@@ -33,7 +35,15 @@ sealed interface AnalysisState {
     /** El detector no reconoció la foto como piel: no se clasifica ni se guarda el caso. */
     data object NotSkin : AnalysisState
 
-    data class Failed(val message: String) : AnalysisState
+    /**
+     * @property message texto del error; [formatArg] lo completa si el texto lo necesita.
+     * @property rawMessage mensaje del sistema, que se muestra tal cual si existe.
+     */
+    data class Failed(
+        @StringRes val message: Int,
+        val formatArg: String? = null,
+        val rawMessage: String? = null,
+    ) : AnalysisState
 }
 
 /**
@@ -48,7 +58,7 @@ class CaseAnalyzer(context: Context) {
 
     suspend fun analyze(intakeId: String, ownerUserId: String): AnalysisState = try {
         val intake = caseStore.find(intakeId)
-            ?: return AnalysisState.Failed("No se encontraron los datos de este ingreso.")
+            ?: return AnalysisState.Failed(R.string.analysis_intake_missing)
         val imagePath = fileStore.pathFor(imageName(intakeId))
         val jpeg = withContext(Dispatchers.IO) { fileStore.decrypt(imagePath) }
 
@@ -69,22 +79,19 @@ class CaseAnalyzer(context: Context) {
             }
         }
     } catch (error: ModelNotApprovedException) {
-        AnalysisState.Failed(
-            "El modelo instalado (${error.modelVersion}) no está aprobado por la Compuerta " +
-                "de equidad; no se muestran resultados.",
-        )
+        AnalysisState.Failed(R.string.analysis_model_not_approved, formatArg = error.modelVersion)
     } catch (error: InvalidModelCardException) {
-        AnalysisState.Failed("La tarjeta del modelo no es válida: ${error.message}")
+        AnalysisState.Failed(R.string.analysis_invalid_card, formatArg = error.message.orEmpty())
     } catch (error: GeneralSecurityException) {
-        AnalysisState.Failed("No se pudo descifrar la fotografía de forma segura.")
+        AnalysisState.Failed(R.string.analysis_decrypt_error)
     } catch (error: SecurityException) {
-        AnalysisState.Failed("El almacenamiento cifrado no está disponible.")
+        AnalysisState.Failed(R.string.capture_storage_error)
     } catch (error: IOException) {
-        AnalysisState.Failed(error.localizedMessage ?: "No se pudo analizar la fotografía.")
+        AnalysisState.Failed(R.string.analysis_failed, rawMessage = error.localizedMessage)
     } catch (error: SQLiteException) {
-        AnalysisState.Failed("No se pudo leer o guardar el caso en el almacenamiento local.")
+        AnalysisState.Failed(R.string.analysis_local_storage_error)
     } catch (error: IllegalArgumentException) {
-        AnalysisState.Failed(error.localizedMessage ?: "El resultado del modelo no es válido.")
+        AnalysisState.Failed(R.string.analysis_invalid_result, rawMessage = error.localizedMessage)
     }
 
     /** Borra la foto rechazada por el detector para poder tomar otra en el mismo ingreso. */

@@ -1,5 +1,8 @@
 package co.edu.fup.innovatech.luma.ui.components
 
+import co.edu.fup.innovatech.luma.ui.i18n.labelRes
+import co.edu.fup.innovatech.luma.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -73,7 +76,7 @@ fun ProfileAccountHeader(session: UserSession, isOidcAuthenticated: Boolean) {
                     shape = RoundedCornerShape(50),
                 ) {
                     Text(
-                        session.role.displayName,
+                        stringResource(session.role.labelRes()),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
@@ -87,7 +90,7 @@ fun ProfileAccountHeader(session: UserSession, isOidcAuthenticated: Boolean) {
                         modifier = Modifier.size(18.dp),
                     )
                     Text(
-                        if (isOidcAuthenticated) "Sesión verificada con LUMA" else "Perfil de prueba: no consulta la API",
+                        stringResource(if (isOidcAuthenticated) R.string.profile_session_verified else R.string.profile_test_session),
                         style = MaterialTheme.typography.bodySmall,
                         color = LumaPalette.Muted,
                     )

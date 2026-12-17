@@ -1,5 +1,8 @@
 package co.edu.fup.innovatech.luma.ui.promoter
 
+import androidx.annotation.StringRes
+import co.edu.fup.innovatech.luma.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.BorderStroke
@@ -69,97 +72,98 @@ private val NeutralContainer = Color(0xFFFFF1D6)
 private val NeutralContent = Color(0xFF6B4A00)
 
 private sealed interface HelpPage {
-    val step: String?
-    val title: String
-    val intro: String
+    /** Número del paso, o null en la bienvenida. */
+    val step: Int?
+    @get:StringRes val title: Int
+    @get:StringRes val intro: Int
 
     data class Points(
-        override val step: String?,
-        override val title: String,
-        override val intro: String,
+        override val step: Int?,
+        @StringRes override val title: Int,
+        @StringRes override val intro: Int,
         val icon: ImageVector?,
-        val points: List<String>,
+        val points: List<Int>,
     ) : HelpPage
 
     data class Results(
-        override val step: String?,
-        override val title: String,
-        override val intro: String,
+        override val step: Int?,
+        @StringRes override val title: Int,
+        @StringRes override val intro: Int,
     ) : HelpPage
 }
 
 private val PAGES: List<HelpPage> = listOf(
     HelpPage.Points(
         step = null,
-        title = "Bienvenido a LUMA",
-        intro = "Apoyo al tamizaje de lesiones de piel, para priorizar la remisión a dermatología.",
+        title = R.string.help_welcome_title,
+        intro = R.string.help_welcome_intro,
         icon = null,
         points = listOf(
-            "Analiza la foto en el teléfono, sin necesitar internet.",
-            "El modelo solo se libera si cumple un umbral de equidad entre tonos de piel.",
-            "Orienta, no diagnostica: todo resultado incluye una advertencia.",
-            "Un dermatólogo valida los casos sincronizados antes de mejorar el modelo.",
+            R.string.help_welcome_point_offline,
+            R.string.help_welcome_point_equity,
+            R.string.help_welcome_point_guidance,
+            R.string.help_welcome_point_validation,
         ),
     ),
     HelpPage.Points(
-        step = "Paso 1",
-        title = "Consentimiento",
-        intro = "Antes de registrar el caso, la persona debe autorizar el uso de sus datos.",
+        step = 1,
+        title = R.string.help_consent_title,
+        intro = R.string.help_consent_intro,
         icon = Icons.Outlined.Draw,
         points = listOf(
-            "Lee o explica el aviso de tratamiento de datos personales.",
-            "Registra la firma en pantalla o la aceptación verbal con un testigo.",
-            "Sin autorización, el caso no se registra en LUMA.",
+            R.string.help_consent_point_notice,
+            R.string.help_consent_point_signature,
+            R.string.help_consent_point_required,
         ),
     ),
     HelpPage.Points(
-        step = "Paso 2",
-        title = "Datos del caso",
-        intro = "Completa la información que acompaña la foto.",
+        step = 2,
+        title = R.string.help_data_title,
+        intro = R.string.help_data_intro,
         icon = Icons.Outlined.AssignmentInd,
         points = listOf(
-            "Puesto de Salud, zona del cuerpo y tiempo de evolución.",
-            "Edad aproximada y sexo.",
-            "El nombre solo queda cifrado en el teléfono: nunca se envía.",
+            R.string.help_data_point_fields,
+            R.string.help_data_point_age,
+            R.string.help_data_point_name,
         ),
     ),
     HelpPage.Points(
-        step = "Paso 3",
-        title = "Foto guiada",
-        intro = "Una buena foto da un resultado más confiable.",
+        step = 3,
+        title = R.string.help_photo_title,
+        intro = R.string.help_photo_intro,
         icon = Icons.Outlined.PhotoCamera,
         points = listOf(
-            "Busca buena luz, sin sombras fuertes ni reflejos.",
-            "Centra la lesión dentro de las esquinas de la cámara.",
-            "Mantén el teléfono quieto: el botón se activa cuando la luz y el enfoque están bien.",
-            "Fotografía solo la piel. Si la imagen no es de piel, la app pedirá otra.",
+            R.string.help_photo_point_light,
+            R.string.help_photo_point_center,
+            R.string.help_photo_point_steady,
+            R.string.help_photo_point_skin,
         ),
     ),
     HelpPage.Results(
-        step = "Paso 4",
-        title = "El resultado",
-        intro = "El teléfono analiza la foto y muestra una de estas tres orientaciones:",
+        step = 4,
+        title = R.string.help_result_title,
+        intro = R.string.help_result_intro,
     ),
     HelpPage.Points(
-        step = "Paso 5",
-        title = "Funciona sin internet",
-        intro = "Puedes trabajar en zonas sin señal.",
+        step = 5,
+        title = R.string.help_offline_title,
+        intro = R.string.help_offline_intro,
         icon = Icons.Outlined.CloudUpload,
         points = listOf(
-            "El caso queda guardado y cifrado en el teléfono.",
-            "Se envía solo cuando vuelve la conexión, sin duplicarse.",
-            "En Inicio verás cuántos casos están pendientes de envío.",
+            R.string.help_offline_point_saved,
+            R.string.help_offline_point_sync,
+            R.string.help_offline_point_pending,
         ),
     ),
     HelpPage.Points(
-        step = "Paso 6",
-        title = "Validación del dermatólogo",
-        intro = "Un especialista revisa cada caso enviado.",
+        step = 6,
+        title = R.string.help_validation_title,
+        intro = R.string.help_validation_intro,
         icon = Icons.Outlined.VerifiedUser,
         points = listOf(
-            "En Mis casos verás el estado \"En revisión\".",
-            "Cuando lo revise, cambiará a \"Validado por dermatólogo\".",
-            "Ante cualquier duda clínica, remite a valoración médica.",
+            R.string.help_validation_point_in_review,
+            R.string.help_validation_point_validated,
+            R.string.help_validation_point_doubt,
         ),
     ),
 )
@@ -180,14 +184,14 @@ fun HelpOnboarding(onNewCase: () -> Unit, modifier: Modifier = Modifier) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                "Guía del Promotor",
+                stringResource(R.string.help_guide_title),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
                 color = Color.White,
                 modifier = Modifier.weight(1f),
             )
             Text(
-                "${pagerState.currentPage + 1} de ${PAGES.size}",
+                stringResource(R.string.help_page_counter, pagerState.currentPage + 1, PAGES.size),
                 style = MaterialTheme.typography.labelLarge,
                 color = Color.White.copy(alpha = 0.85f),
             )
@@ -208,16 +212,16 @@ fun HelpOnboarding(onNewCase: () -> Unit, modifier: Modifier = Modifier) {
         ) {
             if (pagerState.currentPage > 0) {
                 LumaSecondaryButton(
-                    text = "Atrás",
+                    text = stringResource(R.string.help_previous),
                     onClick = { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) } },
                     modifier = Modifier.weight(1f),
                 )
             }
             LumaPrimaryButton(
                 text = when {
-                    isLast -> "Registrar un caso"
-                    pagerState.currentPage == 0 -> "Comenzar"
-                    else -> "Siguiente"
+                    isLast -> stringResource(R.string.help_register_case)
+                    pagerState.currentPage == 0 -> stringResource(R.string.help_start)
+                    else -> stringResource(R.string.help_next)
                 },
                 onClick = {
                     if (isLast) {
@@ -254,14 +258,14 @@ private fun PageContent(page: HelpPage) {
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
-                    page.title,
+                    stringResource(page.title),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
                     color = Color.White,
                 )
                 Text(
-                    page.intro,
+                    stringResource(page.intro),
                     style = MaterialTheme.typography.bodyMedium,
                     color = Color.White.copy(alpha = 0.8f),
                     textAlign = TextAlign.Center,
@@ -283,7 +287,7 @@ private fun PageContent(page: HelpPage) {
             ) {
                 page.step?.let {
                     Text(
-                        it.uppercase(),
+                        stringResource(R.string.help_step, it).uppercase(),
                         style = MaterialTheme.typography.labelLarge,
                         color = Navy,
                         fontWeight = FontWeight.SemiBold,
@@ -292,7 +296,7 @@ private fun PageContent(page: HelpPage) {
                     Spacer(Modifier.height(4.dp))
                 }
                 Text(
-                    page.title,
+                    stringResource(page.title),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
@@ -300,7 +304,7 @@ private fun PageContent(page: HelpPage) {
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    page.intro,
+                    stringResource(page.intro),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MutedText,
                     textAlign = TextAlign.Center,
@@ -335,7 +339,7 @@ private fun IconBadge(icon: ImageVector) {
 }
 
 @Composable
-private fun PointsCard(points: List<String>) {
+private fun PointsCard(points: List<Int>) {
     Column(
         modifier = Modifier.fillMaxWidth().lumaCard().padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -353,7 +357,7 @@ private fun PointsCard(points: List<String>) {
                         modifier = Modifier.size(16.dp),
                     )
                 }
-                Text(point, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                Text(stringResource(point), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
             }
         }
     }
@@ -362,11 +366,11 @@ private fun PointsCard(points: List<String>) {
 @Composable
 private fun ResultsCards() {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-        ResultCard("A", "Posible lesión maligna", "Remite a valoración médica prioritaria.", AlertContainer, AlertContent)
-        ResultCard("B", "Sin signos de alerta", "Benigna o no neoplásica. Seguimiento habitual.", CalmContainer, CalmContent)
-        ResultCard("C", "No concluyente", "Toma otra foto en un nuevo ingreso o remite a valoración.", NeutralContainer, NeutralContent)
+        ResultCard("A", stringResource(R.string.help_result_a_title), stringResource(R.string.help_result_a_guidance), AlertContainer, AlertContent)
+        ResultCard("B", stringResource(R.string.help_result_b_title), stringResource(R.string.help_result_b_guidance), CalmContainer, CalmContent)
+        ResultCard("C", stringResource(R.string.help_result_c_title), stringResource(R.string.help_result_c_guidance), NeutralContainer, NeutralContent)
         Text(
-            "LUMA apoya el tamizaje; no reemplaza un diagnóstico médico.",
+            stringResource(R.string.help_disclaimer),
             style = MaterialTheme.typography.bodySmall,
             color = MutedText,
             textAlign = TextAlign.Center,
@@ -377,11 +381,12 @@ private fun ResultsCards() {
 
 @Composable
 private fun ResultCard(letter: String, title: String, guidance: String, container: Color, content: Color) {
+    val description = stringResource(R.string.help_result_description, letter, title, guidance)
     Surface(
         shape = RoundedCornerShape(18.dp),
         color = container,
         contentColor = content,
-        modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Resultado $letter: $title. $guidance" },
+        modifier = Modifier.fillMaxWidth().semantics { contentDescription = description },
     ) {
         Row(
             modifier = Modifier.padding(14.dp),
@@ -404,11 +409,12 @@ private fun ResultCard(letter: String, title: String, guidance: String, containe
 
 @Composable
 private fun PageIndicator(count: Int, current: Int) {
+    val description = stringResource(R.string.help_page_description, current + 1, count)
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 8.dp)
-            .semantics { contentDescription = "Página ${current + 1} de $count" },
+            .semantics { contentDescription = description },
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {

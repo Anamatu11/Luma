@@ -1,5 +1,7 @@
 package co.edu.fup.innovatech.luma.ui.promoter
 
+import co.edu.fup.innovatech.luma.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -57,12 +59,13 @@ fun PromoterProfile(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val classifierName = stringResource(R.string.profile_model_classifier)
     var model by remember { mutableStateOf<InstalledModel?>(null) }
     LaunchedEffect(Unit) {
         model = runCatching {
             withContext(Dispatchers.IO) {
                 context.assets.open("model_card.json").bufferedReader(Charsets.UTF_8).use { it.readText() }
-            }.let { parseInstalledModel("Clasificador", it) }
+            }.let { parseInstalledModel(classifierName, it) }
         }.getOrNull()
     }
 
@@ -76,46 +79,48 @@ fun PromoterProfile(
         ) {
             ProfileAccountHeader(session, isOidcAuthenticated)
 
-            ProfileSectionCard("Actividad en este teléfono") {
+            ProfileSectionCard(stringResource(R.string.profile_activity)) {
                 ProfileInfoRow(
                     icon = if (state.isConnected == false) Icons.Outlined.WifiOff else Icons.Outlined.Wifi,
-                    label = "Conexión",
+                    label = stringResource(R.string.profile_connection),
                     value = when (state.isConnected) {
-                        true -> "Con conexión"
-                        false -> "Sin conexión"
+                        true -> stringResource(R.string.common_connected)
+                        false -> stringResource(R.string.common_offline)
                         null -> "—"
                     },
                 )
                 ProfileRowDivider()
-                ProfileInfoRow(Icons.Outlined.Today, "Casos de hoy", state.casesToday?.toString() ?: "—")
+                ProfileInfoRow(Icons.Outlined.Today, stringResource(R.string.promoter_home_cases_today), state.casesToday?.toString() ?: "—")
                 ProfileRowDivider()
                 ProfileInfoRow(
                     icon = if ((state.pendingUploads ?: 0) > 0) Icons.Outlined.CloudOff else Icons.Outlined.CloudUpload,
-                    label = "Pendientes de envío",
+                    label = stringResource(R.string.profile_pending_uploads),
                     value = state.pendingUploads?.toString() ?: "—",
                 )
             }
 
-            ProfileSectionCard("Aplicación") {
+            ProfileSectionCard(stringResource(R.string.profile_app)) {
                 ProfileInfoRow(
                     icon = Icons.Outlined.Psychology,
-                    label = "Modelo en uso",
+                    label = stringResource(R.string.profile_model_in_use),
                     value = model?.name ?: "—",
-                    detail = model?.let { if (it.approved) "Aprobado por la Compuerta de equidad" else "No aprobado" },
+                    detail = model?.let {
+                        stringResource(if (it.approved) R.string.profile_model_approved else R.string.profile_model_not_approved)
+                    },
                 )
                 ProfileRowDivider()
-                ProfileInfoRow(Icons.Outlined.Info, "Versión de LUMA", BuildConfig.VERSION_NAME)
+                ProfileInfoRow(Icons.Outlined.Info, stringResource(R.string.profile_app_version), BuildConfig.VERSION_NAME)
             }
 
-            ProfileSectionCard("Seguridad y privacidad") {
-                ProfileNoteRow(Icons.Outlined.Timer, "La sesión se cierra tras 5 minutos sin uso.")
-                ProfileNoteRow(Icons.Outlined.Lock, "Fotos y datos de los casos se guardan cifrados en el teléfono.")
-                ProfileNoteRow(Icons.Outlined.PersonOff, "El nombre del paciente nunca se envía al servidor.")
+            ProfileSectionCard(stringResource(R.string.profile_security)) {
+                ProfileNoteRow(Icons.Outlined.Timer, stringResource(R.string.profile_security_timeout))
+                ProfileNoteRow(Icons.Outlined.Lock, stringResource(R.string.profile_security_encrypted))
+                ProfileNoteRow(Icons.Outlined.PersonOff, stringResource(R.string.profile_security_no_name))
             }
 
             if (isOidcAuthenticated) {
                 LumaSecondaryButton(
-                    text = "Cerrar sesión",
+                    text = stringResource(R.string.common_sign_out),
                     onClick = onSignOut,
                     leadingIcon = Icons.AutoMirrored.Outlined.Logout,
                     contentColor = SignOutRed,
