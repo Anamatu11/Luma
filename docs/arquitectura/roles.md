@@ -15,7 +15,7 @@ La matriz de acceso vive en `UserRole`/`RoleFeature` dentro del dominio Android.
 FastAPI valida JWT OIDC RS256 (firma mediante JWKS, emisor, audiencia y expiración) en las rutas
 protegidas. La identidad `(issuer, subject)` debe estar habilitada previamente en `users`; el
 servidor obtiene el rol exclusivamente de esa fila. `GET /api/v1/auth/me` entrega al cliente la
-identidad y rol verificados. Keycloak local y AppAuth con PKCE habilitan el flujo mínimo de Sprint 2;
+identidad y rol verificados. Keycloak local y AppAuth con PKCE habilitaron el flujo mínimo de Sprint 2 (desde diciembre de 2026 la app inicia sesión con usuario y contraseña en su propia pantalla; ver `seguridad_inicio_sesion.md`);
 la persistencia cifrada de sesión y el modo offline se amplían en Sprint 3. Si falta configuración,
 las rutas protegidas fallan de forma cerrada.
 

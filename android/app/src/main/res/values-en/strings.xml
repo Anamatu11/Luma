@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- English texts. The default (Spanish) texts are in values/strings.xml. -->
+<resources>
+    <!-- Sign in -->
+    <string name="login_welcome">Welcome</string>
+    <string name="login_logo_description">LUMA, equitable skin screening</string>
+    <string name="login_username_label">Username</string>
+    <string name="login_username_placeholder">Enter your username</string>
+    <string name="login_password_label">Password</string>
+    <string name="login_password_placeholder">Enter your password</string>
+    <string name="login_show_password">Show password</string>
+    <string name="login_hide_password">Hide password</string>
+    <string name="login_forgot_password">Forgot your password?</string>
+    <string name="login_forgot_password_message">Contact your LUMA administrator to reset your password. For security, passwords can only be changed through account administration.</string>
+    <string name="login_understood">Got it</string>
+    <string name="login_submit">Sign in</string>
+    <string name="login_connecting">Signing in…</string>
+
+    <!-- Language picker -->
+    <string name="language_change">Change language</string>
+    <string name="language_title">Language</string>
+    <string name="language_subtitle">Choose the app language</string>
+    <string name="language_spanish">Español</string>
+    <string name="language_english">English</string>
+    <string name="language_spanish_hint">Spanish</string>
+    <string name="language_english_hint">English</string>
+
+    <!-- Team footer -->
+    <string name="team_students">Students:</string>
+    <string name="team_instructor">Instructor:</string>
+    <string name="team_and">and</string>
+    <string name="team_country">Colombia</string>
+
+    <!-- Sign-in errors -->
+    <string name="auth_error_missing_fields">Enter your username and password.</string>
+    <string name="auth_error_invalid_credentials">Incorrect username or password.</string>
+    <string name="auth_error_too_many_attempts">Too many failed attempts. Wait %1$d seconds and try again.</string>
+    <string name="auth_error_direct_login_disabled">App sign-in is not enabled on the identity server. Please tell your LUMA administrator.</string>
+    <string name="auth_error_unreachable">Could not reach the identity server. Check your connection.</string>
+    <string name="auth_error_token_validation">The session could not be verified. Check that the phone\'s date and time are correct.</string>
+    <string name="auth_error_unexpected">Could not sign in. Please try again.</string>
+    <string name="auth_error_issuer_not_configured">Set the OIDC issuer to enable sign-in.</string>
+    <string name="auth_error_api_not_configured">Set the API URL to validate the LUMA account.</string>
+    <string name="auth_error_save_session">The session could not be saved securely.</string>
+    <string name="auth_error_api_rejected">The API rejected the session. Please sign in again.</string>
+    <string name="auth_error_account_not_enabled">This account is not enabled in LUMA. Ask your administrator for access.</string>
+    <string name="auth_error_api_http">The API returned an error (%1$d).</string>
+    <string name="auth_error_api_unreachable">Could not reach the LUMA API.</string>
+    <string name="auth_error_restore_session">The encrypted session could not be restored. Please sign in again.</string>
+    <string name="auth_error_inactivity">You were signed out after a period of inactivity. Please sign in again.</string>
+    <string name="auth_error_clear_expired">The expired session could not be removed from the device.</string>
+    <string name="auth_error_invalid_saved_session">The saved session is not valid. Please sign in again.</string>
+    <string name="auth_error_save_encrypted">The encrypted session could not be saved.</string>
+    <string name="auth_error_clear_session">The saved session could not be removed from the device.</string>
+</resources>
