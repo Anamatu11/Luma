@@ -78,6 +78,7 @@ fun SpecialistHomeScreen(
     val coroutineScope = rememberCoroutineScope()
     var selectedTab by remember { mutableStateOf(SpecialistTab.QUEUE) }
     var filter by remember { mutableStateOf(ReviewQueueFilter()) }
+    var queuePage by remember { mutableIntStateOf(0) }
     var historyFilter by remember { mutableStateOf(ReviewedHistoryFilter()) }
     // Se conservan al cambiar de pestaña: posición de la lista de Revisados y catálogo REPS.
     val historyListState = rememberLazyListState()
@@ -303,7 +304,14 @@ fun SpecialistHomeScreen(
                     ReviewQueueScreen(
                         uiState = queueState,
                         filter = filter,
-                        onFilterChange = { filter = it },
+                        // Al cambiar un filtro se vuelve a la primera página.
+                        onFilterChange = {
+                            filter = it
+                            queuePage = 0
+                        },
+                        catalog = facilityCatalog,
+                        page = queuePage,
+                        onPageChange = { queuePage = it },
                         onSelectCase = { chosen ->
                             selectedCase = chosen
                             activeDraft = createInitialReviewDraft(chosen)

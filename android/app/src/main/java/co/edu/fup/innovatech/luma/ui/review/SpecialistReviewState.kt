@@ -24,16 +24,6 @@ import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.time.ZoneId
 
-/** Municipios rurales del Cauca priorizados en los filtros rápidos de F2.1. */
-val CAUCA_FILTER_FACILITIES: List<String> = listOf(
-    "El Tambo",
-    "Timbío",
-    "Piendamó",
-    "Morales",
-    "Cajibío",
-    "Suárez",
-)
-
 /** Estado visual explícito de la bandeja de revisión (F2.1), sin simular datos ni sesiones. */
 sealed interface ReviewQueueUiState {
     data object Loading : ReviewQueueUiState
@@ -79,18 +69,25 @@ object LesionPhotoZoom {
     fun zoomOut(current: Float): Float = clamp(current - STEP)
 }
 
-/** Filtra y ordena en memoria los casos pendientes según los controles seleccionados en F2.1. */
+/**
+ * Filtra y ordena en memoria los casos pendientes según los controles seleccionados en F2.1.
+ * [municipalityOf] da el municipio de cada caso (por defecto, desde su código REPS).
+ */
 fun filterAndSortReviewQueue(
     cases: List<ReviewableCaseSummary>,
     filter: ReviewQueueFilter,
+    municipalityOf: (ReviewableCaseSummary) -> String? = { municipalityFor(it.healthFacilityCode) },
+    zone: ZoneId = ZoneId.systemDefault(),
 ): List<ReviewableCaseSummary> {
     val filtered = cases.filter { item ->
         item.status == CaseStatus.SUBMITTED &&
             (filter.healthFacility == null ||
                 item.healthFacility.contains(filter.healthFacility, ignoreCase = true)) &&
+            (filter.municipality == null || municipalityOf(item) == filter.municipality) &&
             (filter.predictedClass == null || item.predictedClass == filter.predictedClass) &&
             (filter.fitzpatrickGroup == null ||
-                item.preliminaryFitzpatrick == filter.fitzpatrickGroup)
+                item.preliminaryFitzpatrick == filter.fitzpatrickGroup) &&
+            withinDays(item.receivedAt, filter.receivedFrom, filter.receivedTo, zone)
     }
 
     return when (filter.sortBy) {
@@ -232,18 +229,53 @@ internal data class LocatedReview(
  * sale del código DANE (5 primeros dígitos del código de la sede).
  */
 internal fun locateReviews(reviews: List<ClinicalReview>, catalog: List<HealthFacility>): List<LocatedReview> {
-    val byName = HashMap<String, HealthFacility>()
-    catalog.forEach { facility ->
-        byName.putIfAbsent(normalizeForMatch("${facility.provider} — ${facility.site}"), facility)
-        byName.putIfAbsent(normalizeForMatch(facility.site), facility)
-    }
-    val byCode = catalog.filter { it.code != null }.associateBy { it.code!! }
+    val index = FacilityIndex(catalog)
     return reviews.map { review ->
-        val facility = byName[normalizeForMatch(review.healthFacility)]
-            ?: review.healthFacilityCode?.trim()?.let(byCode::get)
-        val municipality = municipalityFor(facility?.code ?: facility?.providerCode ?: review.healthFacilityCode)
-        LocatedReview(review, facility, municipality)
+        val facility = index.locate(review.healthFacility, review.healthFacilityCode)
+        LocatedReview(review, facility, index.municipalityOf(facility, review.healthFacilityCode))
     }
+}
+
+/**
+ * Busca sedes en el catálogo REPS: primero por el nombre guardado ("prestador — sede", o solo la
+ * sede); si no coincide, por el código REPS. Se arma una vez y se reutiliza.
+ */
+internal class FacilityIndex(catalog: List<HealthFacility>) {
+    private val byName = HashMap<String, HealthFacility>()
+    private val byCode = catalog.filter { it.code != null }.associateBy { it.code!! }
+
+    init {
+        catalog.forEach { facility ->
+            byName.putIfAbsent(normalizeForMatch("${facility.provider} — ${facility.site}"), facility)
+            byName.putIfAbsent(normalizeForMatch(facility.site), facility)
+        }
+    }
+
+    fun locate(name: String, code: String?): HealthFacility? =
+        byName[normalizeForMatch(name)] ?: code?.trim()?.let(byCode::get)
+
+    /** Municipio por el código DANE (5 primeros dígitos del código REPS de la sede). */
+    fun municipalityOf(facility: HealthFacility?, code: String?): String? =
+        municipalityFor(facility?.code ?: facility?.providerCode ?: code)
+}
+
+/** Casos por página en la Cola y Revisados, para no saturar la pantalla. */
+internal const val CASES_PAGE_SIZE = 5
+
+internal fun pageCount(total: Int, pageSize: Int = CASES_PAGE_SIZE): Int =
+    if (total <= 0) 1 else (total + pageSize - 1) / pageSize
+
+/** Elementos de la página [page] (desde 0); una página fuera de rango se ajusta a la última. */
+internal fun <T> pageOf(items: List<T>, page: Int, pageSize: Int = CASES_PAGE_SIZE): List<T> {
+    val safePage = page.coerceIn(0, pageCount(items.size, pageSize) - 1)
+    return items.drop(safePage * pageSize).take(pageSize)
+}
+
+/** ¿La fecha ISO cae entre [from] y [to] (días locales en [zone], ambos incluidos)? */
+private fun withinDays(isoDateTime: String, from: LocalDate?, to: LocalDate?, zone: ZoneId): Boolean {
+    if (from == null && to == null) return true
+    val day = reviewedLocalDate(isoDateTime, zone) ?: return false
+    return (from == null || !day.isBefore(from)) && (to == null || !day.isAfter(to))
 }
 
 /**
