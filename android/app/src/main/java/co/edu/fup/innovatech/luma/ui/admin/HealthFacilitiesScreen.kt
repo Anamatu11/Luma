@@ -536,16 +536,17 @@ private fun MunicipalityFilter(
     }
 }
 
+/** Calendario de rango de fechas; también lo usa Revisados (sin rango previo, [initial] es null). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DateRangeDialog(
-    initial: DateRange,
+internal fun DateRangeDialog(
+    initial: DateRange?,
     onDismiss: () -> Unit,
     onConfirm: (DateRange) -> Unit,
 ) {
     val pickerState = rememberDateRangePickerState(
-        initialSelectedStartDateMillis = initial.from.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
-        initialSelectedEndDateMillis = initial.to.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
+        initialSelectedStartDateMillis = initial?.from?.atStartOfDay(ZoneOffset.UTC)?.toInstant()?.toEpochMilli(),
+        initialSelectedEndDateMillis = initial?.to?.atStartOfDay(ZoneOffset.UTC)?.toInstant()?.toEpochMilli(),
     )
     val start = pickerState.selectedStartDateMillis
     val end = pickerState.selectedEndDateMillis

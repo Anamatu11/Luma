@@ -117,6 +117,8 @@ data class ClinicalReview(
     val reviewedAt: String,
     /** Null solo en revisiones guardadas antes de existir este campo. */
     val suggestedAction: SuggestedAction? = null,
+    /** Código REPS de la sede; null si el caso no lo trae o el API es anterior a este campo. */
+    val healthFacilityCode: String? = null,
 ) {
     val wasInconclusive: Boolean
         get() = predictedClass == null

@@ -109,6 +109,8 @@ class ReviewResponse(BaseModel):
     case_id: UUID
     reviewer_user_id: UUID
     health_facility: str
+    # Código REPS de la sede; la app lo usa para ubicar sede y municipio en su catálogo.
+    health_facility_code: str | None = None
     predicted_class: LesionClass | None = None
     final_label: LesionClass
     fitzpatrick_group: FitzpatrickGroup

@@ -69,6 +69,7 @@ def review_response_data(review: ClinicalReview, case: Case) -> dict[str, object
         "case_id": review.case_id,
         "reviewer_user_id": review.reviewer_user_id,
         "health_facility": case.health_facility,
+        "health_facility_code": case.health_facility_code,
         "predicted_class": case.predicted_class,
         "final_label": review.final_label,
         "fitzpatrick_group": review.fitzpatrick_group,
