@@ -1,6 +1,7 @@
 package co.edu.fup.innovatech.luma.ui.review
 
 import co.edu.fup.innovatech.luma.ui.i18n.labelRes
+import co.edu.fup.innovatech.luma.ui.promoter.localDateTimeLabel
 import co.edu.fup.innovatech.luma.ui.i18n.asString
 import co.edu.fup.innovatech.luma.ui.i18n.UiText
 import co.edu.fup.innovatech.luma.R
@@ -357,7 +358,7 @@ private fun CaseMetadataCard(caseSummary: ReviewableCaseSummary) {
                 "${formatApproximateAge(caseSummary.approxAge, caseSummary.approxAgeUnit)} · " +
                     caseSummary.sex.displayLabel(),
             )
-            MetadataRow(stringResource(R.string.review_received), caseSummary.receivedAt.take(16).replace('T', ' '))
+            MetadataRow(stringResource(R.string.review_received), localDateTimeLabel(caseSummary.receivedAt))
         }
     }
 }
