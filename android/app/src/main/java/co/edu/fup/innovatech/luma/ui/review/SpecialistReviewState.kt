@@ -180,8 +180,11 @@ fun LesionClass?.predictionLabel(): String = stringResource(this?.labelRes() ?: 
 @Composable
 fun formatApproximateAge(amount: Int, unit: EvolutionUnit): String =
     pluralStringResource(unit.pluralRes(), amount, amount)
-/** "2026-12-16T..." → "16/12/2026"; si no tiene ese formato, se muestra tal cual. */
-internal fun shortDateLabel(isoDateTime: String): String {
+/** Fecha ISO-8601 de la API → "16/12/2026" en la zona horaria del teléfono; si no se reconoce, se muestra tal cual. */
+internal fun shortDateLabel(isoDateTime: String, zone: ZoneId = ZoneId.systemDefault()): String {
+    runCatching { OffsetDateTime.parse(isoDateTime).atZoneSameInstant(zone).toLocalDate() }.getOrNull()?.let {
+        return "%02d/%02d/%04d".format(it.dayOfMonth, it.monthValue, it.year)
+    }
     val date = isoDateTime.take(10)
     val parts = date.split("-")
     return if (parts.size == 3 && parts[0].length == 4) "${parts[2]}/${parts[1]}/${parts[0]}" else date
