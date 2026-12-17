@@ -52,4 +52,399 @@
     <string name="auth_error_invalid_saved_session">The saved session is not valid. Please sign in again.</string>
     <string name="auth_error_save_encrypted">The encrypted session could not be saved.</string>
     <string name="auth_error_clear_session">The saved session could not be removed from the device.</string>
+
+    <!-- Roles -->
+    <string name="role_health_worker">Health promoter</string>
+    <string name="role_clinical_reviewer">Specialist</string>
+    <string name="role_admin">Administrator</string>
+
+    <!-- Común -->
+    <string name="common_connected">Online</string>
+    <string name="common_offline">Offline</string>
+    <string name="common_checking">Checking</string>
+    <string name="common_no_data">no data</string>
+    <string name="common_sign_out">Sign out</string>
+    <string name="common_back">Back</string>
+
+    <!-- Inicio del promotor -->
+    <string name="promoter_tab_home">Home</string>
+    <string name="promoter_tab_cases">My cases</string>
+    <string name="promoter_tab_help">Help</string>
+    <string name="promoter_tab_profile">Profile</string>
+    <string name="promoter_pending_sync_description">Cases waiting to sync: %1$s</string>
+    <string name="promoter_home_eyebrow">Primary care</string>
+    <string name="promoter_home_greeting">Hi, %1$s</string>
+    <string name="promoter_home_cases_today">Cases today</string>
+    <string name="promoter_home_pending_sync">To sync</string>
+    <string name="promoter_home_see_in_cases">See in My cases</string>
+    <string name="promoter_home_model_update">A new model version is available</string>
+    <string name="promoter_home_model_update_detail">Installing the model will be available in an upcoming release.</string>
+    <string name="promoter_home_screening_title">Skin screening</string>
+    <string name="promoter_home_screening_subtitle">Consent, registration and offline analysis</string>
+    <string name="promoter_home_new_case">New case</string>
+
+    <!-- Inicio del promotor -->
+    <plurals name="promoter_home_new_reviews">
+        <item quantity="one">Case with a new clinical review</item>
+        <item quantity="other">Cases with a new clinical review</item>
+    </plurals>
+
+    <!-- Perfil -->
+    <string name="profile_activity">Activity on this phone</string>
+    <string name="profile_connection">Connection</string>
+    <string name="profile_pending_uploads">Waiting to upload</string>
+    <string name="profile_app">App</string>
+    <string name="profile_model_in_use">Model in use</string>
+    <string name="profile_model_classifier">Classifier</string>
+    <string name="profile_model_approved">Approved by the Equity Gate</string>
+    <string name="profile_model_not_approved">Not approved</string>
+    <string name="profile_app_version">LUMA version</string>
+    <string name="profile_security">Security and privacy</string>
+    <string name="profile_security_timeout">You are signed out after 5 minutes without use.</string>
+    <string name="profile_security_encrypted">Case photos and data are stored encrypted on the phone.</string>
+    <string name="profile_security_no_name">The patient\'s name is never sent to the server.</string>
+    <string name="profile_session_verified">Session verified with LUMA</string>
+    <string name="profile_test_session">Test profile: does not call the API</string>
+
+    <!-- Ayuda del promotor -->
+    <string name="help_welcome_title">Welcome to LUMA</string>
+    <string name="help_welcome_intro">Support for skin lesion screening, to prioritize referral to dermatology.</string>
+    <string name="help_welcome_point_offline">Analyzes the photo on the phone, without needing internet.</string>
+    <string name="help_welcome_point_equity">The model is only released if it meets an equity threshold across skin tones.</string>
+    <string name="help_welcome_point_guidance">It guides, it does not diagnose: every result includes a warning.</string>
+    <string name="help_welcome_point_validation">A dermatologist validates synced cases before the model is improved.</string>
+    <string name="help_consent_title">Consent</string>
+    <string name="help_consent_intro">Before registering the case, the person must authorize the use of their data.</string>
+    <string name="help_consent_point_notice">Read or explain the personal data processing notice.</string>
+    <string name="help_consent_point_signature">Record the on-screen signature or verbal acceptance with a witness.</string>
+    <string name="help_consent_point_required">Without authorization, the case is not registered in LUMA.</string>
+    <string name="help_data_title">Case details</string>
+    <string name="help_data_intro">Fill in the information that goes with the photo.</string>
+    <string name="help_data_point_fields">Health post, body area and how long the lesion has been present.</string>
+    <string name="help_data_point_age">Approximate age and sex.</string>
+    <string name="help_data_point_name">The name is only stored encrypted on the phone: it is never sent.</string>
+    <string name="help_photo_title">Guided photo</string>
+    <string name="help_photo_intro">A good photo gives a more reliable result.</string>
+    <string name="help_photo_point_light">Find good light, without strong shadows or glare.</string>
+    <string name="help_photo_point_center">Center the lesion inside the camera corners.</string>
+    <string name="help_photo_point_steady">Hold the phone still: the button turns on when light and focus are good.</string>
+    <string name="help_photo_point_skin">Photograph only the skin. If the image is not skin, the app will ask for another one.</string>
+    <string name="help_result_title">The result</string>
+    <string name="help_result_intro">The phone analyzes the photo and shows one of these three outcomes:</string>
+    <string name="help_offline_title">Works without internet</string>
+    <string name="help_offline_intro">You can work in areas with no signal.</string>
+    <string name="help_offline_point_saved">The case is saved and encrypted on the phone.</string>
+    <string name="help_offline_point_sync">It is sent automatically when the connection returns, without duplicates.</string>
+    <string name="help_offline_point_pending">On Home you will see how many cases are waiting to be sent.</string>
+    <string name="help_validation_title">Dermatologist validation</string>
+    <string name="help_validation_intro">A specialist reviews every case sent.</string>
+    <string name="help_validation_point_in_review">In My cases you will see the status \"In review\".</string>
+    <string name="help_validation_point_validated">Once reviewed, it will change to \"Validated by dermatologist\".</string>
+    <string name="help_validation_point_doubt">If there is any clinical doubt, refer for a medical evaluation.</string>
+    <string name="help_guide_title">Health promoter guide</string>
+    <string name="help_page_counter">%1$d of %2$d</string>
+    <string name="help_step">Step %1$d</string>
+    <string name="help_previous">Back</string>
+    <string name="help_register_case">Register a case</string>
+    <string name="help_start">Start</string>
+    <string name="help_next">Next</string>
+    <string name="help_result_a_title">Possible malignant lesion</string>
+    <string name="help_result_a_guidance">Refer for a priority medical evaluation.</string>
+    <string name="help_result_b_title">No warning signs</string>
+    <string name="help_result_b_guidance">Benign or non-neoplastic. Routine follow-up.</string>
+    <string name="help_result_c_title">Inconclusive</string>
+    <string name="help_result_c_guidance">Take another photo in a new case or refer for evaluation.</string>
+    <string name="help_disclaimer">LUMA supports screening; it does not replace a medical diagnosis.</string>
+    <string name="help_result_description">Result %1$s: %2$s. %3$s</string>
+    <string name="help_page_description">Page %1$d of %2$d</string>
+
+    <!-- Valores de los casos -->
+    <string name="body_zone_head_neck">Head and neck</string>
+    <string name="body_zone_trunk">Trunk</string>
+    <string name="body_zone_right_arm">Right arm</string>
+    <string name="body_zone_left_arm">Left arm</string>
+    <string name="body_zone_right_leg">Right leg</string>
+    <string name="body_zone_left_leg">Left leg</string>
+    <string name="predicted_malignant">Possibly malignant</string>
+    <string name="predicted_benign">Benign</string>
+    <string name="predicted_non_neoplastic">Non-neoplastic</string>
+    <string name="predicted_inconclusive">Inconclusive</string>
+    <string name="case_status_in_review">In review</string>
+    <string name="case_status_validated">Validated by dermatologist</string>
+    <string name="case_status_pending_sync">Waiting to be sent</string>
+
+    <!-- Mis casos -->
+    <string name="my_cases_error_session">The session expired or was rejected. Please sign in again.</string>
+    <string name="my_cases_error_forbidden">This account is not allowed to view cases.</string>
+    <string name="my_cases_error_unreachable">Could not reach the API. Check your connection and try again.</string>
+    <string name="my_cases_title">My cases</string>
+    <string name="my_cases_loading">Loading cases…</string>
+    <string name="my_cases_empty">You have no cases sent to the server yet.</string>
+    <string name="my_cases_sign_in_required">Sign in with an enabled account to view your cases.</string>
+    <string name="my_cases_sign_in">Sign in</string>
+    <string name="my_cases_api_not_configured">The LUMA API is not configured in this version.</string>
+    <string name="my_cases_retry">Retry</string>
+    <string name="my_cases_search">Search by name, code or health facility</string>
+    <string name="my_cases_filter_date">Date</string>
+    <string name="my_cases_filter_zone">Body area</string>
+    <string name="my_cases_filter_all_zones">All</string>
+    <string name="my_cases_filter_status">Status</string>
+    <string name="my_cases_filter_all_status">All</string>
+    <string name="my_cases_no_match">No case matches the search or filters.</string>
+    <string name="my_cases_date_ok">OK</string>
+    <string name="my_cases_date_clear">Clear filter</string>
+    <string name="my_cases_date_cancel">Cancel</string>
+    <string name="my_cases_capture_date">Capture date</string>
+    <string name="my_cases_case_code">Case %1$s</string>
+    <string name="my_cases_image_available">Image available</string>
+    <string name="my_cases_no_image">No image</string>
+
+    <!-- Mis casos -->
+    <plurals name="my_cases_showing">
+        <item quantity="one">Showing the most recent case</item>
+        <item quantity="other">Showing the %1$d most recent cases</item>
+    </plurals>
+
+    <!-- Acción sugerida -->
+    <string name="action_priority">Priority medical evaluation</string>
+    <string name="action_non_urgent">Non-urgent medical evaluation</string>
+    <string name="action_none">No findings requiring a visit</string>
+    <string name="action_guidance_priority">Contact the person as soon as possible and advise them to book an appointment with their general practitioner.</string>
+    <string name="action_guidance_non_urgent">Advise the person to book an appointment with their general practitioner in the coming weeks.</string>
+    <string name="action_guidance_none">Let the person know. If the lesion changes, grows, bleeds or worries them, they should see a doctor.</string>
+    <string name="sex_female">Female</string>
+    <string name="sex_male">Male</string>
+    <string name="sex_undisclosed">Not disclosed</string>
+
+    <!-- Unidades de tiempo -->
+    <plurals name="time_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <plurals name="time_weeks">
+        <item quantity="one">%1$d week</item>
+        <item quantity="other">%1$d weeks</item>
+    </plurals>
+    <plurals name="time_months">
+        <item quantity="one">%1$d month</item>
+        <item quantity="other">%1$d months</item>
+    </plurals>
+    <plurals name="time_years">
+        <item quantity="one">%1$d year</item>
+        <item quantity="other">%1$d years</item>
+    </plurals>
+
+    <!-- Detalle del caso -->
+    <string name="case_detail_photo_deleted">The photo was deleted after the review because the person did not authorize its use to train the AI.</string>
+    <string name="case_detail_no_photo">This case has no photo available.</string>
+    <string name="case_detail_photo_error">The photo could not be shown.</string>
+    <string name="case_detail_photo_http">The photo could not be downloaded (%1$d).</string>
+    <string name="case_detail_photo_offline">Offline: the photo will show when there is internet.</string>
+    <string name="case_detail_title">Case details</string>
+    <string name="case_detail_read_only">Read only</string>
+    <string name="case_detail_back">Back to My cases</string>
+    <string name="case_detail_name_unavailable">Name not available on this phone</string>
+    <string name="case_detail_name_hint">The name is only stored on the phone where the case was registered.</string>
+    <string name="case_detail_photo">Lesion photo</string>
+    <string name="case_detail_data">Case details</string>
+    <string name="case_detail_facility">Health facility</string>
+    <string name="case_detail_reps">REPS code</string>
+    <string name="case_detail_zone">Body area</string>
+    <string name="case_detail_app_result">App guidance result</string>
+    <string name="case_detail_age">Approximate age</string>
+    <string name="case_detail_sex">Sex</string>
+    <string name="case_detail_evolution">Time with the lesion</string>
+    <string name="case_detail_captured">Capture date</string>
+    <string name="case_detail_received">Received by the server</string>
+    <string name="case_detail_review">Dermatologist review</string>
+    <string name="case_detail_review_legacy">The case was reviewed before suggested actions existed. Ask the LUMA team if you need guidance.</string>
+    <string name="case_detail_review_pending">In review: the dermatologist has not reviewed this case yet.</string>
+    <string name="case_detail_suggested_action">Action suggested by the dermatologist</string>
+    <string name="case_detail_reviewed_at">Reviewed on %1$s</string>
+    <string name="case_detail_not_diagnosis">This is not a diagnosis or a referral. The general practitioner assesses the person and, if needed, refers them through their health insurer (EPS).</string>
+
+    <!-- Unidades -->
+    <string name="unit_days">Days</string>
+    <string name="unit_weeks">Weeks</string>
+    <string name="unit_months">Months</string>
+    <string name="unit_years">Years</string>
+
+    <!-- Registro del caso: consentimiento -->
+    <string name="intake_catalog_read_error">The REPS catalog could not be read.</string>
+    <string name="intake_catalog_format_error">The REPS catalog has an invalid format.</string>
+    <string name="intake_step_1">Step 1 of 2</string>
+    <string name="intake_step_2">Step 2 of 2</string>
+    <string name="intake_consent_title">Consent (F1.2)</string>
+    <string name="intake_details_title">Case details (F1.3)</string>
+    <string name="intake_privacy_title">Privacy notice</string>
+    <string name="intake_privacy_summary">This record includes the full name, an image of the lesion and health information, which are sensitive data. They are used to register the case and for a dermatologist to review it. LUMA does not replace a medical diagnosis or a referral.</string>
+    <string name="intake_privacy_voluntary">Answering about sensitive data is voluntary. Without authorization, the case is not registered in LUMA and the person can still see their doctor at the health post.</string>
+    <string name="intake_privacy_read_more">Read purposes, rights and data processing</string>
+    <string name="intake_who_authorizes">Who gives authorization?</string>
+    <string name="intake_signer_self">The person (18 or older)</string>
+    <string name="intake_signer_representative">Legal representative (under 18)</string>
+    <string name="intake_minor_explain">Explain to the child or adolescent what the record is for, in words they understand, and take their opinion into account before signing.</string>
+    <string name="intake_consent_required_self">Required · I authorize the processing of my personal and health data, including my full name, to register this case and have a dermatologist review it.</string>
+    <string name="intake_consent_required_minor">Required · I authorize the processing of the personal and health data of the person I represent, including their full name, to register this case and have a dermatologist review it.</string>
+    <string name="intake_consent_research">Optional · I authorize the image and case data, without name or signature, to be kept and used to train and improve LUMA\'s artificial intelligence and for health research.</string>
+    <string name="intake_research_withdraw">This authorization can be withdrawn at any time: the case will be left out of future training.</string>
+    <string name="intake_research_declined">If this option is not checked, the case is handled the same way and the photo is deleted after the dermatologist\'s review.</string>
+    <string name="intake_signature_representative">Legal representative\'s signature</string>
+    <string name="intake_signature_self">Person\'s signature</string>
+    <string name="intake_signature_saved">Signature saved in this form.</string>
+    <string name="intake_signature_hint">Choose who gives authorization and check the required authorization to enable the signature.</string>
+    <string name="intake_continue_details">Continue to case details</string>
+    <string name="intake_decline_exit">I do not authorize, exit</string>
+    <string name="intake_signature_pad_title">Patient signature</string>
+    <string name="intake_signature_clear">Clear</string>
+    <string name="intake_signature_use">Use signature</string>
+    <string name="intake_signer_minor">The person is under 18: consent must be signed by their mother, father or legal representative.</string>
+    <string name="intake_signer_adult">The person is an adult: they must authorize and sign themselves.</string>
+    <string name="intake_signer_fix">%1$s Go back to the consent step to fix it.</string>
+
+    <!-- Registro del caso: datos -->
+    <string name="intake_full_name">Person\'s full name</string>
+    <string name="intake_full_name_hint">Private data, stored only on the device.</string>
+    <string name="intake_facility">Public health facility (E.S.E.)</string>
+    <string name="intake_facility_placeholder">Select a site</string>
+    <string name="intake_facility_choose">Choose health facility</string>
+    <string name="intake_facility_name">Site name</string>
+    <string name="intake_catalog_source">Official REPS catalog, Ministry of Health (datos.gov.co/d/c36g-9fc2); updated 12/03/2026.</string>
+    <string name="intake_catalog_count">REPS, Ministry of Health (datos.gov.co/d/c36g-9fc2): %1$d public E.S.E. sites in Cauca; updated 12/03/2026.</string>
+    <string name="intake_body_zone">Body area</string>
+    <string name="intake_body_zone_hint">Tap the area where the lesion is</string>
+    <string name="intake_evolution">Time since the lesion appeared</string>
+    <string name="intake_duration">Exact duration</string>
+    <string name="intake_example">E.g. 58</string>
+    <string name="intake_duration_error">Enter an amount between 1 and 9999.</string>
+    <string name="intake_age">Approximate age</string>
+    <string name="intake_age_error">Must be equivalent to 110 years or less.</string>
+    <string name="intake_sex">Sex</string>
+    <string name="intake_sex_undisclosed">Prefers not to say</string>
+    <string name="intake_save_consent_error">The consent could not be saved.</string>
+    <string name="intake_encryption_error">Encrypting the consent failed.</string>
+    <string name="intake_save_local_error">The case could not be saved locally.</string>
+    <string name="intake_storage_error">The encrypted storage could not be opened.</string>
+    <string name="intake_check_data_error">Check the data you entered.</string>
+    <string name="intake_save_continue">Save and continue</string>
+    <string name="intake_back_consent">Back to consent</string>
+    <string name="intake_facility_dialog">Public E.S.E. sites in Cauca</string>
+    <string name="intake_facility_search">Search site, E.S.E. or REPS code</string>
+    <string name="intake_catalog_loading">Loading REPS catalog…</string>
+    <string name="intake_facility_none">No sites found.</string>
+    <string name="intake_provider_code">Provider REPS code %1$s</string>
+    <string name="intake_site_code">Site REPS code %1$s · provider %2$s</string>
+    <string name="intake_local_alias">Local alias: REPS identifies the E.S.E., not a site with this name.</string>
+    <string name="intake_facility_manual">Not listed: type another site</string>
+    <string name="intake_close">Close</string>
+    <string name="intake_show_units">Show units</string>
+
+    <!-- Aviso de privacidad (Ley 1581 de 2012). La versión en inglés es una traducción de apoyo que debe revisar la institución -->
+    <string name="privacy_dialog_title">Personal data processing</string>
+    <string name="privacy_purpose_title">What the data is used for (required)</string>
+    <string name="privacy_purpose_body">To register the case, analyze the image with the phone\'s artificial intelligence as support, have a dermatologist review it, and allow the health promoter to find the person and advise them to see their general practitioner. LUMA does not issue diagnoses, prescriptions or referrals: those decisions are made by the doctor.</string>
+    <string name="privacy_ai_title">Use for artificial intelligence and research (optional)</string>
+    <string name="privacy_ai_body">Only if separately authorized: keep the image and case data, without name or signature, to train, evaluate and improve LUMA\'s models, and for health research approved by an ethics committee. If not authorized, the case is handled the same way.</string>
+    <string name="privacy_data_title">What data is collected</string>
+    <string name="privacy_data_body">Full name, signature, health site, body area, time since the lesion appeared, approximate age, sex, image of the lesion and analysis result. Health information and the image are sensitive data.</string>
+    <string name="privacy_access_title">Who sees each piece of data</string>
+    <string name="privacy_access_body">The name is stored only on the promoter\'s phone, encrypted, and is never sent to the server. The dermatologist sees the case without name or signature. The signature is stored separately and only the administrator accesses it to verify the authorization. Training datasets never include name or signature.</string>
+    <string name="privacy_sensitive_title">Sensitive data: answering is voluntary</string>
+    <string name="privacy_sensitive_body">No one is required to authorize the processing of sensitive data or to answer questions about it. Refusing does not affect health care.</string>
+    <string name="privacy_minors_title">Children and adolescents</string>
+    <string name="privacy_minors_body">If the person is under 18, their mother, father or legal representative authorizes and signs, after explaining the record to them and taking their opinion into account. Their data is processed respecting their best interests and fundamental rights.</string>
+    <string name="privacy_retention_title">How long data is kept</string>
+    <string name="privacy_retention_body">Without authorization for artificial intelligence, the photo is deleted after the dermatologist\'s review. With authorization, it is kept while it is used for training and research or until the authorization is withdrawn.</string>
+    <string name="privacy_withdraw_title">Withdrawing authorization</string>
+    <string name="privacy_withdraw_body">It can be withdrawn at any time. The case is left out of future training and datasets; a model that is already trained cannot forget what it learned, but it does not keep the case images. No decision about the person\'s health is made by the artificial intelligence on its own.</string>
+    <string name="privacy_rights_title">Rights</string>
+    <string name="privacy_rights_body">To know, update and correct the data; request proof of the authorization; know how it was used; withdraw the authorization or request deletion when applicable; and file complaints with the Superintendence of Industry and Commerce (SIC).</string>
+    <string name="privacy_pending_title">To be defined by the institution</string>
+    <string name="privacy_pending_body">Data controller and channel for exercising rights; Huawei Cloud region where the data is stored and processed (if outside Colombia, the international transfer will be disclosed); exact retention periods.</string>
+    <string name="privacy_version_note">Consent text %1$s. Working draft based on Colombian Law 1581 of 2012 and Decree 1377 of 2013 (compiled in Decree 1074 of 2015). It must be reviewed and approved by the institution, its data protection officer and the ethics committee before use with people. The Spanish text is the reference version.</string>
+    <string name="privacy_understood">Got it</string>
+
+    <!-- Captura guiada -->
+    <string name="capture_permission_needed">Camera permission is needed to take the photo.</string>
+    <string name="capture_read_error">The photo could not be read.</string>
+    <string name="capture_save_error">The encrypted photo could not be saved.</string>
+    <string name="capture_encrypt_error">The photo could not be encrypted securely.</string>
+    <string name="capture_storage_error">Encrypted storage is not available.</string>
+    <string name="capture_title">Guided capture (F1.4)</string>
+    <string name="capture_instructions">Center the lesion, avoid glare and hold the phone still.</string>
+    <string name="capture_skin_only">Photograph only the lesion on the skin; do not photograph screens, paper or objects.</string>
+    <string name="capture_focus_hint">Tap the lesion to focus: the circle turns green when in focus. If it does not focus, move the phone back a little and zoom in with two fingers.</string>
+    <string name="capture_allow_access">Allow camera access to continue.</string>
+    <string name="capture_allow_camera">Allow camera</string>
+    <string name="capture_take_error">The photo could not be taken.</string>
+    <string name="capture_not_ready">The camera is not ready.</string>
+    <string name="capture_no_access">The camera could not be accessed.</string>
+    <string name="capture_take_photo">Take photo</string>
+    <string name="capture_back">Back</string>
+    <string name="capture_light_checking">Lighting…</string>
+    <string name="capture_light_ok">Lighting: good</string>
+    <string name="capture_light_bad">Lighting: adjust the light</string>
+    <string name="capture_focus_checking">Focus…</string>
+    <string name="capture_focus_ok">Focus: sharp</string>
+    <string name="capture_focus_bad">Focus: blurry</string>
+    <string name="capture_blocker_checking">Checking light and focus…</string>
+    <string name="capture_blocker_both">Find better light and hold the phone still until the lesion looks sharp.</string>
+    <string name="capture_blocker_light">Adjust the light: avoid strong shadows and glare.</string>
+    <string name="capture_blocker_focus">Hold the phone still until the lesion looks sharp.</string>
+
+    <!-- Resultado del análisis -->
+    <string name="analysis_intake_missing">The data for this case was not found.</string>
+    <string name="analysis_model_not_approved">The installed model (%1$s) is not approved by the Equity Gate; no results are shown.</string>
+    <string name="analysis_invalid_card">The model card is not valid: %1$s</string>
+    <string name="analysis_decrypt_error">The photo could not be decrypted securely.</string>
+    <string name="analysis_failed">The photo could not be analyzed.</string>
+    <string name="analysis_local_storage_error">The case could not be read from or saved to local storage.</string>
+    <string name="analysis_invalid_result">The model result is not valid.</string>
+    <string name="result_title">Photo analysis</string>
+    <string name="result_analyzing">Analyzing the photo…</string>
+    <string name="result_offline_note">The analysis runs on the phone and does not need internet.</string>
+    <string name="result_failed_title">No result was produced</string>
+    <string name="result_photo_kept">The photo remains saved and encrypted for this case.</string>
+    <string name="result_not_skin_title">The image is not recognized as skin</string>
+    <string name="result_not_skin_body">Take another photo focusing only on the lesion on the skin, with good light. Do not photograph screens, paper or objects.</string>
+    <string name="result_discard_error">The previous photo could not be discarded.</string>
+    <string name="result_retake">Take another photo</string>
+    <string name="result_back_home">Back to home</string>
+    <string name="result_scores">Model scores</string>
+    <string name="result_saved_note">Case saved and encrypted on the phone. It will be sent to the server when there is a connection and an active session.</string>
+    <string name="result_model_info">Model: %1$s · analyzed in %2$d ms</string>
+    <string name="result_score_percent">%1$.1f%%</string>
+    <string name="result_variant_a">Result A</string>
+    <string name="result_variant_b">Result B</string>
+    <string name="result_variant_c">Result C</string>
+    <string name="result_title_a">Possible malignant lesion</string>
+    <string name="result_title_b">No warning signs</string>
+    <string name="result_title_c">Inconclusive result</string>
+    <string name="result_guidance_a">Refer for a priority medical evaluation. A specialist will review this case.</string>
+    <string name="result_guidance_b">The lesion appears benign or non-neoplastic. Routine follow-up; see a doctor if it changes in size, color or shape, bleeds or hurts.</string>
+    <string name="result_guidance_c">The model is not confident enough. Retake the photo in a new case or refer for a medical evaluation.</string>
+    <string name="lesion_malignant">Malignant</string>
+
+    <!-- Avisos de revisión -->
+    <string name="notification_reviewed_default">Reviewed by the dermatologist</string>
+    <string name="notification_line">%1$s: %2$s</string>
+    <string name="notification_public">There are cases reviewed by the dermatologist</string>
+    <string name="notification_more">and %1$d more</string>
+    <string name="notification_channel">Case reviews</string>
+    <string name="notification_channel_description">Notifies you when the dermatologist reviews a case you registered.</string>
+
+    <!-- Avisos de revisión -->
+    <plurals name="notification_title">
+        <item quantity="one">Case reviewed by the dermatologist</item>
+        <item quantity="other">%1$d cases reviewed by the dermatologist</item>
+    </plurals>
+
+    <!-- Filtros y paginación -->
+    <string name="filter_selected">Selected</string>
+    <string name="filter_all">All</string>
+    <string name="filter_no_results">No results for \"%1$s\"</string>
+    <string name="filter_close">Close</string>
+    <string name="pager_previous">Previous</string>
+    <string name="pager_page">Page %1$d of %2$d</string>
+    <string name="pager_next">Next</string>
 </resources>

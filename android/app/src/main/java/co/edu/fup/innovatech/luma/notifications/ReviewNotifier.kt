@@ -1,5 +1,7 @@
 package co.edu.fup.innovatech.luma.notifications
 
+import co.edu.fup.innovatech.luma.ui.i18n.labelRes
+import co.edu.fup.innovatech.luma.ui.i18n.AppLanguage
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -15,11 +17,18 @@ import co.edu.fup.innovatech.luma.MainActivity
 import co.edu.fup.innovatech.luma.R
 import co.edu.fup.innovatech.luma.data.remote.PromoterCaseSummary
 
-/** Texto de cada línea del aviso: nombre local (o código) y acción sugerida. */
-internal fun reviewNotificationLine(case: PromoterCaseSummary, patientName: String?): String {
-    val who = patientName ?: "Caso ${case.id.take(8)}"
-    val action = case.suggestedAction?.displayLabel ?: "Revisado por el dermatólogo"
-    return "$who: $action"
+/**
+ * Texto de cada línea del aviso: nombre local (o código) y acción sugerida. [text] resuelve un
+ * recurso de texto con sus argumentos, en el idioma elegido en la app.
+ */
+internal fun reviewNotificationLine(
+    case: PromoterCaseSummary,
+    patientName: String?,
+    text: (Int, Array<out Any>) -> String,
+): String {
+    val who = patientName ?: text(R.string.my_cases_case_code, arrayOf(case.id.take(8)))
+    val action = text(case.suggestedAction?.labelRes() ?: R.string.notification_reviewed_default, emptyArray())
+    return text(R.string.notification_line, arrayOf(who, action))
 }
 
 /**
@@ -29,6 +38,9 @@ internal fun reviewNotificationLine(case: PromoterCaseSummary, patientName: Stri
 internal class ReviewNotifier(context: Context) {
     private val appContext = context.applicationContext
 
+    // El aviso se arma fuera de la Activity: se usa el idioma elegido en la app, no el del sistema.
+    private val localized get() = AppLanguage.wrap(appContext)
+
     fun canNotify(): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
             ContextCompat.checkSelfPermission(appContext, Manifest.permission.POST_NOTIFICATIONS) ==
@@ -37,12 +49,11 @@ internal class ReviewNotifier(context: Context) {
     fun notifyReviewed(cases: List<PromoterCaseSummary>, patientNames: Map<String, String>) {
         if (cases.isEmpty() || !canNotify()) return
         ensureChannel()
-        val lines = cases.map { reviewNotificationLine(it, patientNames[it.id]) }
-        val title = if (cases.size == 1) {
-            "Caso revisado por el dermatólogo"
-        } else {
-            "${cases.size} casos revisados por el dermatólogo"
+        val res = localized.resources
+        val lines = cases.map { case ->
+            reviewNotificationLine(case, patientNames[case.id]) { id, args -> res.getString(id, *args) }
         }
+        val title = res.getQuantityString(R.plurals.notification_title, cases.size, cases.size)
         val openApp = PendingIntent.getActivity(
             appContext,
             0,
@@ -53,10 +64,10 @@ internal class ReviewNotifier(context: Context) {
         val publicVersion = NotificationCompat.Builder(appContext, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle("LUMA")
-            .setContentText("Hay casos revisados por el dermatólogo")
+            .setContentText(res.getString(R.string.notification_public))
             .build()
         val inbox = NotificationCompat.InboxStyle().also { style -> lines.take(5).forEach(style::addLine) }
-        if (lines.size > 5) inbox.setSummaryText("y ${lines.size - 5} más")
+        if (lines.size > 5) inbox.setSummaryText(res.getString(R.string.notification_more, lines.size - 5))
         val notification = NotificationCompat.Builder(appContext, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
@@ -78,11 +89,12 @@ internal class ReviewNotifier(context: Context) {
 
     private fun ensureChannel() {
         val manager = appContext.getSystemService(NotificationManager::class.java)
-        if (manager.getNotificationChannel(CHANNEL_ID) != null) return
+        val res = localized.resources
+        // Se vuelve a registrar siempre: así el nombre del canal sigue el idioma elegido.
         manager.createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, "Revisiones de casos", NotificationManager.IMPORTANCE_DEFAULT)
+            NotificationChannel(CHANNEL_ID, res.getString(R.string.notification_channel), NotificationManager.IMPORTANCE_DEFAULT)
                 .apply {
-                    description = "Avisa cuando el dermatólogo revisa un caso que registraste."
+                    description = res.getString(R.string.notification_channel_description)
                     lockscreenVisibility = android.app.Notification.VISIBILITY_PRIVATE
                 },
         )

@@ -1,5 +1,11 @@
 package co.edu.fup.innovatech.luma.ui.promoter
 
+import co.edu.fup.innovatech.luma.ui.i18n.labelRes
+import androidx.annotation.PluralsRes
+import androidx.annotation.StringRes
+import co.edu.fup.innovatech.luma.R
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import co.edu.fup.innovatech.luma.ui.components.LumaHeaderBackRow
 import co.edu.fup.innovatech.luma.ui.components.LumaPalette
 import co.edu.fup.innovatech.luma.ui.components.lumaCard
@@ -70,34 +76,40 @@ private fun SuggestedAction.colors(): Pair<Color, Color> = when (this) {
 }
 
 /** Qué debe hacer el promotor según la acción sugerida. Nunca es diagnóstico ni remisión. */
-internal fun SuggestedAction.promoterGuidance(): String = when (this) {
-    SuggestedAction.PRIORITY_MEDICAL_EVALUATION ->
-        "Busque a la persona lo antes posible y oriéntela a pedir cita con su médico general."
-    SuggestedAction.NON_URGENT_MEDICAL_EVALUATION ->
-        "Oriente a la persona a pedir cita con su médico general en las próximas semanas."
-    SuggestedAction.NO_CONSULTATION_NEEDED ->
-        "Infórmele a la persona. Si la lesión cambia, crece, sangra o le preocupa, debe consultar."
+@StringRes
+internal fun SuggestedAction.promoterGuidanceRes(): Int = when (this) {
+    SuggestedAction.PRIORITY_MEDICAL_EVALUATION -> R.string.action_guidance_priority
+    SuggestedAction.NON_URGENT_MEDICAL_EVALUATION -> R.string.action_guidance_non_urgent
+    SuggestedAction.NO_CONSULTATION_NEEDED -> R.string.action_guidance_none
 }
 
+/** Plural de la unidad de tiempo que envía la API (DAYS, WEEKS, MONTHS, YEARS). */
+@PluralsRes
+internal fun timeUnitPluralRes(unit: String): Int? = when (unit) {
+    "DAYS" -> R.plurals.time_days
+    "WEEKS" -> R.plurals.time_weeks
+    "MONTHS" -> R.plurals.time_months
+    "YEARS" -> R.plurals.time_years
+    else -> null
+}
+
+@Composable
 internal fun timeAmountLabel(amount: Int?, unit: String?): String? {
     if (amount == null || unit == null) return null
-    val (singular, plural) = when (unit) {
-        "DAYS" -> "día" to "días"
-        "WEEKS" -> "semana" to "semanas"
-        "MONTHS" -> "mes" to "meses"
-        "YEARS" -> "año" to "años"
-        else -> return "$amount $unit"
-    }
-    return "$amount ${if (amount == 1) singular else plural}"
+    val plural = timeUnitPluralRes(unit) ?: return "$amount $unit"
+    return pluralStringResource(plural, amount, amount)
 }
 
-internal fun sexLabel(sex: String?): String? = when (sex) {
-    "FEMALE" -> "Femenino"
-    "MALE" -> "Masculino"
-    "UNDISCLOSED" -> "No informado"
-    null -> null
-    else -> sex
+@StringRes
+internal fun sexRes(sex: String): Int? = when (sex) {
+    "FEMALE" -> R.string.sex_female
+    "MALE" -> R.string.sex_male
+    "UNDISCLOSED" -> R.string.sex_undisclosed
+    else -> null
 }
+
+@Composable
+internal fun sexLabel(sex: String?): String? = sex?.let { value -> sexRes(value)?.let { stringResource(it) } ?: value }
 
 /** Etiqueta compacta de la acción sugerida para las tarjetas de la lista. */
 @Composable
@@ -105,7 +117,7 @@ internal fun SuggestedActionPill(action: SuggestedAction) {
     val (container, content) = action.colors()
     Surface(shape = RoundedCornerShape(8.dp), color = container, contentColor = content) {
         Text(
-            action.displayLabel,
+            stringResource(action.labelRes()),
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
@@ -116,7 +128,7 @@ internal fun SuggestedActionPill(action: SuggestedAction) {
 private sealed interface CaseImageState {
     data object Loading : CaseImageState
     data class Loaded(val bitmap: ImageBitmap) : CaseImageState
-    data class Unavailable(val message: String) : CaseImageState
+    data class Unavailable(@StringRes val message: Int, val httpCode: Int? = null) : CaseImageState
 }
 
 /** Detalle de solo lectura de un caso propio: el promotor no puede editarlo. */
@@ -135,10 +147,9 @@ internal fun MyCaseDetail(
         if (!case.imageAvailable) {
             imageState = CaseImageState.Unavailable(
                 if (case.status == PromoterCaseStatus.REVIEWED) {
-                    "La foto se borró después de la revisión porque la persona no autorizó " +
-                        "su uso para entrenar la IA."
+                    R.string.case_detail_photo_deleted
                 } else {
-                    "Este caso no tiene foto disponible."
+                    R.string.case_detail_no_photo
                 },
             )
             return@LaunchedEffect
@@ -149,16 +160,16 @@ internal fun MyCaseDetail(
                 BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
             }
             if (bitmap == null) {
-                CaseImageState.Unavailable("No se pudo mostrar la foto.")
+                CaseImageState.Unavailable(R.string.case_detail_photo_error)
             } else {
                 CaseImageState.Loaded(bitmap.asImageBitmap())
             }
         } catch (error: CancellationException) {
             throw error
         } catch (error: HttpException) {
-            CaseImageState.Unavailable("No se pudo descargar la foto (${error.code()}).")
+            CaseImageState.Unavailable(R.string.case_detail_photo_http, error.code())
         } catch (error: IOException) {
-            CaseImageState.Unavailable("Sin conexión: la foto se verá cuando haya internet.")
+            CaseImageState.Unavailable(R.string.case_detail_photo_offline)
         }
     }
 
@@ -169,10 +180,10 @@ internal fun MyCaseDetail(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         LumaHeaderBackRow(
-            title = "Detalle del caso",
-            subtitle = "Solo lectura",
+            title = stringResource(R.string.case_detail_title),
+            subtitle = stringResource(R.string.case_detail_read_only),
             onBack = onBack,
-            backDescription = "Volver a Mis casos",
+            backDescription = stringResource(R.string.case_detail_back),
         )
         Column(
             modifier = Modifier.padding(horizontal = 16.dp),
@@ -181,19 +192,19 @@ internal fun MyCaseDetail(
 
         DetailCard {
             Text(
-                patientName ?: "Nombre no disponible en este teléfono",
+                patientName ?: stringResource(R.string.case_detail_name_unavailable),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 color = if (patientName == null) MutedText else Color.Unspecified,
             )
             Text(
-                "Caso ${case.id.take(8)}",
+                stringResource(R.string.my_cases_case_code, case.id.take(8)),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MutedText,
             )
             if (patientName == null) {
                 Text(
-                    "El nombre solo se guarda en el teléfono donde se registró el caso.",
+                    stringResource(R.string.case_detail_name_hint),
                     style = MaterialTheme.typography.bodySmall,
                     color = MutedText,
                 )
@@ -205,7 +216,7 @@ internal fun MyCaseDetail(
         ReviewCard(case)
 
         DetailCard {
-            SectionTitle("Foto de la lesión")
+            SectionTitle(stringResource(R.string.case_detail_photo))
             when (val state = imageState) {
                 CaseImageState.Loading -> Box(
                     modifier = Modifier.fillMaxWidth().height(120.dp),
@@ -215,7 +226,7 @@ internal fun MyCaseDetail(
                 }
                 is CaseImageState.Loaded -> Image(
                     bitmap = state.bitmap,
-                    contentDescription = "Foto de la lesión",
+                    contentDescription = stringResource(R.string.case_detail_photo),
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -227,23 +238,25 @@ internal fun MyCaseDetail(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(Icons.Outlined.HideImage, contentDescription = null, tint = MutedText)
-                    Text(state.message, style = MaterialTheme.typography.bodyMedium, color = MutedText)
+                    Text(
+                        state.httpCode?.let { stringResource(state.message, it) } ?: stringResource(state.message),
+                        style = MaterialTheme.typography.bodyMedium, color = MutedText)
                 }
             }
         }
 
         DetailCard {
-            SectionTitle("Datos del caso")
-            DataRow("Centro de salud", case.healthFacility)
-            case.healthFacilityCode?.let { DataRow("Código REPS", it) }
-            DataRow("Zona del cuerpo", bodyZoneLabel(case.bodyZone))
-            DataRow("Resultado orientativo de la app", predictedClassLabel(case.predictedClass))
-            timeAmountLabel(case.approxAge, case.approxAgeUnit)?.let { DataRow("Edad aproximada", it) }
-            sexLabel(case.sex)?.let { DataRow("Sexo", it) }
+            SectionTitle(stringResource(R.string.case_detail_data))
+            DataRow(stringResource(R.string.case_detail_facility), case.healthFacility)
+            case.healthFacilityCode?.let { DataRow(stringResource(R.string.case_detail_reps), it) }
+            DataRow(stringResource(R.string.case_detail_zone), bodyZoneLabel(case.bodyZone))
+            DataRow(stringResource(R.string.case_detail_app_result), predictedClassLabel(case.predictedClass))
+            timeAmountLabel(case.approxAge, case.approxAgeUnit)?.let { DataRow(stringResource(R.string.case_detail_age), it) }
+            sexLabel(case.sex)?.let { DataRow(stringResource(R.string.case_detail_sex), it) }
             timeAmountLabel(case.evolutionAmount, case.evolutionUnit)
-                ?.let { DataRow("Tiempo con la lesión", it) }
-            DataRow("Fecha de captura", localDateTimeLabel(case.capturedAt))
-            case.receivedAt?.let { DataRow("Recibido en el servidor", localDateTimeLabel(it)) }
+                ?.let { DataRow(stringResource(R.string.case_detail_evolution), it) }
+            DataRow(stringResource(R.string.case_detail_captured), localDateTimeLabel(case.capturedAt))
+            case.receivedAt?.let { DataRow(stringResource(R.string.case_detail_received), localDateTimeLabel(it)) }
         }
         Spacer(Modifier.height(16.dp))
         }
@@ -255,14 +268,15 @@ private fun ReviewCard(case: PromoterCaseSummary) {
     val action = case.suggestedAction
     if (action == null) {
         DetailCard {
-            SectionTitle("Revisión del dermatólogo")
+            SectionTitle(stringResource(R.string.case_detail_review))
             Text(
-                if (case.status == PromoterCaseStatus.REVIEWED) {
-                    "El caso fue revisado antes de que existieran las acciones sugeridas. " +
-                        "Consulte con el equipo de LUMA si necesita orientación."
-                } else {
-                    "En revisión: el dermatólogo aún no ha revisado este caso."
-                },
+                stringResource(
+                    if (case.status == PromoterCaseStatus.REVIEWED) {
+                        R.string.case_detail_review_legacy
+                    } else {
+                        R.string.case_detail_review_pending
+                    },
+                ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MutedText,
             )
@@ -280,16 +294,16 @@ private fun ReviewCard(case: PromoterCaseSummary) {
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text("Acción sugerida por el dermatólogo", style = MaterialTheme.typography.labelLarge)
+            Text(stringResource(R.string.case_detail_suggested_action), style = MaterialTheme.typography.labelLarge)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(10.dp).clip(CircleShape).background(content))
                 Spacer(Modifier.width(8.dp))
-                Text(action.displayLabel, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(stringResource(action.labelRes()), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             }
-            Text(action.promoterGuidance(), style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(action.promoterGuidanceRes()), style = MaterialTheme.typography.bodyMedium)
             case.reviewedAt?.let {
                 Text(
-                    "Revisado el ${localDateTimeLabel(it)}",
+                    stringResource(R.string.case_detail_reviewed_at, localDateTimeLabel(it)),
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
@@ -302,8 +316,7 @@ private fun ReviewCard(case: PromoterCaseSummary) {
     ) {
         Icon(Icons.Outlined.Info, contentDescription = null, tint = MutedText, modifier = Modifier.size(18.dp))
         Text(
-            "Esto no es un diagnóstico ni una remisión. El médico general valora a la persona " +
-                "y, si hace falta, la remite por su EPS.",
+            stringResource(R.string.case_detail_not_diagnosis),
             style = MaterialTheme.typography.bodySmall,
             color = MutedText,
         )

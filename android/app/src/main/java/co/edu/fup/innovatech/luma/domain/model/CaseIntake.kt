@@ -89,13 +89,26 @@ fun isMinorAge(amount: Int, unit: EvolutionUnit): Boolean = approximateDays(amou
  * Un menor solo puede ser autorizado por su representante legal; un adulto autoriza por sí
  * mismo. Devuelve null si coincide, o el mensaje para el promotor si no.
  */
-fun consentSignerMismatch(signer: ConsentSigner, approxAge: Int, unit: EvolutionUnit): String? {
+fun consentSignerMismatch(signer: ConsentSigner, approxAge: Int, unit: EvolutionUnit): String? =
+    when (consentSignerIssue(signer, approxAge, unit)) {
+        ConsentSignerIssue.MINOR_NEEDS_REPRESENTATIVE ->
+            "Es menor de 18 años: el consentimiento debe firmarlo su madre, padre o representante legal."
+        ConsentSignerIssue.ADULT_MUST_SIGN ->
+            "Es mayor de edad: debe autorizar y firmar la propia persona."
+        null -> null
+    }
+
+/** Por qué no coincide quién firma con la edad; la pantalla lo muestra en el idioma elegido. */
+enum class ConsentSignerIssue {
+    MINOR_NEEDS_REPRESENTATIVE,
+    ADULT_MUST_SIGN,
+}
+
+fun consentSignerIssue(signer: ConsentSigner, approxAge: Int, unit: EvolutionUnit): ConsentSignerIssue? {
     val minor = isMinorAge(approxAge, unit)
     return when {
-        minor && signer == ConsentSigner.SELF ->
-            "Es menor de 18 años: el consentimiento debe firmarlo su madre, padre o representante legal."
-        !minor && signer == ConsentSigner.LEGAL_REPRESENTATIVE ->
-            "Es mayor de edad: debe autorizar y firmar la propia persona."
+        minor && signer == ConsentSigner.SELF -> ConsentSignerIssue.MINOR_NEEDS_REPRESENTATIVE
+        !minor && signer == ConsentSigner.LEGAL_REPRESENTATIVE -> ConsentSignerIssue.ADULT_MUST_SIGN
         else -> null
     }
 }
