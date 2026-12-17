@@ -1,5 +1,14 @@
 package co.edu.fup.innovatech.luma.ui.review
 
+import co.edu.fup.innovatech.luma.ui.i18n.UiText
+import co.edu.fup.innovatech.luma.ui.i18n.TextResolver
+import co.edu.fup.innovatech.luma.ui.i18n.pluralRes
+import co.edu.fup.innovatech.luma.ui.i18n.reviewLabelRes
+import co.edu.fup.innovatech.luma.ui.i18n.labelRes
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.pluralStringResource
+import co.edu.fup.innovatech.luma.R
+import androidx.compose.ui.res.stringResource
 import co.edu.fup.innovatech.luma.domain.model.BodyZone
 import co.edu.fup.innovatech.luma.domain.model.CaseStatus
 import co.edu.fup.innovatech.luma.domain.model.ClinicalReview
@@ -30,7 +39,7 @@ sealed interface ReviewQueueUiState {
     data object ServiceNotConnected : ReviewQueueUiState
     data object SignInRequired : ReviewQueueUiState
     data object ForbiddenRole : ReviewQueueUiState
-    data class Error(val message: String) : ReviewQueueUiState
+    data class Error(val message: UiText) : ReviewQueueUiState
     data class Ready(val allCases: List<ReviewableCaseSummary>) : ReviewQueueUiState
 }
 
@@ -39,7 +48,7 @@ sealed interface ReviewSubmissionUiState {
     data object Idle : ReviewSubmissionUiState
     data object Submitting : ReviewSubmissionUiState
     data class Saved(val review: ClinicalReview) : ReviewSubmissionUiState
-    data class Error(val message: String) : ReviewSubmissionUiState
+    data class Error(val message: UiText) : ReviewSubmissionUiState
 }
 
 /** Estado visual explícito del historial de revisiones completadas (F2.4). */
@@ -48,7 +57,7 @@ sealed interface ReviewedHistoryUiState {
     data object ServiceNotConnected : ReviewedHistoryUiState
     data object SignInRequired : ReviewedHistoryUiState
     data object ForbiddenRole : ReviewedHistoryUiState
-    data class Error(val message: String) : ReviewedHistoryUiState
+    data class Error(val message: UiText) : ReviewedHistoryUiState
     data class Ready(val reviews: List<ClinicalReview>) : ReviewedHistoryUiState
 }
 
@@ -129,13 +138,13 @@ fun summarizeReviewedHistory(reviews: List<ClinicalReview>): ReviewedHistoryStat
 }
 
 /** Formatea la línea de trazabilidad `App -> Especialista · Fitzpatrick` mostrada en F2.4. */
-fun formatReviewComparisonSubtitle(review: ClinicalReview): String =
+fun formatReviewComparisonSubtitle(review: ClinicalReview, text: TextResolver): String =
     if (review.outcome == ReviewOutcome.CONFIRMED) {
-        "Confirmó la predicción · Fitzpatrick ${review.fitzpatrickGroup.code}"
+        text(R.string.review_comparison_confirmed, arrayOf(review.fitzpatrickGroup.code))
     } else {
-        val originalLabel = review.predictedClass?.displayLabel() ?: "No concluyente"
-        "App: $originalLabel → ${review.finalLabel.displayLabel()} · " +
-            "Fitzpatrick ${review.fitzpatrickGroup.code}"
+        val originalLabel = text(review.predictedClass?.labelRes() ?: R.string.predicted_inconclusive, emptyArray())
+        val finalLabel = text(review.finalLabel.labelRes(), emptyArray())
+        text(R.string.review_comparison_corrected, arrayOf(originalLabel, finalLabel, review.fitzpatrickGroup.code))
     }
 
 /**
@@ -152,43 +161,25 @@ fun createInitialReviewDraft(caseSummary: ReviewableCaseSummary): ReviewDraft =
         consentResearch = caseSummary.consentResearch,
     )
 
-fun BodyZone.displayLabel(): String = when (this) {
-    BodyZone.HEAD_NECK -> "Cabeza y cuello"
-    BodyZone.TRUNK -> "Tronco"
-    BodyZone.RIGHT_ARM -> "Brazo derecho"
-    BodyZone.LEFT_ARM -> "Brazo izquierdo"
-    BodyZone.RIGHT_LEG -> "Pierna derecha"
-    BodyZone.LEFT_LEG -> "Pierna izquierda"
-}
+@Composable
+fun BodyZone.displayLabel(): String = stringResource(labelRes())
 
-fun Evolution.displayLabel(): String = when (this) {
-    Evolution.UNDER_1_MONTH -> "< 1 mes"
-    Evolution.FROM_1_TO_6_MONTHS -> "1–6 meses"
-    Evolution.OVER_6_MONTHS -> "> 6 meses"
-    Evolution.UNKNOWN -> "No sabe"
-}
+@Composable
+fun Evolution.displayLabel(): String = stringResource(labelRes())
 
-fun Sex.displayLabel(): String = when (this) {
-    Sex.FEMALE -> "Mujer"
-    Sex.MALE -> "Hombre"
-    Sex.UNDISCLOSED -> "Prefiere no decir"
-}
+@Composable
+fun Sex.displayLabel(): String = stringResource(reviewLabelRes())
 
-fun LesionClass.displayLabel(): String = when (this) {
-    LesionClass.MALIGNANT -> "Maligno"
-    LesionClass.BENIGN -> "Benigno"
-    LesionClass.NON_NEOPLASTIC -> "No neoplásico"
-}
+@Composable
+fun LesionClass.displayLabel(): String = stringResource(labelRes())
 
-fun formatApproximateAge(amount: Int, unit: EvolutionUnit): String {
-    val unitLabel = when (unit) {
-        EvolutionUnit.DAYS -> if (amount == 1) "día" else "días"
-        EvolutionUnit.WEEKS -> if (amount == 1) "semana" else "semanas"
-        EvolutionUnit.MONTHS -> if (amount == 1) "mes" else "meses"
-        EvolutionUnit.YEARS -> if (amount == 1) "año" else "años"
-    }
-    return "$amount $unitLabel"
-}
+/** Clase que predijo la app; null es no concluyente. */
+@Composable
+fun LesionClass?.predictionLabel(): String = stringResource(this?.labelRes() ?: R.string.predicted_inconclusive)
+
+@Composable
+fun formatApproximateAge(amount: Int, unit: EvolutionUnit): String =
+    pluralStringResource(unit.pluralRes(), amount, amount)
 /** "2026-12-16T..." → "16/12/2026"; si no tiene ese formato, se muestra tal cual. */
 internal fun shortDateLabel(isoDateTime: String): String {
     val date = isoDateTime.take(10)

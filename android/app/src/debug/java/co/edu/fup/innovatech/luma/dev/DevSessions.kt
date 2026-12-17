@@ -11,7 +11,7 @@ object DevSessions {
     val all: List<UserSession> = UserRole.entries.map { role ->
         UserSession(
             userId = "dev-${role.name.lowercase()}",
-            displayName = "${role.displayName} de prueba",
+            displayName = "${role.name.lowercase()} de prueba",
             role = role,
         )
     }

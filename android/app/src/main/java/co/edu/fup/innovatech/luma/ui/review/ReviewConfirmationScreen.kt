@@ -1,5 +1,9 @@
 package co.edu.fup.innovatech.luma.ui.review
 
+import co.edu.fup.innovatech.luma.ui.i18n.labelRes
+import androidx.compose.ui.res.pluralStringResource
+import co.edu.fup.innovatech.luma.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.WindowInsets
 import co.edu.fup.innovatech.luma.ui.components.LumaPalette
 import co.edu.fup.innovatech.luma.ui.components.LumaTopBar
@@ -59,9 +63,8 @@ fun ReviewConfirmationScreen(
 ) {
     val isConfirmed = review.outcome == ReviewOutcome.CONFIRMED
     val queueSummaryText = when (remainingQueueCount) {
-        0 -> "No quedan más casos por revisar en la cola"
-        1 -> "Queda 1 caso por revisar"
-        else -> "Quedan $remainingQueueCount casos por revisar"
+        0 -> stringResource(R.string.confirmation_none_left)
+        else -> pluralStringResource(R.plurals.confirmation_remaining, remainingQueueCount, remainingQueueCount)
     }
 
     Scaffold(
@@ -85,14 +88,14 @@ fun ReviewConfirmationScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     LumaPrimaryButton(
-                        text = "Siguiente caso",
+                        text = stringResource(R.string.confirmation_next),
                         onClick = onOpenNextCase,
                         enabled = hasNextCase,
                         height = 50.dp,
                         modifier = Modifier.fillMaxWidth(),
                     )
                     LumaSecondaryButton(
-                        text = "Volver a la cola",
+                        text = stringResource(R.string.review_back_to_queue),
                         onClick = onBackToQueue,
                         height = 50.dp,
                         modifier = Modifier.fillMaxWidth(),
@@ -127,13 +130,13 @@ fun ReviewConfirmationScreen(
                     Spacer(modifier = Modifier.width(12.dp))
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
-                            text = "Revisión guardada",
+                            text = stringResource(R.string.confirmation_saved),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = OliveValidatedText,
                         )
                         Text(
-                            text = "El dictamen quedó registrado de forma auditable.",
+                            text = stringResource(R.string.confirmation_audited),
                             style = MaterialTheme.typography.bodySmall,
                             color = OliveValidatedText,
                         )
@@ -151,8 +154,11 @@ fun ReviewConfirmationScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Text(
-                        text = "Caso #${review.caseId.take(4).uppercase(Locale.ROOT)} · " +
+                        text = stringResource(
+                            R.string.review_case_header,
+                            review.caseId.take(4).uppercase(Locale.ROOT),
                             review.healthFacility,
+                        ),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
                     )
@@ -160,7 +166,7 @@ fun ReviewConfirmationScreen(
                     HorizontalDivider(color = MaterialTheme.colorScheme.outline)
 
                     SummaryItemRow(
-                        label = "Etiqueta final",
+                        label = stringResource(R.string.confirmation_final_label),
                         value = review.finalLabel.displayLabel(),
                     )
 
@@ -170,7 +176,7 @@ fun ReviewConfirmationScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = "Frente a la app",
+                            text = stringResource(R.string.confirmation_vs_app),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -179,7 +185,7 @@ fun ReviewConfirmationScreen(
                             shape = RoundedCornerShape(4.dp),
                         ) {
                             Text(
-                                text = review.outcome.displayLabel,
+                                text = stringResource(review.outcome.labelRes()),
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.SemiBold,
                                 color = if (isConfirmed) OliveValidatedText else AmberHighPriorityText,
@@ -189,10 +195,13 @@ fun ReviewConfirmationScreen(
                     }
 
                     if (!isConfirmed) {
-                        val originalLabel = review.predictedClass?.displayLabel() ?: "No concluyente"
                         SummaryItemRow(
-                            label = "Cambio registrado",
-                            value = "$originalLabel → ${review.finalLabel.displayLabel()}",
+                            label = stringResource(R.string.confirmation_change),
+                            value = stringResource(
+                                R.string.review_change,
+                                review.predictedClass.predictionLabel(),
+                                review.finalLabel.displayLabel(),
+                            ),
                         )
                     }
 
@@ -202,7 +211,7 @@ fun ReviewConfirmationScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = "Fitzpatrick",
+                            text = stringResource(R.string.confirmation_fitzpatrick),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -224,24 +233,22 @@ fun ReviewConfirmationScreen(
 
                     review.suggestedAction?.let { action ->
                         SummaryItemRow(
-                            label = "Acción para el promotor",
-                            value = action.displayLabel,
+                            label = stringResource(R.string.confirmation_action),
+                            value = stringResource(action.labelRes()),
                         )
                     }
 
                     SummaryItemRow(
-                        label = "Cola de entrenamiento",
-                        value = if (review.candidateForTraining) {
-                            "Candidato registrado"
-                        } else {
-                            "No incluido"
-                        },
+                        label = stringResource(R.string.confirmation_training_queue),
+                        value = stringResource(
+                            if (review.candidateForTraining) R.string.confirmation_training_yes else R.string.confirmation_training_no,
+                        ),
                     )
 
                     if (!review.comment.isNullOrBlank()) {
                         HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                         Text(
-                            text = "Comentario clínico",
+                            text = stringResource(R.string.confirmation_comment),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )

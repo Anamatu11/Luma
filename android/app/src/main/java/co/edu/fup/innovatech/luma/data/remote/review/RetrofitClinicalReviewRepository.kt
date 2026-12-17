@@ -1,5 +1,7 @@
 package co.edu.fup.innovatech.luma.data.remote.review
 
+import co.edu.fup.innovatech.luma.ui.i18n.UiText
+import co.edu.fup.innovatech.luma.R
 import co.edu.fup.innovatech.luma.data.remote.AccessTokenProvider
 import co.edu.fup.innovatech.luma.domain.model.BodyZone
 import co.edu.fup.innovatech.luma.domain.model.CaseStatus
@@ -215,17 +217,15 @@ class RetrofitClinicalReviewRepository internal constructor(
                         200 -> {
                             val bytes = connection.inputStream.use { it.readBytes() }
                             if (bytes.isEmpty()) {
-                                ReviewServiceResult.Failure("La imagen recibida está vacía.")
+                                ReviewServiceResult.Failure(UiText.of(R.string.review_error_empty_image))
                             } else {
                                 ReviewServiceResult.Success(bytes)
                             }
                         }
                         401 -> ReviewServiceResult.Unauthorized
                         403 -> ReviewServiceResult.Forbidden
-                        404 -> ReviewServiceResult.Failure("La fotografía ya no está disponible.")
-                        else -> ReviewServiceResult.Failure(
-                            "No fue posible descargar la fotografía ($code).",
-                        )
+                        404 -> ReviewServiceResult.Failure(UiText.of(R.string.review_error_photo_gone))
+                        else -> ReviewServiceResult.Failure(UiText.of(R.string.review_error_photo_http, code))
                     }
                 } finally {
                     connection.disconnect()
@@ -234,9 +234,7 @@ class RetrofitClinicalReviewRepository internal constructor(
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (ioError: IOException) {
-            ReviewServiceResult.Failure(
-                ioError.message ?: "Error de red al descargar la fotografía.",
-            )
+            ReviewServiceResult.Failure(UiText.of(R.string.review_error_photo_network))
         }
     }
 
@@ -244,13 +242,11 @@ class RetrofitClinicalReviewRepository internal constructor(
         draft: ReviewDraft,
     ): ReviewServiceResult<ClinicalReview> {
         val fitzpatrick = draft.fitzpatrickGroup
-            ?: return ReviewServiceResult.Failure("Elige el grupo Fitzpatrick para guardar.")
+            ?: return ReviewServiceResult.Failure(UiText.of(R.string.review_error_choose_fitzpatrick))
         val suggestedAction = draft.suggestedAction
-            ?: return ReviewServiceResult.Failure("Elige la acción sugerida para el promotor.")
+            ?: return ReviewServiceResult.Failure(UiText.of(R.string.review_error_choose_action))
         if (draft.candidateForTraining && !draft.consentResearch) {
-            return ReviewServiceResult.Failure(
-                "El caso no cuenta con consentimiento de investigación.",
-            )
+            return ReviewServiceResult.Failure(UiText.of(R.string.review_error_no_research_consent))
         }
         val payload = ReviewCreateRequestDto(
             finalLabel = draft.selectedLabel.name,
@@ -292,19 +288,15 @@ class RetrofitClinicalReviewRepository internal constructor(
             when (httpError.code()) {
                 401 -> ReviewServiceResult.Unauthorized
                 403 -> ReviewServiceResult.Forbidden
-                404 -> ReviewServiceResult.Failure("El caso solicitado no existe.")
-                409 -> ReviewServiceResult.Failure("Este caso ya cuenta con una revisión registrada.")
-                422 -> ReviewServiceResult.Failure("Datos de revisión no válidos o sin consentimiento.")
-                else -> ReviewServiceResult.Failure("El API respondió con error (${httpError.code()}).")
+                404 -> ReviewServiceResult.Failure(UiText.of(R.string.review_error_case_missing))
+                409 -> ReviewServiceResult.Failure(UiText.of(R.string.review_error_already_reviewed))
+                422 -> ReviewServiceResult.Failure(UiText.of(R.string.review_error_invalid))
+                else -> ReviewServiceResult.Failure(UiText.of(R.string.auth_error_api_http, httpError.code()))
             }
         } catch (ioError: IOException) {
-            ReviewServiceResult.Failure(
-                ioError.message ?: "No fue posible conectar con el API de LUMA.",
-            )
+            ReviewServiceResult.Failure(UiText.of(R.string.auth_error_api_unreachable))
         } catch (unexpected: IllegalArgumentException) {
-            ReviewServiceResult.Failure(
-                unexpected.message ?: "Respuesta inesperada del servidor.",
-            )
+            ReviewServiceResult.Failure(UiText.of(R.string.review_error_unexpected))
         }
     }
 

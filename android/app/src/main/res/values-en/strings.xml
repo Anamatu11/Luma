@@ -660,4 +660,194 @@
     <string name="panel_gap_ci">Gap %1$s points (95%% CI: %2$s – %3$s). Gate: %4$s.</string>
     <string name="panel_model_line">Model: %1$s · %2$s.</string>
     <string name="panel_validation_note">These are model validation metrics, not field results.</string>
+
+    <!-- Especialista: valores clínicos -->
+    <string name="lesion_benign">Benign</string>
+    <string name="lesion_non_neoplastic">Non-neoplastic</string>
+    <string name="evolution_under_1_month">&lt; 1 month</string>
+    <string name="evolution_1_to_6_months">1–6 months</string>
+    <string name="evolution_over_6_months">&gt; 6 months</string>
+    <string name="evolution_unknown">Unknown</string>
+    <string name="review_sex_female">Female</string>
+    <string name="review_sex_male">Male</string>
+    <string name="review_sex_undisclosed">Prefers not to say</string>
+    <string name="outcome_confirmed">Confirmed the prediction</string>
+    <string name="outcome_corrected">Corrected</string>
+    <string name="outcome_filter_confirmed">Confirmed</string>
+    <string name="outcome_filter_corrected">Corrected</string>
+    <string name="review_comparison_confirmed">Confirmed the prediction · Fitzpatrick %1$s</string>
+    <string name="review_comparison_corrected">App: %1$s → %2$s · Fitzpatrick %3$s</string>
+    <string name="review_app_change">App: %1$s → %2$s</string>
+    <string name="review_change">%1$s → %2$s</string>
+    <string name="review_fitzpatrick">Fitzpatrick %1$s</string>
+    <string name="review_fitzpatrick_pending">Fitzpatrick to be confirmed</string>
+    <string name="review_case_number">Case #%1$s</string>
+    <string name="review_case_header">Case #%1$s · %2$s</string>
+
+    <!-- Especialista: errores del servicio -->
+    <string name="review_error_empty_image">The received image is empty.</string>
+    <string name="review_error_photo_gone">The photo is no longer available.</string>
+    <string name="review_error_photo_http">The photo could not be downloaded (%1$d).</string>
+    <string name="review_error_photo_network">Network error while downloading the photo.</string>
+    <string name="review_error_choose_fitzpatrick">Choose the Fitzpatrick group to save.</string>
+    <string name="review_error_choose_action">Choose the suggested action for the health promoter.</string>
+    <string name="review_error_no_research_consent">The case does not have research consent.</string>
+    <string name="review_error_case_missing">The requested case does not exist.</string>
+    <string name="review_error_already_reviewed">This case already has a recorded review.</string>
+    <string name="review_error_invalid">Invalid review data or missing consent.</string>
+    <string name="review_error_unexpected">Unexpected server response.</string>
+    <string name="review_image_not_connected">Image service not connected</string>
+    <string name="review_image_sign_in">Sign in (OIDC) to see the photo</string>
+    <string name="review_image_forbidden">Your role is not allowed to see this image</string>
+    <string name="review_submit_not_connected">The review service is not connected yet.</string>
+    <string name="review_submit_session_expired">Your session expired. Sign in again to save.</string>
+    <string name="review_submit_forbidden">Your account is not allowed to record reviews.</string>
+
+    <!-- Especialista: inicio y perfil -->
+    <string name="specialist_eyebrow">Specialized dermatology</string>
+    <string name="specialist_tab_queue">Queue</string>
+    <string name="specialist_tab_reviewed">Reviewed</string>
+    <string name="specialist_tab_profile">Profile</string>
+    <string name="specialist_role_chip">Clinical reviewer</string>
+    <string name="specialist_greeting">Hi, Dr. %1$s</string>
+    <string name="specialist_no_reviews">No reviews</string>
+    <string name="specialist_agreement">%1$d of %2$d (%3$d%%)</string>
+    <string name="specialist_sign_in">Sign in</string>
+    <string name="specialist_queue_section">Review queue</string>
+    <string name="specialist_pending">Pending cases</string>
+    <string name="specialist_suspected_malignant">Suspected malignant</string>
+    <string name="specialist_activity">My recent activity</string>
+    <string name="specialist_reviewed">Reviewed cases</string>
+    <string name="specialist_agreement_label">Agreement with the app</string>
+    <string name="specialist_training_candidates">Training candidates</string>
+    <string name="specialist_last_review">Last review</string>
+    <string name="specialist_no_name">The patient\'s name never reaches the review: only the photo and clinical data.</string>
+    <string name="specialist_audited">Every review is recorded under your user.</string>
+
+    <!-- Especialista: cola de revisión -->
+    <string name="queue_loading_title">Loading the review queue…</string>
+    <string name="queue_loading_body">Retrieving cases synced from the health sites.</string>
+    <string name="queue_not_connected_title">Clinical review service not connected</string>
+    <string name="queue_not_connected_body">The queue will only show real synced cases once the /api/v1/reviews endpoints are connected in Sprint 2.</string>
+    <string name="queue_check_again">Check again</string>
+    <string name="queue_sign_in_title">An OIDC session is required to view cases</string>
+    <string name="queue_sign_in_body">You are viewing the design in local test mode. To view real cases from the server, sign in with a Specialist account.</string>
+    <string name="queue_restricted_title">Restricted access</string>
+    <string name="queue_restricted_body">This queue is only for accounts enabled with the Specialist role.</string>
+    <string name="queue_error_title">The queue could not be loaded</string>
+    <string name="queue_retry">Retry</string>
+    <string name="queue_no_match_title">No matches for these filters</string>
+    <string name="queue_no_match_body">No pending case matches the current combination of municipality, date, predicted class and Fitzpatrick group.</string>
+    <string name="queue_clear_filters">Clear filters</string>
+    <string name="queue_empty_title">There are no pending cases to review</string>
+    <string name="queue_empty_body">New cases will appear here when a health site syncs them.</string>
+    <string name="queue_refresh">Refresh</string>
+    <string name="queue_loading_short">Loading queue…</string>
+    <string name="queue_no_service">No connection to the service</string>
+    <string name="queue_preview">Preview without data</string>
+    <string name="queue_forbidden">Insufficient permission</string>
+    <string name="queue_connection_error">Connection error</string>
+    <string name="queue_title">Review queue</string>
+    <string name="queue_municipality">Municipality</string>
+    <string name="queue_search_municipality">Search municipality</string>
+    <string name="queue_date">Date</string>
+    <string name="queue_clear_date">Clear date filter</string>
+    <string name="queue_predicted_class">Predicted class</string>
+    <string name="queue_all_classes">All</string>
+    <string name="queue_skin_tone">Skin tone (Fitzpatrick)</string>
+    <string name="queue_all">All</string>
+    <string name="queue_prediction">%1$s %2$s</string>
+    <string name="queue_inconclusive_prediction">Inconclusive (Malignant %1$s)</string>
+
+    <!-- Especialista: conteos -->
+    <plurals name="queue_cases_to_review">
+        <item quantity="one">%1$d case to review</item>
+        <item quantity="other">%1$d cases to review</item>
+    </plurals>
+    <plurals name="reviewed_cases_count">
+        <item quantity="one">%1$d reviewed case</item>
+        <item quantity="other">%1$d reviewed cases</item>
+    </plurals>
+    <plurals name="reviewed_corrected_count">
+        <item quantity="one">%1$d corrected</item>
+        <item quantity="other">%1$d corrected</item>
+    </plurals>
+    <plurals name="confirmation_remaining">
+        <item quantity="one">%1$d case left to review</item>
+        <item quantity="other">%1$d cases left to review</item>
+    </plurals>
+
+    <!-- Especialista: revisados -->
+    <string name="reviewed_loading_title">Loading review history…</string>
+    <string name="reviewed_loading_body">Retrieving reviews recorded on the server.</string>
+    <string name="reviewed_not_connected_title">History service not connected</string>
+    <string name="reviewed_not_connected_body">Set up the connection to the LUMA API to view reviewed cases.</string>
+    <string name="reviewed_sign_in_title">An OIDC session is required to see reviewed cases</string>
+    <string name="reviewed_sign_in_body">Sign in with a Specialist account to view the audited history.</string>
+    <string name="reviewed_restricted_body">The clinical review history is only available to Specialists.</string>
+    <string name="reviewed_error_title">The history could not be loaded</string>
+    <string name="reviewed_no_match_body">No reviewed case matches the current combination of filters.</string>
+    <string name="reviewed_empty_title">There are no reviewed cases yet</string>
+    <string name="reviewed_empty_body">Every case you validate in the queue will appear here with its comparison against the model.</string>
+    <string name="reviewed_showing_recent">Showing the %1$d most recent of %2$d. Use the filters to find other cases.</string>
+    <string name="reviewed_filtered_count">%1$d of %2$d cases</string>
+    <string name="reviewed_summary">%1$s · %2$s</string>
+    <string name="reviewed_loading_short">Loading history…</string>
+    <string name="reviewed_preview">Preview mode without remote data</string>
+    <string name="reviewed_title">Reviewed</string>
+    <string name="reviewed_filter_facility">Health site</string>
+    <string name="reviewed_search_facility">Search health site</string>
+    <string name="reviewed_filter_class">Classification</string>
+    <string name="reviewed_filter_outcome">Outcome</string>
+    <string name="reviewed_filter_tone">Skin tone</string>
+
+    <!-- Especialista: revisión del caso -->
+    <string name="review_back_to_queue">Back to queue</string>
+    <string name="review_missing_fitzpatrick">the Fitzpatrick group</string>
+    <string name="review_missing_action">the suggested action</string>
+    <string name="review_missing_join"> and </string>
+    <string name="review_choose_to_save">Choose %1$s to save</string>
+    <string name="review_skip">Skip for now</string>
+    <string name="review_saving">Saving…</string>
+    <string name="review_save">Save review</string>
+    <string name="review_photo">Clinical photo · %1$s</string>
+    <string name="review_no_image">No image attached, or removed under the privacy policy</string>
+    <string name="review_decode_error">The received image could not be decoded</string>
+    <string name="review_sign_in_photo">Sign in (OIDC) to download the photo over an authenticated channel</string>
+    <string name="review_photo_unavailable">Photo not available on the server</string>
+    <string name="review_pinch">Pinch to zoom</string>
+    <string name="review_zoom">%1$.1f×</string>
+    <string name="review_anonymous_data">Anonymous case data</string>
+    <string name="review_zone">Area</string>
+    <string name="review_evolution">Evolution</string>
+    <string name="review_age_sex">Age · sex</string>
+    <string name="review_received">Received</string>
+    <string name="review_app_result">App result</string>
+    <string name="review_inconclusive">Inconclusive guidance result (low certainty)</string>
+    <string name="review_yours">Your review</string>
+    <string name="review_clinical_label">Clinical label (preselected with the prediction)</string>
+    <string name="review_fitzpatrick_required">Fitzpatrick group (required)</string>
+    <string name="review_action_required">Suggested action for the health promoter (required)</string>
+    <string name="review_action_note">The health promoter will see it to guide the person. It is not a diagnosis or a referral: the general practitioner decides at the visit.</string>
+    <string name="review_comment">Clinical comment (optional)</string>
+    <string name="review_comment_placeholder">Findings, suggested course of action…</string>
+    <string name="review_comment_counter">%1$d / %2$d · Do not include personal data</string>
+    <string name="review_training_candidate">Training candidate</string>
+    <string name="review_training_note">Your review does not retrain the model automatically.</string>
+    <string name="review_training_unavailable">Not available: the patient did not authorize research use.</string>
+
+    <!-- Especialista: confirmación -->
+    <string name="confirmation_none_left">There are no more cases to review in the queue</string>
+    <string name="confirmation_next">Next case</string>
+    <string name="confirmation_saved">Review saved</string>
+    <string name="confirmation_audited">The review was recorded in an auditable way.</string>
+    <string name="confirmation_final_label">Final label</string>
+    <string name="confirmation_vs_app">Compared with the app</string>
+    <string name="confirmation_change">Recorded change</string>
+    <string name="confirmation_fitzpatrick">Fitzpatrick</string>
+    <string name="confirmation_action">Action for the health promoter</string>
+    <string name="confirmation_training_queue">Training queue</string>
+    <string name="confirmation_training_yes">Candidate recorded</string>
+    <string name="confirmation_training_no">Not included</string>
+    <string name="confirmation_comment">Clinical comment</string>
 </resources>

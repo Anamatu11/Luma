@@ -1,19 +1,19 @@
 package co.edu.fup.innovatech.luma.domain.model
 
 /** Resultado de comparar el dictamen del Especialista frente a la salida inicial de la app. */
-enum class ReviewOutcome(val displayLabel: String) {
-    CONFIRMED("Confirmó la predicción"),
-    CORRECTED("Corregido"),
+enum class ReviewOutcome {
+    CONFIRMED,
+    CORRECTED,
 }
 
 /**
  * Acción sugerida al Promotor tras la revisión. No es diagnóstico ni remisión: el Promotor
  * orienta a la persona a consulta y el médico general decide (y remite por la EPS si aplica).
  */
-enum class SuggestedAction(val displayLabel: String) {
-    PRIORITY_MEDICAL_EVALUATION("Valoración médica prioritaria"),
-    NON_URGENT_MEDICAL_EVALUATION("Valoración médica no urgente"),
-    NO_CONSULTATION_NEEDED("Sin hallazgos que requieran consulta"),
+enum class SuggestedAction {
+    PRIORITY_MEDICAL_EVALUATION,
+    NON_URGENT_MEDICAL_EVALUATION,
+    NO_CONSULTATION_NEEDED,
 }
 
 /** Criterio de ordenamiento para la bandeja de revisión clínica (F2.1). */
