@@ -318,6 +318,43 @@ class SpecialistReviewStateTest {
         )
     }
 
+    @Test
+    fun queueFiltersByMunicipalityAndDateAndShowsMostRecentFirst() {
+        val elTambo = caseElTamboHigh.copy(healthFacilityCode = "192560001001")
+        val timbio = caseTimbioBenign.copy(healthFacilityCode = "198070001001")
+        val piendamo = casePiendamoMedium.copy(healthFacilityCode = "195480001001")
+        val all = listOf(elTambo, piendamo, timbio)
+        val bogota = java.time.ZoneId.of("America/Bogota")
+
+        // Por defecto: del más reciente (27/11) al más antiguo (25/11).
+        assertEquals(
+            listOf(timbio.caseId, piendamo.caseId, elTambo.caseId),
+            filterAndSortReviewQueue(all, ReviewQueueFilter(), zone = bogota).map { it.caseId },
+        )
+        assertEquals(
+            listOf(elTambo.caseId),
+            filterAndSortReviewQueue(all, ReviewQueueFilter(municipality = "El Tambo"), zone = bogota).map { it.caseId },
+        )
+        val day26 = java.time.LocalDate.of(2026, 11, 26)
+        assertEquals(
+            listOf(timbio.caseId, piendamo.caseId),
+            filterAndSortReviewQueue(all, ReviewQueueFilter(receivedFrom = day26, receivedTo = day26.plusDays(1)), zone = bogota)
+                .map { it.caseId },
+        )
+    }
+
+    @Test
+    fun pagingShowsFiveAtATime() {
+        val items = (1..12).toList()
+        assertEquals(3, pageCount(items.size))
+        assertEquals(1, pageCount(0))
+        assertEquals(listOf(1, 2, 3, 4, 5), pageOf(items, 0))
+        assertEquals(listOf(6, 7, 8, 9, 10), pageOf(items, 1))
+        assertEquals(listOf(11, 12), pageOf(items, 2))
+        // Una página fuera de rango (p. ej. tras revisar casos) se ajusta a la última.
+        assertEquals(listOf(11, 12), pageOf(items, 9))
+    }
+
     private fun sampleCase(
         id: String,
         facility: String,
