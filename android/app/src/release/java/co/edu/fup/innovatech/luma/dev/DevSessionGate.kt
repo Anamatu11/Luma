@@ -8,9 +8,10 @@ fun DevSessionGate(
     authenticatedSession: UserSession?,
     isAuthenticating: Boolean,
     authenticationError: String?,
-    onSignIn: () -> Unit,
+    onPasswordSignIn: (username: String, password: String) -> Unit,
     onSignOut: () -> Unit,
-    content: @Composable (UserSession?, Boolean) -> Unit,
+    content: @Composable (session: UserSession?, isOidcAuthenticated: Boolean, requestSignIn: () -> Unit) -> Unit,
 ) {
-    content(authenticatedSession, authenticatedSession != null)
+    // En release no hay perfiles de prueba: sin sesión, LumaNavHost muestra el inicio de sesión.
+    content(authenticatedSession, authenticatedSession != null) {}
 }

@@ -3,7 +3,6 @@ package co.edu.fup.innovatech.luma.data.remote
 import android.content.Context
 import co.edu.fup.innovatech.luma.data.local.EncryptedAuthSessionStore
 import co.edu.fup.innovatech.luma.data.local.SessionInactivityPolicy
-import kotlinx.coroutines.suspendCancellableCoroutine
 import net.openid.appauth.AuthState
 import net.openid.appauth.AuthorizationService
 import org.json.JSONException
@@ -38,20 +37,7 @@ internal class StoredSessionTokens(context: Context) {
 
         val service = AuthorizationService(appContext, LumaAuthConfig.appAuthConfiguration())
         try {
-            val accessToken = suspendCancellableCoroutine { continuation ->
-                authState.performActionWithFreshTokens(service) { token, _, error ->
-                    if (!continuation.isActive) return@performActionWithFreshTokens
-                    when {
-                        error != null -> continuation.resumeWith(
-                            Result.failure(IOException("No fue posible renovar la sesión", error)),
-                        )
-                        token.isNullOrBlank() -> continuation.resumeWith(
-                            Result.failure(NoActiveSessionException("No hay un token de acceso disponible")),
-                        )
-                        else -> continuation.resumeWith(Result.success(token))
-                    }
-                }
-            }
+            val accessToken = PasswordLogin.freshAccessToken(service, authState)
             // Guarda los tokens renovados sin cambiar la última interacción del usuario.
             store.save(authState, session, persisted.lastInteractionAtMillis)
             return StoredSessionToken(session.userId, accessToken)

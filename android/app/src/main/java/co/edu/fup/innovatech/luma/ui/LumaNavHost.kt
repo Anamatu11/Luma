@@ -70,6 +70,7 @@ fun LumaNavHost(
     isAuthenticating: Boolean = false,
     authenticationError: String? = null,
     onSignIn: () -> Unit = {},
+    onPasswordSignIn: (username: String, password: String) -> Unit = { _, _ -> },
     onSignOut: () -> Unit = {},
     casesRepository: LumaCasesRepository? = null,
     accessTokenProvider: AccessTokenProvider? = null,
@@ -94,13 +95,15 @@ fun LumaNavHost(
             NavHost(
                 nav,
                 startDestination = startDestination,
-                modifier = Modifier.padding(padding),
+                // El inicio de sesión ocupa la pantalla completa (su encabezado azul sube detrás de la
+                // barra de estado) y maneja sus propios márgenes; las demás pantallas usan los del Scaffold.
+                modifier = if (session == null) Modifier else Modifier.padding(padding),
             ) {
                 composable(Routes.SIGN_IN_REQUIRED) {
                     SignInRequiredScreen(
                         isAuthenticating = isAuthenticating,
                         authenticationError = authenticationError,
-                        onSignIn = onSignIn,
+                        onSignIn = onPasswordSignIn,
                     )
                 }
                 if (session != null) {
@@ -235,9 +238,9 @@ private fun LightStatusBarIcons() {
 private fun SignInRequiredScreen(
     isAuthenticating: Boolean,
     authenticationError: String?,
-    onSignIn: () -> Unit,
+    onSignIn: (username: String, password: String) -> Unit,
 ) {
-    // En release las tarjetas de roles solo informan: el rol lo asigna LUMA en el servidor.
+    // En release no hay perfiles de prueba: el rol lo asigna LUMA en el servidor.
     WelcomeScreen(
         isAuthenticating = isAuthenticating,
         authenticationError = authenticationError,
