@@ -172,6 +172,7 @@ def test_submit_review_updates_status_and_deletes_photo_when_no_research_consent
     history = client.get("/api/v1/reviews/history").json()
     assert len(history) == 1
     assert history[0]["case_id"] == case_id
+    assert history[0]["health_facility_code"] == "19256001"
     assert client.get(f"/api/v1/cases/{case_id}/image").status_code == 404
 
     # El Promotor dueño ahora ve su caso como REVIEWED
