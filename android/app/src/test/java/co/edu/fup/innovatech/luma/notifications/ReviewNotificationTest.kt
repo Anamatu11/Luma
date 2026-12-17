@@ -1,5 +1,6 @@
 package co.edu.fup.innovatech.luma.notifications
 
+import co.edu.fup.innovatech.luma.testing.AppStrings
 import co.edu.fup.innovatech.luma.data.remote.PromoterCaseStatus
 import co.edu.fup.innovatech.luma.data.remote.PromoterCaseSummary
 import co.edu.fup.innovatech.luma.domain.model.SuggestedAction
@@ -37,13 +38,23 @@ class ReviewNotificationTest {
 
     @Test
     fun notificationLineUsesLocalNameOrCaseCode() {
+        val es: (Int, Array<out Any>) -> String = { id, args -> AppStrings.spanish.get(id, *args) }
         assertEquals(
             "María Yule: Valoración médica prioritaria",
-            reviewNotificationLine(reviewedNew, "María Yule"),
+            reviewNotificationLine(reviewedNew, "María Yule", es),
         )
         assertEquals(
             "Caso 22222222: Sin hallazgos que requieran consulta",
-            reviewNotificationLine(reviewedOld, null),
+            reviewNotificationLine(reviewedOld, null, es),
+        )
+    }
+
+    @Test
+    fun notificationLineIsTranslatedToEnglish() {
+        val en: (Int, Array<out Any>) -> String = { id, args -> AppStrings.english.get(id, *args) }
+        assertEquals(
+            "Case 22222222: No findings requiring a visit",
+            reviewNotificationLine(reviewedOld, null, en),
         )
     }
 

@@ -1,5 +1,10 @@
 package co.edu.fup.innovatech.luma.ui.capture
 
+import co.edu.fup.innovatech.luma.domain.model.consentSignerIssue
+import co.edu.fup.innovatech.luma.ui.i18n.messageRes
+import co.edu.fup.innovatech.luma.ui.i18n.labelRes
+import co.edu.fup.innovatech.luma.R
+import androidx.compose.ui.res.stringResource
 import co.edu.fup.innovatech.luma.ui.components.LumaHeaderTitle
 import co.edu.fup.innovatech.luma.ui.components.bleedHorizontal
 import co.edu.fup.innovatech.luma.ui.components.LumaCardShape
@@ -88,7 +93,6 @@ import co.edu.fup.innovatech.luma.domain.model.BodyZone
 import co.edu.fup.innovatech.luma.domain.model.CaseIntake
 import co.edu.fup.innovatech.luma.domain.model.ConsentMethod
 import co.edu.fup.innovatech.luma.domain.model.ConsentSigner
-import co.edu.fup.innovatech.luma.domain.model.consentSignerMismatch
 import co.edu.fup.innovatech.luma.domain.model.EvolutionUnit
 import co.edu.fup.innovatech.luma.domain.model.Sex
 import co.edu.fup.innovatech.luma.domain.model.evolutionForDuration
@@ -141,6 +145,14 @@ fun PromoterIntakeScreen(
     var sex by remember { mutableStateOf(Sex.UNDISCLOSED) }
     var saving by remember { mutableStateOf(false) }
     var saveError by remember { mutableStateOf<String?>(null) }
+    // Textos que se usan dentro de corrutinas (fuera de la composición).
+    val catalogReadError = stringResource(R.string.intake_catalog_read_error)
+    val catalogFormatError = stringResource(R.string.intake_catalog_format_error)
+    val saveConsentError = stringResource(R.string.intake_save_consent_error)
+    val encryptionError = stringResource(R.string.intake_encryption_error)
+    val saveLocalError = stringResource(R.string.intake_save_local_error)
+    val storageError = stringResource(R.string.intake_storage_error)
+    val checkDataError = stringResource(R.string.intake_check_data_error)
 
     LaunchedEffect(context) {
         try {
@@ -148,9 +160,9 @@ fun PromoterIntakeScreen(
                 loadCaucaHealthFacilities(context)
             }
         } catch (error: IOException) {
-            facilityLoadError = error.localizedMessage ?: "No se pudo leer el catálogo REPS."
+            facilityLoadError = error.localizedMessage ?: catalogReadError
         } catch (error: JSONException) {
-            facilityLoadError = error.localizedMessage ?: "El catálogo REPS no tiene un formato válido."
+            facilityLoadError = error.localizedMessage ?: catalogFormatError
         }
     }
     val matchingHealthFacilities = remember(healthFacilities, facilitySearch) {
@@ -165,8 +177,8 @@ fun PromoterIntakeScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         LumaHeaderTitle(
-            eyebrow = if (step == IntakeStep.CONSENT) "Paso 1 de 2" else "Paso 2 de 2",
-            title = if (step == IntakeStep.CONSENT) "Consentimiento (F1.2)" else "Datos del caso (F1.3)",
+            eyebrow = stringResource(if (step == IntakeStep.CONSENT) R.string.intake_step_1 else R.string.intake_step_2),
+            title = stringResource(if (step == IntakeStep.CONSENT) R.string.intake_consent_title else R.string.intake_details_title),
             modifier = Modifier.bleedHorizontal(16.dp),
             // Sin prolongación: debajo vienen campos de texto transparentes que el azul taparía.
             extendBelow = 0.dp,
@@ -186,30 +198,25 @@ fun PromoterIntakeScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text(
-                        "Aviso de privacidad",
+                        stringResource(R.string.intake_privacy_title),
                         style = MaterialTheme.typography.titleMedium,
                     )
                     Text(
-                        "Este registro incluye nombre completo, imagen de la lesión e " +
-                            "información de salud, que son datos sensibles. Se usan para " +
-                            "registrar el caso y para que un dermatólogo lo revise. LUMA no " +
-                            "reemplaza un diagnóstico médico ni una remisión.",
+                        stringResource(R.string.intake_privacy_summary),
                     )
                     Text(
-                        "Responder sobre datos sensibles es voluntario. Si no autoriza, " +
-                            "no se registra el caso en LUMA y puede consultar igual a su " +
-                            "médico en el puesto de salud.",
+                        stringResource(R.string.intake_privacy_voluntary),
                         style = MaterialTheme.typography.bodySmall,
                     )
                     TextButton(onClick = { showPrivacyNotice = true }) {
-                        Text("Leer finalidades, derechos y tratamiento")
+                        Text(stringResource(R.string.intake_privacy_read_more))
                     }
                 }
             }
-            Text("¿Quién autoriza?", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.intake_who_authorizes), style = MaterialTheme.typography.titleMedium)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SelectionOption(
-                    label = "La persona (18 años o más)",
+                    label = stringResource(R.string.intake_signer_self),
                     selected = consentSigner == ConsentSigner.SELF,
                     onClick = {
                         if (consentSigner != ConsentSigner.SELF) resetSignature()
@@ -218,7 +225,7 @@ fun PromoterIntakeScreen(
                     modifier = Modifier.weight(1f),
                 )
                 SelectionOption(
-                    label = "Representante legal (menor de 18)",
+                    label = stringResource(R.string.intake_signer_representative),
                     selected = consentSigner == ConsentSigner.LEGAL_REPRESENTATIVE,
                     onClick = {
                         if (consentSigner != ConsentSigner.LEGAL_REPRESENTATIVE) resetSignature()
@@ -229,8 +236,7 @@ fun PromoterIntakeScreen(
             }
             if (consentSigner == ConsentSigner.LEGAL_REPRESENTATIVE) {
                 Text(
-                    "Explique al niño, niña o adolescente para qué es el registro, en palabras " +
-                        "que entienda, y tenga en cuenta su opinión antes de firmar.",
+                    stringResource(R.string.intake_minor_explain),
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
@@ -242,10 +248,9 @@ fun PromoterIntakeScreen(
                     if (!checked) consentResearch = false
                     resetSignature()
                 },
-                label = "Obligatoria · Autorizo el tratamiento de " +
-                    (if (forMinor) "los datos personales y de salud de la persona que represento" else "mis datos personales y de salud") +
-                    ", incluido el nombre completo, para registrar este caso y que un " +
-                    "dermatólogo lo revise.",
+                label = stringResource(
+                    if (forMinor) R.string.intake_consent_required_minor else R.string.intake_consent_required_self,
+                ),
             )
             ConsentCheckbox(
                 checked = consentResearch,
@@ -254,51 +259,45 @@ fun PromoterIntakeScreen(
                     consentResearch = checked
                     resetSignature()
                 },
-                label = "Opcional · Autorizo que la imagen y los datos del caso, sin " +
-                    "nombre ni firma, se conserven y usen para entrenar y mejorar la " +
-                    "inteligencia artificial de LUMA y para investigación en salud.",
+                label = stringResource(R.string.intake_consent_research),
             )
             Text(
-                if (consentResearch) {
-                    "Puede retirar esta autorización cuando quiera: el caso saldrá de los " +
-                        "próximos entrenamientos."
-                } else {
-                    "Si no marca la opción, el caso se atiende igual y la foto se borra " +
-                        "después de la revisión del dermatólogo."
-                },
+                stringResource(
+                    if (consentResearch) R.string.intake_research_withdraw else R.string.intake_research_declined,
+                ),
                 style = MaterialTheme.typography.bodySmall,
             )
             if (consentSigner != null && consentAnalysis) {
                 Text(
-                    if (forMinor) "Firma del representante legal" else "Firma de la persona",
+                    stringResource(if (forMinor) R.string.intake_signature_representative else R.string.intake_signature_self),
                     style = MaterialTheme.typography.titleMedium,
                 )
                 key(signatureVersion) {
                     SignaturePad(onSignatureSaved = { signature = it })
                 }
                 if (signature != null) {
-                    Text("Firma guardada en este formulario.")
+                    Text(stringResource(R.string.intake_signature_saved))
                 }
             } else {
-                Text("Elija quién autoriza y marque la autorización obligatoria para habilitar la firma.")
+                Text(stringResource(R.string.intake_signature_hint))
             }
             Button(
                 onClick = { step = IntakeStep.DETAILS },
                 enabled = consentSigner != null && consentAnalysis && signature != null,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text("Continuar a datos del caso")
+                Text(stringResource(R.string.intake_continue_details))
             }
             OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) {
-                Text("No autorizo y salir")
+                Text(stringResource(R.string.intake_decline_exit))
             }
         } else {
             OutlinedTextField(
                 value = patientFullName,
                 onValueChange = { patientFullName = it.take(200) },
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text("Nombre completo de la persona") },
-                supportingText = { Text("Dato privado, almacenado solo en el dispositivo.") },
+                label = { Text(stringResource(R.string.intake_full_name)) },
+                supportingText = { Text(stringResource(R.string.intake_full_name_hint)) },
                 singleLine = true,
             )
             // Funciona como combo: tocar cualquier parte del campo abre la lista de sedes.
@@ -307,8 +306,8 @@ fun PromoterIntakeScreen(
                     value = healthFacility,
                     onValueChange = {},
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Centro de salud público (E.S.E.)") },
-                    placeholder = { Text("Selecciona una sede") },
+                    label = { Text(stringResource(R.string.intake_facility)) },
+                    placeholder = { Text(stringResource(R.string.intake_facility_placeholder)) },
                     trailingIcon = {
                         Icon(
                             Icons.Filled.KeyboardArrowDown,
@@ -318,12 +317,13 @@ fun PromoterIntakeScreen(
                     readOnly = true,
                     maxLines = 3,
                 )
+                val chooseFacilityLabel = stringResource(R.string.intake_facility_choose)
                 Box(
                     modifier = Modifier
                         .matchParentSize()
                         .clickable(
                             role = Role.DropdownList,
-                            onClickLabel = "Elegir centro de salud",
+                            onClickLabel = chooseFacilityLabel,
                             onClick = {
                                 facilitySearch = ""
                                 showFacilityPicker = true
@@ -336,7 +336,7 @@ fun PromoterIntakeScreen(
                     value = healthFacility,
                     onValueChange = { healthFacility = it.take(250) },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Nombre de la sede") },
+                    label = { Text(stringResource(R.string.intake_facility_name)) },
                     singleLine = true,
                 )
             }
@@ -345,12 +345,9 @@ fun PromoterIntakeScreen(
             }
             Text(
                 if (healthFacilities.isEmpty()) {
-                    "Catálogo oficial REPS MinSalud (datos.gov.co/d/c36g-9fc2); " +
-                        "corte 12/03/2026."
+                    stringResource(R.string.intake_catalog_source)
                 } else {
-                    "REPS MinSalud (datos.gov.co/d/c36g-9fc2): " +
-                        "${healthFacilities.count { !it.isLocalAlias }} " +
-                        "sedes públicas E.S.E. del Cauca; corte 12/03/2026."
+                    stringResource(R.string.intake_catalog_count, healthFacilities.count { !it.isLocalAlias })
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.secondary,
@@ -368,7 +365,7 @@ fun PromoterIntakeScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(
-                        "Zona del cuerpo",
+                        stringResource(R.string.intake_body_zone),
                         modifier = Modifier.fillMaxWidth(),
                         style = MaterialTheme.typography.titleMedium,
                     )
@@ -389,7 +386,7 @@ fun PromoterIntakeScreen(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Text("Tiempo de evolución", style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.intake_evolution), style = MaterialTheme.typography.titleMedium)
                     val durationAmount = evolutionDurationText.toIntOrNull()
                         ?.takeIf { it in 1..9999 }
                     Row(
@@ -405,14 +402,14 @@ fun PromoterIntakeScreen(
                                 }
                             },
                             modifier = Modifier.weight(1f),
-                            label = { Text("Duración exacta") },
-                            placeholder = { Text("Ej. 58") },
+                            label = { Text(stringResource(R.string.intake_duration)) },
+                            placeholder = { Text(stringResource(R.string.intake_example)) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             singleLine = true,
                             isError = evolutionDurationText.isNotEmpty() && durationAmount == null,
                             supportingText = {
                                 if (evolutionDurationText.isNotEmpty() && durationAmount == null) {
-                                    Text("Ingresa una cantidad entre 1 y 9999.")
+                                    Text(stringResource(R.string.intake_duration_error))
                                 }
                             },
                         )
@@ -434,7 +431,7 @@ fun PromoterIntakeScreen(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Text("Edad aproximada", style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.intake_age), style = MaterialTheme.typography.titleMedium)
                     val ageValue = ageText.toIntOrNull()
                         ?.takeIf { isValidApproximateAge(it, ageUnit) }
                     Row(
@@ -450,10 +447,10 @@ fun PromoterIntakeScreen(
                                 }
                             },
                             modifier = Modifier.weight(1f),
-                            label = { Text("Edad aproximada") },
-                            placeholder = { Text("Ej. 58") },
+                            label = { Text(stringResource(R.string.intake_age)) },
+                            placeholder = { Text(stringResource(R.string.intake_example)) },
                             supportingText = if (ageText.isNotEmpty() && ageValue == null) {
-                                { Text("Debe ser equivalente a 110 años o menos.") }
+                                { Text(stringResource(R.string.intake_age_error)) }
                             } else {
                                 null
                             },
@@ -479,7 +476,7 @@ fun PromoterIntakeScreen(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Text("Sexo", style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.intake_sex), style = MaterialTheme.typography.titleMedium)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         SelectionOption(
                             label = Sex.FEMALE.label(),
@@ -507,11 +504,11 @@ fun PromoterIntakeScreen(
             val exactAgeAmount = ageText.toIntOrNull()
                 ?.takeIf { isValidApproximateAge(it, ageUnit) }
             val signerMismatch = exactAgeAmount?.let { age ->
-                consentSigner?.let { consentSignerMismatch(it, age, ageUnit) }
+                consentSigner?.let { consentSignerIssue(it, age, ageUnit) }
             }
             signerMismatch?.let {
                 Text(
-                    "$it Vuelva al consentimiento para corregirlo.",
+                    stringResource(R.string.intake_signer_fix, stringResource(it.messageRes())),
                     color = MaterialTheme.colorScheme.error,
                 )
             }
@@ -554,19 +551,19 @@ fun PromoterIntakeScreen(
                             onComplete(intakeId)
                         } catch (error: IOException) {
                             encryptedSignaturePath?.let { encryptedFileStore.delete(it) }
-                            saveError = error.localizedMessage ?: "No se pudo guardar el consentimiento."
+                            saveError = error.localizedMessage ?: saveConsentError
                         } catch (error: GeneralSecurityException) {
                             encryptedSignaturePath?.let { encryptedFileStore.delete(it) }
-                            saveError = error.localizedMessage ?: "Falló el cifrado del consentimiento."
+                            saveError = error.localizedMessage ?: encryptionError
                         } catch (error: SQLiteException) {
                             encryptedSignaturePath?.let { encryptedFileStore.delete(it) }
-                            saveError = error.localizedMessage ?: "No se pudo guardar el caso localmente."
+                            saveError = error.localizedMessage ?: saveLocalError
                         } catch (error: IllegalStateException) {
                             encryptedSignaturePath?.let { encryptedFileStore.delete(it) }
-                            saveError = error.localizedMessage ?: "No se pudo abrir el almacenamiento cifrado."
+                            saveError = error.localizedMessage ?: storageError
                         } catch (error: IllegalArgumentException) {
                             encryptedSignaturePath?.let { encryptedFileStore.delete(it) }
-                            saveError = error.localizedMessage ?: "Revisa los datos ingresados."
+                            saveError = error.localizedMessage ?: checkDataError
                         } finally {
                             saving = false
                         }
@@ -584,7 +581,7 @@ fun PromoterIntakeScreen(
                 if (saving) {
                     CircularProgressIndicator()
                 } else {
-                    Text("Guardar y continuar")
+                    Text(stringResource(R.string.intake_save_continue))
                 }
             }
             OutlinedButton(
@@ -592,7 +589,7 @@ fun PromoterIntakeScreen(
                 enabled = !saving,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text("Volver al consentimiento")
+                Text(stringResource(R.string.intake_back_consent))
             }
         }
     }
@@ -605,7 +602,7 @@ fun PromoterIntakeScreen(
         AlertDialog(
             onDismissRequest = { showFacilityPicker = false },
             containerColor = Color.White,
-            title = { Text("Sedes públicas E.S.E. del Cauca") },
+            title = { Text(stringResource(R.string.intake_facility_dialog)) },
             text = {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
@@ -615,7 +612,7 @@ fun PromoterIntakeScreen(
                         value = facilitySearch,
                         onValueChange = { facilitySearch = it },
                         modifier = Modifier.fillMaxWidth(),
-                        label = { Text("Buscar sede, E.S.E. o código REPS") },
+                        label = { Text(stringResource(R.string.intake_facility_search)) },
                         singleLine = true,
                     )
                     when {
@@ -623,8 +620,8 @@ fun PromoterIntakeScreen(
                             facilityLoadError.orEmpty(),
                             color = MaterialTheme.colorScheme.error,
                         )
-                        healthFacilities.isEmpty() -> Text("Cargando catálogo REPS…")
-                        matchingHealthFacilities.isEmpty() -> Text("No se encontraron sedes.")
+                        healthFacilities.isEmpty() -> Text(stringResource(R.string.intake_catalog_loading))
+                        matchingHealthFacilities.isEmpty() -> Text(stringResource(R.string.intake_facility_none))
                         else -> LazyColumn(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -669,10 +666,9 @@ fun PromoterIntakeScreen(
                                     )
                                     Text(
                                         if (facility.code == null) {
-                                            "Código REPS del prestador ${facility.providerCode}"
+                                            stringResource(R.string.intake_provider_code, facility.providerCode)
                                         } else {
-                                            "Código REPS sede ${facility.code} · " +
-                                                "prestador ${facility.providerCode}"
+                                            stringResource(R.string.intake_site_code, facility.code, facility.providerCode)
                                         },
                                         modifier = Modifier.fillMaxWidth(),
                                         style = MaterialTheme.typography.labelSmall,
@@ -680,8 +676,7 @@ fun PromoterIntakeScreen(
                                     )
                                     if (facility.isLocalAlias) {
                                         Text(
-                                            "Alias local: REPS identifica a la E.S.E., " +
-                                                "no una sede con este nombre.",
+                                            stringResource(R.string.intake_local_alias),
                                             modifier = Modifier.fillMaxWidth(),
                                             style = MaterialTheme.typography.bodySmall,
                                             textAlign = TextAlign.Start,
@@ -699,13 +694,13 @@ fun PromoterIntakeScreen(
                             showFacilityPicker = false
                         },
                     ) {
-                        Text("No aparece: escribir otra sede")
+                        Text(stringResource(R.string.intake_facility_manual))
                     }
                 }
             },
             confirmButton = {
                 TextButton(onClick = { showFacilityPicker = false }) {
-                    Text("Cerrar")
+                    Text(stringResource(R.string.intake_close))
                 }
             },
         )
@@ -733,7 +728,7 @@ private fun PrivacyNoticeDialog(onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Color.White,
-        title = { Text("Tratamiento de datos personales") },
+        title = { Text(stringResource(R.string.privacy_dialog_title)) },
         text = {
             Column(
                 modifier = Modifier
@@ -743,71 +738,35 @@ private fun PrivacyNoticeDialog(onDismiss: () -> Unit) {
             ) {
                 PRIVACY_NOTICE_SECTIONS.forEach { (title, body) ->
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(title, style = MaterialTheme.typography.titleSmall)
-                        Text(body, style = MaterialTheme.typography.bodyMedium)
+                        Text(stringResource(title), style = MaterialTheme.typography.titleSmall)
+                        Text(stringResource(body), style = MaterialTheme.typography.bodyMedium)
                     }
                 }
                 Text(
-                    "Texto de consentimiento ${CaseIntake.CONSENT_TEXT_VERSION}. Borrador " +
-                        "funcional basado en la Ley 1581 de 2012 y el Decreto 1377 de 2013 " +
-                        "(compilado en el Decreto 1074 de 2015). Debe ser revisado y aprobado " +
-                        "por la institución, su responsable de protección de datos y el comité " +
-                        "de ética antes de usarlo con personas.",
+                    stringResource(R.string.privacy_version_note, CaseIntake.CONSENT_TEXT_VERSION),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.secondary,
                 )
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Entendido") }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.privacy_understood)) }
         },
     )
 }
 
 /** Aviso de privacidad (Ley 1581 de 2012, art. 12; Decreto 1377 de 2013). */
-internal val PRIVACY_NOTICE_SECTIONS: List<Pair<String, String>> = listOf(
-    "Para qué se usan los datos (obligatorio)" to
-        "Registrar el caso, analizar la imagen con la inteligencia artificial del teléfono " +
-        "como apoyo, que un dermatólogo lo revise y que el promotor de salud pueda buscar " +
-        "a la persona y orientarla a consulta con su médico general. LUMA no emite " +
-        "diagnósticos, fórmulas ni remisiones: esas decisiones las toma el médico.",
-    "Uso para inteligencia artificial e investigación (opcional)" to
-        "Solo si se autoriza aparte: conservar la imagen y los datos del caso, sin nombre ni " +
-        "firma, para entrenar, evaluar y mejorar los modelos de LUMA, y para investigación en " +
-        "salud aprobada por un comité de ética. Si no se autoriza, el caso se atiende igual.",
-    "Qué datos se recogen" to
-        "Nombre completo, firma, sede de salud, zona del cuerpo, tiempo de evolución, edad " +
-        "aproximada, sexo, imagen de la lesión y resultado del análisis. La información de " +
-        "salud y la imagen son datos sensibles.",
-    "Quién ve cada dato" to
-        "El nombre se guarda solo en el teléfono del promotor, cifrado, y nunca se envía al " +
-        "servidor. El dermatólogo ve el caso sin nombre ni firma. La firma se guarda aparte y " +
-        "solo la consulta el administrador para comprobar la autorización. Los conjuntos de " +
-        "entrenamiento nunca incluyen nombre ni firma.",
-    "Datos sensibles: respuesta voluntaria" to
-        "Nadie está obligado a autorizar el tratamiento de datos sensibles ni a responder " +
-        "preguntas sobre ellos. Negarse no afecta la atención en salud.",
-    "Niñas, niños y adolescentes" to
-        "Si la persona es menor de 18 años, autoriza y firma su madre, padre o representante " +
-        "legal, después de explicarle el registro y tener en cuenta su opinión. Sus datos se " +
-        "tratan respetando su interés superior y sus derechos fundamentales.",
-    "Cuánto tiempo se conservan" to
-        "Sin autorización para inteligencia artificial, la foto se borra después de la " +
-        "revisión del dermatólogo. Con autorización, se conserva mientras dure su uso para " +
-        "entrenamiento e investigación o hasta que se retire la autorización.",
-    "Retirar la autorización" to
-        "Se puede retirar en cualquier momento. El caso sale de los próximos entrenamientos " +
-        "y conjuntos de datos; un modelo ya entrenado no puede olvidar lo aprendido, pero no " +
-        "guarda las imágenes del caso. Ninguna decisión sobre la " +
-        "salud de la persona la toma la inteligencia artificial por sí sola.",
-    "Derechos" to
-        "Conocer, actualizar y rectificar los datos; pedir prueba de la autorización; saber " +
-        "cómo se usaron; retirar la autorización o pedir la supresión cuando proceda; y " +
-        "presentar quejas ante la Superintendencia de Industria y Comercio.",
-    "Pendiente de definir por la institución" to
-        "Responsable del tratamiento y canal para ejercer los derechos; región de Huawei " +
-        "Cloud donde se guardan y procesan los datos (si es fuera de Colombia, se informará " +
-        "la transferencia internacional); tiempos exactos de conservación.",
+internal val PRIVACY_NOTICE_SECTIONS: List<Pair<Int, Int>> = listOf(
+    R.string.privacy_purpose_title to R.string.privacy_purpose_body,
+    R.string.privacy_ai_title to R.string.privacy_ai_body,
+    R.string.privacy_data_title to R.string.privacy_data_body,
+    R.string.privacy_access_title to R.string.privacy_access_body,
+    R.string.privacy_sensitive_title to R.string.privacy_sensitive_body,
+    R.string.privacy_minors_title to R.string.privacy_minors_body,
+    R.string.privacy_retention_title to R.string.privacy_retention_body,
+    R.string.privacy_withdraw_title to R.string.privacy_withdraw_body,
+    R.string.privacy_rights_title to R.string.privacy_rights_body,
+    R.string.privacy_pending_title to R.string.privacy_pending_body,
 )
 
 @Composable
@@ -886,7 +845,7 @@ private fun BodyZoneSelector(
             }
         }
         Text(
-            "Toca la zona donde se encuentra la lesión",
+            stringResource(R.string.intake_body_zone_hint),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -909,6 +868,7 @@ private fun BodyZoneShape(
     shape: Shape,
 ) {
     val isSelected = zone == selected
+    val zoneLabel = zone.label()
     Box(
         modifier = Modifier
             .size(width = width, height = height)
@@ -934,7 +894,7 @@ private fun BodyZoneShape(
                 role = Role.RadioButton,
                 onClick = { onSelected(zone) },
             )
-            .semantics { contentDescription = zone.label() },
+            .semantics { contentDescription = zoneLabel },
     )
 }
 
@@ -991,7 +951,7 @@ private fun SignaturePad(onSignatureSaved: (ByteArray?) -> Unit) {
     var canvasSize by remember { mutableStateOf(IntSize.Zero) }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Firma del paciente")
+        Text(stringResource(R.string.intake_signature_pad_title))
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1050,7 +1010,7 @@ private fun SignaturePad(onSignatureSaved: (ByteArray?) -> Unit) {
                     onSignatureSaved(null)
                 },
             ) {
-                Text("Limpiar")
+                Text(stringResource(R.string.intake_signature_clear))
             }
             Button(
                 onClick = {
@@ -1059,7 +1019,7 @@ private fun SignaturePad(onSignatureSaved: (ByteArray?) -> Unit) {
                 },
                 enabled = strokes.isNotEmpty() && canvasSize.width > 0 && canvasSize.height > 0,
             ) {
-                Text("Usar firma")
+                Text(stringResource(R.string.intake_signature_use))
             }
         }
     }
@@ -1128,7 +1088,7 @@ private fun EvolutionUnitSelector(
                 Text(selected.label(), maxLines = 1)
                 Icon(
                     imageVector = Icons.Filled.KeyboardArrowDown,
-                    contentDescription = "Mostrar unidades",
+                    contentDescription = stringResource(R.string.intake_show_units),
                     modifier = Modifier.size(20.dp),
                 )
             }
@@ -1154,24 +1114,17 @@ private fun EvolutionUnitSelector(
     }
 }
 
-private fun BodyZone.label() = when (this) {
-    BodyZone.HEAD_NECK -> "Cabeza y cuello"
-    BodyZone.TRUNK -> "Tronco"
-    BodyZone.RIGHT_ARM -> "Brazo derecho"
-    BodyZone.LEFT_ARM -> "Brazo izquierdo"
-    BodyZone.RIGHT_LEG -> "Pierna derecha"
-    BodyZone.LEFT_LEG -> "Pierna izquierda"
-}
+@Composable
+private fun BodyZone.label() = stringResource(labelRes())
 
-private fun EvolutionUnit.label() = when (this) {
-    EvolutionUnit.DAYS -> "Días"
-    EvolutionUnit.WEEKS -> "Semanas"
-    EvolutionUnit.MONTHS -> "Meses"
-    EvolutionUnit.YEARS -> "Años"
-}
+@Composable
+private fun EvolutionUnit.label() = stringResource(labelRes())
 
-private fun Sex.label() = when (this) {
-    Sex.FEMALE -> "Femenino"
-    Sex.MALE -> "Masculino"
-    Sex.UNDISCLOSED -> "Prefiere no decirlo"
-}
+@Composable
+private fun Sex.label() = stringResource(
+    when (this) {
+        Sex.FEMALE -> R.string.sex_female
+        Sex.MALE -> R.string.sex_male
+        Sex.UNDISCLOSED -> R.string.intake_sex_undisclosed
+    },
+)

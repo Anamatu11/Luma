@@ -1,5 +1,8 @@
 package co.edu.fup.innovatech.luma.ui.result
 
+import androidx.annotation.StringRes
+import co.edu.fup.innovatech.luma.R
+import androidx.compose.ui.res.stringResource
 import co.edu.fup.innovatech.luma.ui.components.LumaHeaderTitle
 import co.edu.fup.innovatech.luma.ui.components.bleedHorizontal
 import androidx.compose.foundation.layout.Arrangement
@@ -34,7 +37,6 @@ import co.edu.fup.innovatech.luma.domain.model.ClassScores
 import co.edu.fup.innovatech.luma.domain.model.LesionClass
 import kotlinx.coroutines.launch
 import java.io.IOException
-import java.util.Locale
 
 private val AlertContainer = Color(0xFFFBE3E1)
 private val AlertContent = Color(0xFF8C1D18)
@@ -51,6 +53,8 @@ fun ResultScreen(intakeId: String, ownerUserId: String, onRetake: () -> Unit, on
     val analyzer = remember(context) { CaseAnalyzer(context) }
     var state by remember(intakeId) { mutableStateOf<AnalysisState>(AnalysisState.Analyzing) }
     var retakeError by remember(intakeId) { mutableStateOf<String?>(null) }
+    val discardError = stringResource(R.string.result_discard_error)
+    val storageError = stringResource(R.string.capture_storage_error)
     LaunchedEffect(intakeId) { state = analyzer.analyze(intakeId, ownerUserId) }
 
     Column(
@@ -61,20 +65,25 @@ fun ResultScreen(intakeId: String, ownerUserId: String, onRetake: () -> Unit, on
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         LumaHeaderTitle(
-            title = "Análisis de la fotografía",
+            title = stringResource(R.string.result_title),
             modifier = Modifier.bleedHorizontal(24.dp),
             extendBelow = 0.dp,
         )
         when (val current = state) {
             AnalysisState.Analyzing -> {
-                Text("Analizando la fotografía…", style = MaterialTheme.typography.headlineSmall)
+                Text(stringResource(R.string.result_analyzing), style = MaterialTheme.typography.headlineSmall)
                 CircularProgressIndicator()
-                Text("El análisis se hace en el teléfono y no necesita internet.")
+                Text(stringResource(R.string.result_offline_note))
             }
             is AnalysisState.Failed -> {
-                Text("No se generó un resultado", style = MaterialTheme.typography.headlineSmall)
-                Text(current.message, color = MaterialTheme.colorScheme.error)
-                Text("La fotografía quedó guardada cifrada para este ingreso.")
+                Text(stringResource(R.string.result_failed_title), style = MaterialTheme.typography.headlineSmall)
+                Text(
+                    current.rawMessage
+                        ?: current.formatArg?.let { stringResource(current.message, it) }
+                        ?: stringResource(current.message),
+                    color = MaterialTheme.colorScheme.error,
+                )
+                Text(stringResource(R.string.result_photo_kept))
             }
             is AnalysisState.Completed -> CompletedResult(current)
             AnalysisState.NotSkin -> {
@@ -90,13 +99,12 @@ fun ResultScreen(intakeId: String, ownerUserId: String, onRetake: () -> Unit, on
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Text(
-                            "No se reconoce la imagen como piel",
+                            stringResource(R.string.result_not_skin_title),
                             style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.SemiBold,
                         )
                         Text(
-                            "Toma otra foto enfocando solo la lesión sobre la piel, con buena luz. " +
-                                "No fotografíes pantallas, papeles ni objetos.",
+                            stringResource(R.string.result_not_skin_body),
                         )
                     }
                 }
@@ -108,20 +116,20 @@ fun ResultScreen(intakeId: String, ownerUserId: String, onRetake: () -> Unit, on
                                 analyzer.discardPhoto(intakeId)
                                 onRetake()
                             } catch (error: IOException) {
-                                retakeError = "No se pudo descartar la foto anterior."
+                                retakeError = discardError
                             } catch (error: SecurityException) {
-                                retakeError = "El almacenamiento cifrado no está disponible."
+                                retakeError = storageError
                             }
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text("Tomar otra foto")
+                    Text(stringResource(R.string.result_retake))
                 }
             }
         }
         Text(
-            "LUMA apoya el tamizaje; no reemplaza un diagnóstico médico.",
+            stringResource(R.string.help_disclaimer),
             style = MaterialTheme.typography.bodySmall,
         )
         Button(
@@ -129,7 +137,7 @@ fun ResultScreen(intakeId: String, ownerUserId: String, onRetake: () -> Unit, on
             enabled = state !is AnalysisState.Analyzing,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Text("Volver al inicio")
+            Text(stringResource(R.string.result_back_home))
         }
     }
 }
@@ -149,25 +157,25 @@ private fun CompletedResult(result: AnalysisState.Completed) {
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(variantLabel(result.variant), style = MaterialTheme.typography.labelLarge)
+            Text(stringResource(variantLabel(result.variant)), style = MaterialTheme.typography.labelLarge)
             Text(
-                variantTitle(result.variant),
+                stringResource(variantTitle(result.variant)),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.SemiBold,
             )
-            Text(variantGuidance(result.variant))
+            Text(stringResource(variantGuidance(result.variant)))
         }
     }
 
-    Text("Puntajes del modelo", style = MaterialTheme.typography.titleMedium)
+    Text(stringResource(R.string.result_scores), style = MaterialTheme.typography.titleMedium)
     ScoreBars(result.case.classification.scores)
 
     Text(
-        "Caso guardado y cifrado en el teléfono. Se enviará al servidor cuando haya conexión y una sesión activa.",
+        stringResource(R.string.result_saved_note),
         style = MaterialTheme.typography.bodyMedium,
     )
     Text(
-        "Modelo: ${result.case.modelVersion} · análisis en ${result.analysisMillis} ms",
+        stringResource(R.string.result_model_info, result.case.modelVersion, result.analysisMillis),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
@@ -182,8 +190,8 @@ private fun ScoreBars(scores: ClassScores) {
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Text(lesionLabel(lesion))
-                Text(String.format(Locale.forLanguageTag("es-CO"), "%.1f %%", score * 100))
+                Text(stringResource(lesionLabel(lesion)))
+                Text(stringResource(R.string.result_score_percent, score * 100))
             }
             LinearProgressIndicator(
                 progress = { score },
@@ -193,31 +201,30 @@ private fun ScoreBars(scores: ClassScores) {
     }
 }
 
+@StringRes
 private fun variantLabel(variant: ResultVariant) = when (variant) {
-    ResultVariant.A_MALIGNANT_ALERT -> "Resultado A"
-    ResultVariant.B_NO_ALERT -> "Resultado B"
-    ResultVariant.C_INCONCLUSIVE -> "Resultado C"
+    ResultVariant.A_MALIGNANT_ALERT -> R.string.result_variant_a
+    ResultVariant.B_NO_ALERT -> R.string.result_variant_b
+    ResultVariant.C_INCONCLUSIVE -> R.string.result_variant_c
 }
 
+@StringRes
 private fun variantTitle(variant: ResultVariant) = when (variant) {
-    ResultVariant.A_MALIGNANT_ALERT -> "Posible lesión maligna"
-    ResultVariant.B_NO_ALERT -> "Sin signos de alerta"
-    ResultVariant.C_INCONCLUSIVE -> "Resultado no concluyente"
+    ResultVariant.A_MALIGNANT_ALERT -> R.string.result_title_a
+    ResultVariant.B_NO_ALERT -> R.string.result_title_b
+    ResultVariant.C_INCONCLUSIVE -> R.string.result_title_c
 }
 
+@StringRes
 private fun variantGuidance(variant: ResultVariant) = when (variant) {
-    ResultVariant.A_MALIGNANT_ALERT ->
-        "Remita a valoración médica prioritaria. Un especialista revisará este caso."
-    ResultVariant.B_NO_ALERT ->
-        "La lesión parece benigna o no neoplásica. Seguimiento habitual; consulte si cambia " +
-            "de tamaño, color o forma, sangra o duele."
-    ResultVariant.C_INCONCLUSIVE ->
-        "El modelo no tiene confianza suficiente. Tome de nuevo la foto en un nuevo ingreso " +
-            "o remita a valoración médica."
+    ResultVariant.A_MALIGNANT_ALERT -> R.string.result_guidance_a
+    ResultVariant.B_NO_ALERT -> R.string.result_guidance_b
+    ResultVariant.C_INCONCLUSIVE -> R.string.result_guidance_c
 }
 
+@StringRes
 private fun lesionLabel(lesion: LesionClass) = when (lesion) {
-    LesionClass.MALIGNANT -> "Maligno"
-    LesionClass.BENIGN -> "Benigno"
-    LesionClass.NON_NEOPLASTIC -> "No neoplásico"
+    LesionClass.MALIGNANT -> R.string.lesion_malignant
+    LesionClass.BENIGN -> R.string.predicted_benign
+    LesionClass.NON_NEOPLASTIC -> R.string.predicted_non_neoplastic
 }
