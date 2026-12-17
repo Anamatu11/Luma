@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textos en español (idioma por defecto). La traducción al inglés está en values-en/strings.xml. -->
+<resources>
+    <!-- Inicio de sesión -->
+    <string name="login_welcome">Bienvenido</string>
+    <string name="login_logo_description">LUMA, tamizaje cutáneo equitativo</string>
+    <string name="login_username_label">Usuario</string>
+    <string name="login_username_placeholder">Escribe tu usuario</string>
+    <string name="login_password_label">Contraseña</string>
+    <string name="login_password_placeholder">Escribe tu contraseña</string>
+    <string name="login_show_password">Mostrar contraseña</string>
+    <string name="login_hide_password">Ocultar contraseña</string>
+    <string name="login_forgot_password">¿Olvidaste tu contraseña?</string>
+    <string name="login_forgot_password_message">Contacta al administrador de LUMA para restablecer tu contraseña. Por seguridad, la contraseña solo se puede cambiar desde la administración de cuentas.</string>
+    <string name="login_understood">Entendido</string>
+    <string name="login_submit">Ingresar</string>
+    <string name="login_connecting">Ingresando…</string>
+
+    <!-- Selector de idioma -->
+    <string name="language_change">Cambiar idioma</string>
+    <string name="language_title">Idioma</string>
+    <string name="language_subtitle">Selecciona el idioma de la aplicación</string>
+    <string name="language_spanish">Español</string>
+    <string name="language_english">English</string>
+    <string name="language_spanish_hint">Spanish</string>
+    <string name="language_english_hint">English</string>
+
+    <!-- Pie del equipo -->
+    <string name="team_students">Estudiantes:</string>
+    <string name="team_instructor">Instructor:</string>
+    <string name="team_and">y</string>
+    <string name="team_country">Colombia</string>
+
+    <!-- Errores de inicio de sesión -->
+    <string name="auth_error_missing_fields">Escribe tu usuario y tu contraseña.</string>
+    <string name="auth_error_invalid_credentials">Usuario o contraseña incorrectos.</string>
+    <string name="auth_error_too_many_attempts">Demasiados intentos fallidos. Espera %1$d segundos e inténtalo de nuevo.</string>
+    <string name="auth_error_direct_login_disabled">El servidor de identidad no tiene habilitado el inicio de sesión de la app. Avisa al administrador de LUMA.</string>
+    <string name="auth_error_unreachable">No fue posible conectar con el servidor de identidad. Revisa tu conexión.</string>
+    <string name="auth_error_token_validation">No se pudo verificar la sesión. Revisa que la fecha y la hora del celular sean correctas.</string>
+    <string name="auth_error_unexpected">No fue posible iniciar sesión. Inténtalo de nuevo.</string>
+    <string name="auth_error_issuer_not_configured">Configura el emisor OIDC para habilitar el inicio de sesión.</string>
+    <string name="auth_error_api_not_configured">Configura la URL del API para validar la cuenta de LUMA.</string>
+    <string name="auth_error_save_session">No se pudo guardar la sesión de forma segura.</string>
+    <string name="auth_error_api_rejected">La sesión fue rechazada por el API. Inicia sesión de nuevo.</string>
+    <string name="auth_error_account_not_enabled">La cuenta no está habilitada en LUMA. Solicita acceso al administrador.</string>
+    <string name="auth_error_api_http">El API respondió con un error (%1$d).</string>
+    <string name="auth_error_api_unreachable">No fue posible conectar con el API de LUMA.</string>
+    <string name="auth_error_restore_session">No se pudo recuperar la sesión cifrada. Inicia sesión de nuevo.</string>
+    <string name="auth_error_inactivity">La sesión se cerró por inactividad. Inicia sesión de nuevo.</string>
+    <string name="auth_error_clear_expired">No se pudo borrar la sesión vencida del dispositivo.</string>
+    <string name="auth_error_invalid_saved_session">La sesión guardada no es válida. Inicia sesión de nuevo.</string>
+    <string name="auth_error_save_encrypted">No se pudo guardar la sesión cifrada.</string>
+    <string name="auth_error_clear_session">No se pudo borrar la sesión guardada del dispositivo.</string>
+</resources>

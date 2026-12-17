@@ -1,12 +1,11 @@
 package co.edu.fup.innovatech.luma
 
-import android.net.Uri
+import android.content.Context
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -14,7 +13,10 @@ import androidx.lifecycle.lifecycleScope
 import co.edu.fup.innovatech.luma.data.local.EncryptedAuthSessionStore
 import co.edu.fup.innovatech.luma.data.local.SessionInactivityPolicy
 import co.edu.fup.innovatech.luma.data.remote.AccessTokenProvider
+import co.edu.fup.innovatech.luma.data.remote.LoginException
+import co.edu.fup.innovatech.luma.data.remote.LoginFailure
 import co.edu.fup.innovatech.luma.data.remote.LumaAuthConfig
+import co.edu.fup.innovatech.luma.data.remote.PasswordLogin
 import co.edu.fup.innovatech.luma.sync.CaseSyncWorker
 import co.edu.fup.innovatech.luma.data.remote.LumaCasesHttpApi
 import co.edu.fup.innovatech.luma.data.remote.LumaCasesRepository
@@ -24,18 +26,14 @@ import co.edu.fup.innovatech.luma.data.remote.review.RetrofitClinicalReviewRepos
 import co.edu.fup.innovatech.luma.dev.DevSessionGate
 import co.edu.fup.innovatech.luma.domain.model.UserSession
 import co.edu.fup.innovatech.luma.ui.LumaNavHost
+import co.edu.fup.innovatech.luma.ui.i18n.AppLanguage
 import co.edu.fup.innovatech.luma.ui.theme.LumaTheme
 import com.google.gson.Gson
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import net.openid.appauth.AuthState
-import net.openid.appauth.AuthorizationException
-import net.openid.appauth.AuthorizationRequest
-import net.openid.appauth.AuthorizationResponse
 import net.openid.appauth.AuthorizationService
-import net.openid.appauth.AuthorizationServiceConfiguration
-import net.openid.appauth.CodeVerifierUtil
-import net.openid.appauth.ResponseTypeValues
 import org.json.JSONException
 import retrofit2.HttpException
 import retrofit2.Retrofit
@@ -52,6 +50,9 @@ class MainActivity : ComponentActivity() {
     private var isAuthenticating by mutableStateOf(false)
     private var authenticationError by mutableStateOf<String?>(null)
     private var lastUserInteractionAtMillis = 0L
+    private val tokenRefreshLock = Mutex()
+    private var consecutiveLoginFailures = 0
+    private var loginBlockedUntilMillis = 0L
 
     private val casesRepository: LumaCasesRepository? by lazy {
         val baseUrl = BuildConfig.LUMA_API_BASE_URL
@@ -75,35 +76,15 @@ class MainActivity : ComponentActivity() {
         if (authenticatedSession == null) {
             throw IOException("Los perfiles de prueba no autorizan llamadas autenticadas")
         }
-        suspendCancellableCoroutine { continuation ->
-            authState.performActionWithFreshTokens(authorizationService) { accessToken, _, error ->
-                try {
-                    authSessionStore.save(
-                        authState,
-                        authenticatedSession,
-                        lastUserInteractionAtMillis,
-                    )
-                } catch (storageError: IOException) {
-                    if (continuation.isActive) {
-                        continuation.resumeWith(
-                            Result.failure(
-                                IOException("No se pudo guardar la sesión cifrada", storageError),
-                            ),
-                        )
-                    }
-                    return@performActionWithFreshTokens
-                }
-                if (!continuation.isActive) return@performActionWithFreshTokens
-                when {
-                    error != null -> continuation.resumeWith(
-                        Result.failure(IOException("No fue posible renovar la sesión", error)),
-                    )
-                    accessToken.isNullOrBlank() -> continuation.resumeWith(
-                        Result.failure(IOException("No hay un token de acceso disponible")),
-                    )
-                    else -> continuation.resumeWith(Result.success(accessToken))
-                }
+        // Un solo refresco a la vez: dos pantallas no deben gastar el mismo refresh token.
+        tokenRefreshLock.withLock {
+            val accessToken = PasswordLogin.freshAccessToken(authorizationService, authState)
+            try {
+                authSessionStore.save(authState, authenticatedSession, lastUserInteractionAtMillis)
+            } catch (storageError: IOException) {
+                throw IOException("No se pudo guardar la sesión cifrada", storageError)
             }
+            accessToken
         }
     }
 
@@ -115,49 +96,9 @@ class MainActivity : ComponentActivity() {
         )
     }
 
-    private val authorizationLauncher = registerForActivityResult(
-        ActivityResultContracts.StartActivityForResult(),
-    ) { result ->
-        val resultIntent = result.data
-        if (resultIntent == null) {
-            isAuthenticating = false
-            authenticationError = "Inicio de sesión cancelado."
-            return@registerForActivityResult
-        }
-        val response = AuthorizationResponse.fromIntent(resultIntent)
-        val error = AuthorizationException.fromIntent(resultIntent)
-        if (response == null) {
-            isAuthenticating = false
-            authenticationError = error?.localizedMessage ?: "Inicio de sesión cancelado."
-            return@registerForActivityResult
-        }
-
-        authState.update(response, error)
-        authorizationService.performTokenRequest(response.createTokenExchangeRequest()) {
-                tokenResponse,
-                tokenError,
-            ->
-            authState.update(tokenResponse, tokenError)
-            try {
-                authSessionStore.save(
-                    authState,
-                    authenticatedSession,
-                    lastUserInteractionAtMillis,
-                )
-            } catch (storageError: IOException) {
-                isAuthenticating = false
-                authenticationError = "No se pudo guardar la sesión de forma segura."
-                return@performTokenRequest
-            }
-            val accessToken = tokenResponse?.accessToken
-            if (tokenError != null || accessToken.isNullOrBlank()) {
-                isAuthenticating = false
-                authenticationError = tokenError?.localizedMessage
-                    ?: "El proveedor no devolvió un token de acceso."
-                return@performTokenRequest
-            }
-            validateLumaAccount(accessToken)
-        }
+    override fun attachBaseContext(newBase: Context) {
+        // Aplica el idioma elegido en el inicio de sesión (español o inglés) a toda la app.
+        super.attachBaseContext(AppLanguage.wrap(newBase))
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -170,15 +111,16 @@ class MainActivity : ComponentActivity() {
                     authenticatedSession = authenticatedSession,
                     isAuthenticating = isAuthenticating,
                     authenticationError = authenticationError,
-                    onSignIn = ::beginSignIn,
+                    onPasswordSignIn = ::signInWithPassword,
                     onSignOut = ::signOut,
-                ) { session, isOidcAuthenticated ->
+                ) { session, isOidcAuthenticated, requestSignIn ->
                     LumaNavHost(
                         session = session,
                         isOidcAuthenticated = isOidcAuthenticated,
                         isAuthenticating = isAuthenticating,
                         authenticationError = authenticationError,
-                        onSignIn = ::beginSignIn,
+                        onSignIn = requestSignIn,
+                        onPasswordSignIn = ::signInWithPassword,
                         onSignOut = ::signOut,
                         casesRepository = casesRepository,
                         accessTokenProvider = accessTokenProvider,
@@ -219,57 +161,72 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun beginSignIn() {
+    /**
+     * Inicio de sesión nativo con usuario y contraseña (ver [PasswordLogin]). Además del bloqueo por
+     * fuerza bruta de Keycloak, la app espera unos segundos tras varios intentos fallidos seguidos.
+     */
+    private fun signInWithPassword(username: String, password: String) {
+        if (isAuthenticating) return
         val issuer = BuildConfig.LUMA_OIDC_ISSUER_URL
         if (issuer.isBlank()) {
-            authenticationError = "Configura el emisor OIDC para habilitar el inicio de sesión."
+            authenticationError = getString(R.string.auth_error_issuer_not_configured)
             return
         }
         if (casesRepository == null) {
-            authenticationError = "Configura la URL del API para validar la cuenta de LUMA."
+            authenticationError = getString(R.string.auth_error_api_not_configured)
+            return
+        }
+        val now = System.currentTimeMillis()
+        if (now < loginBlockedUntilMillis) {
+            val seconds = ((loginBlockedUntilMillis - now + 999) / 1000).toInt()
+            authenticationError = getString(R.string.auth_error_too_many_attempts, seconds)
             return
         }
 
         isAuthenticating = true
-        lastUserInteractionAtMillis = System.currentTimeMillis()
+        lastUserInteractionAtMillis = now
         inactivityHandler.removeCallbacks(inactivityLogoutRunnable)
         authenticationError = null
-        AuthorizationServiceConfiguration.fetchFromIssuer(
-            Uri.parse(issuer),
-            { configuration, error ->
-                if (configuration == null) {
+        lifecycleScope.launch {
+            try {
+                val configuration = PasswordLogin.discover(issuer)
+                val newState = PasswordLogin.signIn(authorizationService, configuration, username, password)
+                val accessToken = newState.accessToken
+                if (accessToken.isNullOrBlank()) {
                     isAuthenticating = false
-                    authenticationError = error?.localizedMessage
-                        ?: "No fue posible conectar con el proveedor de identidad."
-                } else {
-                    val codeVerifier = CodeVerifierUtil.generateRandomCodeVerifier()
-                    val request = AuthorizationRequest.Builder(
-                        configuration,
-                        "luma-android",
-                        ResponseTypeValues.CODE,
-                        Uri.parse("co.edu.fup.innovatech.luma:/oauth2redirect"),
-                    )
-                        .setScope("openid profile offline_access")
-                        .setCodeVerifier(
-                            codeVerifier,
-                            CodeVerifierUtil.deriveCodeVerifierChallenge(codeVerifier),
-                            AuthorizationRequest.CODE_CHALLENGE_METHOD_S256,
-                        )
-                        .build()
-                    authorizationLauncher.launch(
-                        authorizationService.getAuthorizationRequestIntent(request),
-                    )
+                    authenticationError = getString(R.string.auth_error_unexpected)
+                    return@launch
                 }
-            },
-            LumaAuthConfig.connectionBuilder,
-        )
+                consecutiveLoginFailures = 0
+                authState = newState
+                validateLumaAccount(accessToken)
+            } catch (error: LoginException) {
+                isAuthenticating = false
+                if (error.failure == LoginFailure.INVALID_CREDENTIALS) registerLoginFailure()
+                authenticationError = when (error.failure) {
+                    LoginFailure.INVALID_CREDENTIALS -> getString(R.string.auth_error_invalid_credentials)
+                    LoginFailure.DIRECT_LOGIN_DISABLED -> getString(R.string.auth_error_direct_login_disabled)
+                    LoginFailure.IDENTITY_PROVIDER_UNREACHABLE -> getString(R.string.auth_error_unreachable)
+                    LoginFailure.TOKEN_VALIDATION -> getString(R.string.auth_error_token_validation)
+                    LoginFailure.UNEXPECTED -> getString(R.string.auth_error_unexpected)
+                }
+            }
+        }
+    }
+
+    private fun registerLoginFailure() {
+        consecutiveLoginFailures++
+        if (consecutiveLoginFailures >= MAX_LOGIN_FAILURES_BEFORE_PAUSE) {
+            loginBlockedUntilMillis = System.currentTimeMillis() + LOGIN_PAUSE_MILLIS
+            consecutiveLoginFailures = 0
+        }
     }
 
     private fun validateLumaAccount(accessToken: String) {
         val repository = casesRepository
         if (repository == null) {
             isAuthenticating = false
-            authenticationError = "Configura la URL del API para validar la cuenta de LUMA."
+            authenticationError = getString(R.string.auth_error_api_not_configured)
             return
         }
 
@@ -281,7 +238,7 @@ class MainActivity : ComponentActivity() {
                     authSessionStore.save(authState, session, lastUserInteractionAtMillis)
                 } catch (storageError: IOException) {
                     authenticatedSession = null
-                    authenticationError = "No se pudo guardar la sesión de forma segura."
+                    authenticationError = getString(R.string.auth_error_save_session)
                     return@launch
                 }
                 authenticatedSession = session
@@ -290,16 +247,21 @@ class MainActivity : ComponentActivity() {
             } catch (error: HttpException) {
                 authenticatedSession = null
                 authenticationError = when (error.code()) {
-                    401 -> "La sesión fue rechazada por el API. Inicia sesión de nuevo."
-                    403 -> "La cuenta no está habilitada en LUMA. Solicita acceso al administrador."
-                    else -> "El API respondió con un error (${error.code()})."
+                    401 -> getString(R.string.auth_error_api_rejected)
+                    403 -> getString(R.string.auth_error_account_not_enabled)
+                    else -> getString(R.string.auth_error_api_http, error.code())
                 }
             } catch (error: IOException) {
                 authenticatedSession = null
-                authenticationError = "No fue posible conectar con el API de LUMA."
+                authenticationError = getString(R.string.auth_error_api_unreachable)
             } finally {
                 isAuthenticating = false
-                if (authenticatedSession != null) scheduleInactivityLogout()
+                if (authenticatedSession != null) {
+                    scheduleInactivityLogout()
+                } else {
+                    // La cuenta no quedó habilitada: no se conservan sus tokens en memoria.
+                    authState = AuthState()
+                }
             }
         }
     }
@@ -308,7 +270,7 @@ class MainActivity : ComponentActivity() {
         val persisted = try {
             authSessionStore.read()
         } catch (error: IOException) {
-            authenticationError = "No se pudo recuperar la sesión cifrada. Inicia sesión de nuevo."
+            authenticationError = getString(R.string.auth_error_restore_session)
             return
         }
         if (persisted == null) return
@@ -321,9 +283,9 @@ class MainActivity : ComponentActivity() {
         ) {
             try {
                 authSessionStore.clear()
-                authenticationError = "La sesión se cerró por inactividad. Inicia sesión de nuevo."
+                authenticationError = getString(R.string.auth_error_inactivity)
             } catch (error: IOException) {
-                authenticationError = "No se pudo borrar la sesión vencida del dispositivo."
+                authenticationError = getString(R.string.auth_error_clear_expired)
             }
             return
         }
@@ -333,7 +295,7 @@ class MainActivity : ComponentActivity() {
             authenticatedSession = persisted.userSession
             lastUserInteractionAtMillis = persisted.lastInteractionAtMillis
         } catch (error: JSONException) {
-            authenticationError = "La sesión guardada no es válida. Inicia sesión de nuevo."
+            authenticationError = getString(R.string.auth_error_invalid_saved_session)
         }
     }
 
@@ -365,7 +327,7 @@ class MainActivity : ComponentActivity() {
 
         signOut()
         if (authenticatedSession == null) {
-            authenticationError = "La sesión se cerró por inactividad. Inicia sesión de nuevo."
+            authenticationError = getString(R.string.auth_error_inactivity)
         }
     }
 
@@ -377,7 +339,7 @@ class MainActivity : ComponentActivity() {
                 lastUserInteractionAtMillis,
             )
         } catch (error: IOException) {
-            authenticationError = "No se pudo guardar la sesión cifrada."
+            authenticationError = getString(R.string.auth_error_save_encrypted)
         }
     }
 
@@ -386,7 +348,7 @@ class MainActivity : ComponentActivity() {
         try {
             authSessionStore.clear()
         } catch (error: IOException) {
-            authenticationError = "No se pudo borrar la sesión guardada del dispositivo."
+            authenticationError = getString(R.string.auth_error_clear_session)
             if (authenticatedSession != null) {
                 inactivityHandler.postDelayed(inactivityLogoutRunnable, SIGN_OUT_RETRY_MILLIS)
             }
@@ -406,5 +368,7 @@ class MainActivity : ComponentActivity() {
 
     private companion object {
         const val SIGN_OUT_RETRY_MILLIS = 60 * 1000L
+        const val MAX_LOGIN_FAILURES_BEFORE_PAUSE = 5
+        const val LOGIN_PAUSE_MILLIS = 30 * 1000L
     }
 }
