@@ -1,5 +1,8 @@
 package co.edu.fup.innovatech.luma.ui.admin
 
+import java.util.Locale
+import co.edu.fup.innovatech.luma.testing.AppStrings
+import co.edu.fup.innovatech.luma.R
 import co.edu.fup.innovatech.luma.data.remote.admin.FacilitySummary
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -80,14 +83,18 @@ class FacilityGroupingTest {
 
     @Test
     fun shortLabelsFitTheFilter() {
-        assertEquals("16 nov – 15 dic", DateRange(LocalDate.of(2026, 11, 16), LocalDate.of(2026, 12, 15)).label(2026))
-        assertEquals("1 dic 25 – 15 ene 26", DateRange(LocalDate.of(2025, 12, 1), LocalDate.of(2026, 1, 15)).label(2026))
-        assertEquals("1 caso", plural(1, "caso", "casos"))
+        val spanish = Locale.forLanguageTag("es-CO")
+        val english = Locale.forLanguageTag("en-US")
+        val range = DateRange(LocalDate.of(2026, 11, 16), LocalDate.of(2026, 12, 15))
+        assertEquals("16 nov – 15 dic", range.label(2026, spanish))
+        assertEquals("16 Nov – 15 Dec", range.label(2026, english))
+        assertEquals("1 dic 25 – 15 ene 26", DateRange(LocalDate.of(2025, 12, 1), LocalDate.of(2026, 1, 15)).label(2026, spanish))
         val nov16 = Instant.parse("2026-11-16T00:00:00Z").toEpochMilli()
-        val dec15 = Instant.parse("2026-12-15T00:00:00Z").toEpochMilli()
-        assertEquals("16 nov 2026 – 15 dic 2026", pickerHeadline(nov16, dec15))
-        assertEquals("Elige la fecha inicial", pickerHeadline(null, null))
-        assertEquals("3 casos", plural(3, "caso", "casos"))
+        assertEquals("16 nov 2026", pickerDayLabel(nov16, spanish))
+        assertEquals("16 Nov 2026", pickerDayLabel(nov16, english))
+        assertEquals("1 caso", AppStrings.spanish.quantity(R.plurals.count_cases, 1, 1))
+        assertEquals("3 casos", AppStrings.spanish.quantity(R.plurals.count_cases, 3, 3))
+        assertEquals("3 cases", AppStrings.english.quantity(R.plurals.count_cases, 3, 3))
     }
 
     @Test

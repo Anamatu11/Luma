@@ -454,4 +454,227 @@
     <string name="pager_previous">Anterior</string>
     <string name="pager_page">Página %1$d de %2$d</string>
     <string name="pager_next">Siguiente</string>
+
+    <!-- Administrador: navegación y espacios -->
+    <string name="admin_tab_equity">Equidad</string>
+    <string name="admin_tab_versions">Versiones</string>
+    <string name="admin_tab_users">Usuarios</string>
+    <string name="admin_tab_facilities">Puestos</string>
+    <string name="admin_sign_out_chip">Salir</string>
+    <string name="admin_test_profile">Perfil de prueba</string>
+    <string name="feature_capture_case">Registrar caso</string>
+    <string name="feature_own_cases">Mis casos</string>
+    <string name="feature_review_cases">Bandeja de revisión</string>
+    <string name="feature_equity">Panel de equidad</string>
+    <string name="feature_versions">Versiones</string>
+    <string name="feature_users">Usuarios y roles</string>
+    <string name="feature_facilities">Puestos de salud</string>
+    <string name="feature_settings">Configuración</string>
+    <string name="workspace_own_cases">La consulta de casos estará disponible cuando se conecte el servicio de casos.</string>
+    <string name="workspace_review">La bandeja de revisión estará disponible cuando se conecten los casos y las revisiones.</string>
+    <string name="workspace_versions">Las versiones del modelo estarán disponibles cuando se conecte el servicio administrativo.</string>
+    <string name="workspace_users">La gestión de usuarios requiere autenticación y administración de usuarios en la API.</string>
+    <string name="workspace_facilities">Las métricas de Puestos de Salud estarán disponibles cuando se conecte el servicio administrativo.</string>
+    <string name="workspace_settings">La configuración centralizada estará disponible al conectar los servicios de administración.</string>
+    <string name="workspace_capture">Usa la captura para registrar un caso.</string>
+    <string name="workspace_equity">Consulta el panel de equidad.</string>
+    <string name="workspace_back_home">Volver al inicio</string>
+    <string name="role_home_role">Rol: %1$s</string>
+    <string name="role_home_test">Perfil de prueba · no autenticado</string>
+
+    <!-- Administrador: errores de la API -->
+    <string name="admin_error_account_missing">La cuenta ya no existe.</string>
+    <string name="admin_error_self_change">No puedes desactivar tu cuenta ni quitarte el rol de Administrador.</string>
+    <string name="admin_error_promoter_site">Un Promotor debe tener un Puesto de Salud.</string>
+    <string name="admin_error_api_unreachable">No fue posible conectar con la API de LUMA.</string>
+    <string name="admin_error_api_not_configured_users">Configura la URL de la API para ver los usuarios.</string>
+    <string name="admin_error_api_not_configured_sites">Configura la URL de la API para ver los Puestos de Salud.</string>
+    <string name="admin_error_sign_in_users">Inicia sesión con una cuenta de Administrador para ver los usuarios. Los perfiles de prueba no consultan la API.</string>
+    <string name="admin_error_sign_in_metrics">Inicia sesión con una cuenta de Administrador para ver las métricas. Los perfiles de prueba no consultan la API.</string>
+    <string name="admin_error_not_admin">Tu cuenta no tiene permiso de Administrador en LUMA.</string>
+    <string name="admin_error_not_admin_short">Tu cuenta no tiene permiso de Administrador.</string>
+    <string name="admin_error_session_ended">La sesión terminó. Inicia sesión de nuevo.</string>
+    <string name="admin_retry">Reintentar</string>
+    <string name="admin_refresh">Actualizar</string>
+    <string name="admin_cancel">Cancelar</string>
+    <string name="admin_not_available">No disponible</string>
+
+    <!-- Administrador: usuarios -->
+    <string name="users_title">Usuarios</string>
+    <string name="users_search">Buscar por nombre</string>
+    <string name="users_clear_search">Borrar búsqueda</string>
+    <string name="users_results_for">%1$s para \"%2$s\"</string>
+    <string name="users_accounts">Cuentas</string>
+    <string name="users_recent_accounts">Cuentas más recientes</string>
+    <string name="users_none_with_name">No hay cuentas con ese nombre.</string>
+    <string name="users_none_with_role">No hay cuentas con este rol.</string>
+    <string name="users_show_recent">Ver solo las %1$d más recientes</string>
+    <string name="users_show_all">Ver las %1$d cuentas</string>
+    <string name="users_role_filter">Rol: %1$s</string>
+    <string name="users_role_filter_description">Rol: %1$s. Toca para cambiar.</string>
+    <string name="users_all">Todos</string>
+    <string name="users_edit_account">Editar cuenta</string>
+    <string name="users_you">%1$s (tú)</string>
+    <string name="users_active">Activa</string>
+    <string name="users_inactive">Inactiva: no puede entrar a LUMA</string>
+    <string name="users_create_note">Para agregar una persona, se crea su cuenta en Keycloak y se habilita en LUMA. Aquí puedes cambiar su rol, su Puesto de Salud o desactivarla.</string>
+    <string name="users_role">Rol</string>
+    <string name="users_account_active">Cuenta activa</string>
+    <string name="users_can_sign_in">Puede entrar a LUMA</string>
+    <string name="users_cannot_sign_in">No podrá entrar a LUMA</string>
+    <string name="users_own_account">Es tu cuenta: no puedes quitarte el rol de Administrador ni desactivarla.</string>
+    <string name="users_saving">Guardando…</string>
+    <string name="users_save">Guardar</string>
+    <string name="users_site">Puesto de Salud</string>
+    <string name="users_site_required">Obligatorio para el Promotor</string>
+    <string name="users_site_search">Buscar sede o municipio</string>
+    <string name="users_site_none">Sin resultados en el catálogo.</string>
+
+    <!-- Administrador: conteos -->
+    <plurals name="count_results">
+        <item quantity="one">%1$d resultado</item>
+        <item quantity="many">%1$d resultados</item>
+        <item quantity="other">%1$d resultados</item>
+    </plurals>
+    <plurals name="count_accounts">
+        <item quantity="one">%1$d cuenta</item>
+        <item quantity="many">%1$d cuentas</item>
+        <item quantity="other">%1$d cuentas</item>
+    </plurals>
+    <plurals name="count_active">
+        <item quantity="one">%1$d activa</item>
+        <item quantity="many">%1$d activas</item>
+        <item quantity="other">%1$d activas</item>
+    </plurals>
+    <plurals name="count_inactive">
+        <item quantity="one">%1$d inactiva</item>
+        <item quantity="many">%1$d inactivas</item>
+        <item quantity="other">%1$d inactivas</item>
+    </plurals>
+    <plurals name="count_cases">
+        <item quantity="one">%1$d caso</item>
+        <item quantity="many">%1$d casos</item>
+        <item quantity="other">%1$d casos</item>
+    </plurals>
+    <plurals name="count_sites">
+        <item quantity="one">%1$d sede</item>
+        <item quantity="many">%1$d sedes</item>
+        <item quantity="other">%1$d sedes</item>
+    </plurals>
+    <plurals name="count_received">
+        <item quantity="one">%1$d recibido</item>
+        <item quantity="many">%1$d recibidos</item>
+        <item quantity="other">%1$d recibidos</item>
+    </plurals>
+    <plurals name="count_pending">
+        <item quantity="one">%1$d pendiente</item>
+        <item quantity="many">%1$d pendientes</item>
+        <item quantity="other">%1$d pendientes</item>
+    </plurals>
+    <plurals name="count_validated">
+        <item quantity="one">%1$d validado</item>
+        <item quantity="many">%1$d validados</item>
+        <item quantity="other">%1$d validados</item>
+    </plurals>
+    <plurals name="sites_reviewed_progress">
+        <item quantity="one">%1$d de %2$d caso ya fue validado</item>
+        <item quantity="many">%1$d de %2$d casos ya fueron validados</item>
+        <item quantity="other">%1$d de %2$d casos ya fueron validados</item>
+    </plurals>
+
+    <!-- Administrador: puestos de salud -->
+    <string name="sites_title">Puestos de Salud</string>
+    <string name="sites_filter_dates">Fechas</string>
+    <string name="sites_filter_municipality">Municipio</string>
+    <string name="sites_all_municipalities">Todos los municipios</string>
+    <string name="sites_unknown_municipality">Sin municipio identificado</string>
+    <string name="sites_no_cases">No hay casos recibidos entre estas fechas.</string>
+    <string name="sites_no_cases_in">No hay casos de %1$s entre estas fechas.</string>
+    <string name="sites_sites_of">Sedes de %1$s</string>
+    <string name="sites_top_municipalities">Municipios con más casos</string>
+    <string name="sites_by_municipality">Por municipio</string>
+    <string name="sites_show_top">Ver solo los %1$d con más casos</string>
+    <string name="sites_show_all">Ver los %1$d municipios</string>
+    <string name="sites_received">Casos recibidos</string>
+    <string name="sites_pending_review">Pendientes de revisión</string>
+    <string name="sites_validated">Validados por dermatólogo</string>
+    <string name="sites_people">Personas atendidas: %1$s</string>
+    <string name="sites_people_note">Un caso no equivale a una persona: una misma persona puede tener varios casos. Se mostrará cuando exista un método anonimizado aprobado.</string>
+    <string name="sites_validated_description">%1$d de %2$d casos validados</string>
+    <string name="sites_hide">Ocultar sedes</string>
+    <string name="sites_show">Ver sedes</string>
+    <string name="sites_reps_code">Código REPS %1$s</string>
+    <string name="sites_confirmed_corrected">El dermatólogo confirmó el resultado del modelo en %1$s y lo corrigió en %2$s.</string>
+    <string name="sites_pending_of_review">%1$s de revisión · %2$s</string>
+    <string name="sites_filter_description">%1$s: %2$s. Toca para cambiar.</string>
+    <string name="date_apply">Aplicar</string>
+    <string name="date_pick_range">Elige desde y hasta qué fecha</string>
+    <string name="date_pick_start">Elige la fecha inicial</string>
+    <string name="date_pick_end">%1$s – elige la final</string>
+
+    <!-- Administrador: versiones del modelo -->
+    <string name="versions_cards_missing">No se encontraron las tarjetas de los modelos instalados.</string>
+    <string name="versions_card_invalid">Una tarjeta de modelo no es válida: %1$s</string>
+    <string name="versions_title">Versiones del modelo</string>
+    <string name="versions_loading">Cargando…</string>
+    <string name="versions_in_use">En uso en la app</string>
+    <string name="versions_in_use_note">Estos son los modelos con los que el celular analiza las fotos, sin internet.</string>
+    <string name="versions_history">Historial de la Compuerta de equidad</string>
+    <string name="versions_history_note">Antes de usarse, cada modelo se revisa: solo se aprueba si detecta al menos 75 de cada 100 lesiones malignas en cada tono de piel y la diferencia entre tonos no supera 10 puntos.</string>
+    <string name="versions_kind_classifier">Clasificador de lesiones</string>
+    <string name="versions_kind_detector">Detector de piel</string>
+    <string name="versions_gate_approved">Aprobado por la Compuerta</string>
+    <string name="versions_gate_blocked">Bloqueado por la Compuerta</string>
+    <string name="versions_date">Fecha: %1$s</string>
+    <string name="versions_size">Tamaño: %1$s MB</string>
+    <string name="versions_outputs">Resultados posibles:</string>
+    <string name="versions_tag_in_use">En uso</string>
+    <string name="versions_approved">Aprobado</string>
+    <string name="versions_blocked">Bloqueado</string>
+    <string name="versions_detects_per_100">De cada 100 lesiones malignas, detecta:</string>
+    <string name="versions_gap">Diferencia entre tonos: %1$s puntos (límite 10)</string>
+    <string name="versions_evaluation">Evaluación: %1$s</string>
+    <string name="versions_tone_value">%1$s: %2$d de cada 100</string>
+    <string name="versions_pending_publication">La publicación de nuevas versiones desde el servidor estará disponible con el despliegue en Huawei Cloud. Mientras tanto, el modelo aprobado viaja dentro de la app.</string>
+
+    <!-- Administrador: panel de equidad -->
+    <string name="skin_light">Piel clara</string>
+    <string name="skin_medium">Piel intermedia</string>
+    <string name="skin_dark">Piel oscura</string>
+    <string name="skin_light_short">clara</string>
+    <string name="skin_medium_short">intermedia</string>
+    <string name="skin_dark_short">oscura</string>
+    <string name="skin_group">Grupo %1$s</string>
+    <string name="panel_card_missing">No hay una Tarjeta de Equidad instalada.</string>
+    <string name="panel_card_invalid">La Tarjeta de Equidad no es válida: %1$s</string>
+    <string name="panel_title">Panel de equidad</string>
+    <string name="panel_loading">Cargando métricas…</string>
+    <string name="panel_back">Volver</string>
+    <string name="panel_question">¿El modelo funciona igual de bien en todos los tonos de piel?</string>
+    <string name="panel_verdict_yes">Sí, cumple las reglas de equidad</string>
+    <string name="panel_verdict_no">Todavía no cumple las reglas de equidad</string>
+    <string name="panel_detects_range">Detecta entre %1$d y %2$d de cada 100 lesiones malignas, según el tono de piel.</string>
+    <string name="panel_detection_title">De cada 100 lesiones malignas, ¿cuántas detecta?</string>
+    <string name="panel_detection_body">La barra muestra cuántas detecta el modelo en cada tono de piel. La línea punteada es el mínimo exigido: %1$d de cada 100.</string>
+    <string name="panel_group_description">%1$s: detecta %2$d de cada 100 lesiones malignas. %3$s</string>
+    <string name="panel_meets_minimum_sentence">Cumple el mínimo.</string>
+    <string name="panel_misses_minimum_sentence">No cumple el mínimo.</string>
+    <string name="panel_fitzpatrick">Fitzpatrick %1$s</string>
+    <string name="panel_per_100">de cada 100</string>
+    <string name="panel_meets_minimum">Cumple el mínimo</string>
+    <string name="panel_misses_minimum">No llega al mínimo</string>
+    <string name="panel_minimum">Mínimo %1$d</string>
+    <string name="panel_gap_title">¿Hay diferencia entre tonos de piel?</string>
+    <string name="panel_gap_body">Entre el tono con más detección y el de menos hay %1$s puntos de diferencia. El límite permitido es %2$s.</string>
+    <string name="panel_gap_line">Línea punteada: límite de %1$s puntos</string>
+    <string name="panel_gap_within">Dentro del límite</string>
+    <string name="panel_gap_over">Supera el límite</string>
+    <string name="panel_gap_warning">Ojo: el grupo de piel %1$s tiene menos casos, así que la diferencia real podría llegar hasta %2$s puntos. Hacen falta más casos de ese grupo para confirmarlo.</string>
+    <string name="panel_hide_details">Ocultar detalles técnicos</string>
+    <string name="panel_show_details">Ver detalles técnicos</string>
+    <string name="panel_sensitivity_line">Sensibilidad %1$s (IC 95 %%: %2$s – %3$s) · %4$s de %5$s malignos detectados, %6$s no detectados</string>
+    <string name="panel_specificity_line">Especificidad %1$s · No concluyentes %2$s · %3$s imágenes</string>
+    <string name="panel_gap_ci">Brecha %1$s puntos (IC 95 %%: %2$s – %3$s). Compuerta: %4$s.</string>
+    <string name="panel_model_line">Modelo: %1$s · %2$s.</string>
+    <string name="panel_validation_note">Son métricas de validación del modelo, no resultados de campo.</string>
 </resources>

@@ -447,4 +447,217 @@
     <string name="pager_previous">Previous</string>
     <string name="pager_page">Page %1$d of %2$d</string>
     <string name="pager_next">Next</string>
+
+    <!-- Administrador: navegación y espacios -->
+    <string name="admin_tab_equity">Equity</string>
+    <string name="admin_tab_versions">Versions</string>
+    <string name="admin_tab_users">Users</string>
+    <string name="admin_tab_facilities">Sites</string>
+    <string name="admin_sign_out_chip">Sign out</string>
+    <string name="admin_test_profile">Test profile</string>
+    <string name="feature_capture_case">Register case</string>
+    <string name="feature_own_cases">My cases</string>
+    <string name="feature_review_cases">Review queue</string>
+    <string name="feature_equity">Equity panel</string>
+    <string name="feature_versions">Versions</string>
+    <string name="feature_users">Users and roles</string>
+    <string name="feature_facilities">Health sites</string>
+    <string name="feature_settings">Settings</string>
+    <string name="workspace_own_cases">Viewing cases will be available once the case service is connected.</string>
+    <string name="workspace_review">The review queue will be available once cases and reviews are connected.</string>
+    <string name="workspace_versions">Model versions will be available once the admin service is connected.</string>
+    <string name="workspace_users">User management requires authentication and user administration in the API.</string>
+    <string name="workspace_facilities">Health site metrics will be available once the admin service is connected.</string>
+    <string name="workspace_settings">Central settings will be available once the admin services are connected.</string>
+    <string name="workspace_capture">Use capture to register a case.</string>
+    <string name="workspace_equity">See the equity panel.</string>
+    <string name="workspace_back_home">Back to home</string>
+    <string name="role_home_role">Role: %1$s</string>
+    <string name="role_home_test">Test profile · not signed in</string>
+
+    <!-- Administrador: errores de la API -->
+    <string name="admin_error_account_missing">The account no longer exists.</string>
+    <string name="admin_error_self_change">You cannot deactivate your own account or remove your Administrator role.</string>
+    <string name="admin_error_promoter_site">A health promoter must have a health site.</string>
+    <string name="admin_error_api_unreachable">Could not reach the LUMA API.</string>
+    <string name="admin_error_api_not_configured_users">Set the API URL to see the users.</string>
+    <string name="admin_error_api_not_configured_sites">Set the API URL to see the health sites.</string>
+    <string name="admin_error_sign_in_users">Sign in with an Administrator account to see the users. Test profiles do not call the API.</string>
+    <string name="admin_error_sign_in_metrics">Sign in with an Administrator account to see the metrics. Test profiles do not call the API.</string>
+    <string name="admin_error_not_admin">Your account does not have Administrator permission in LUMA.</string>
+    <string name="admin_error_not_admin_short">Your account does not have Administrator permission.</string>
+    <string name="admin_error_session_ended">The session ended. Please sign in again.</string>
+    <string name="admin_retry">Retry</string>
+    <string name="admin_refresh">Refresh</string>
+    <string name="admin_cancel">Cancel</string>
+    <string name="admin_not_available">Not available</string>
+
+    <!-- Administrador: usuarios -->
+    <string name="users_title">Users</string>
+    <string name="users_search">Search by name</string>
+    <string name="users_clear_search">Clear search</string>
+    <string name="users_results_for">%1$s for \"%2$s\"</string>
+    <string name="users_accounts">Accounts</string>
+    <string name="users_recent_accounts">Most recent accounts</string>
+    <string name="users_none_with_name">No accounts with that name.</string>
+    <string name="users_none_with_role">No accounts with this role.</string>
+    <string name="users_show_recent">Show only the %1$d most recent</string>
+    <string name="users_show_all">Show all %1$d accounts</string>
+    <string name="users_role_filter">Role: %1$s</string>
+    <string name="users_role_filter_description">Role: %1$s. Tap to change.</string>
+    <string name="users_all">All</string>
+    <string name="users_edit_account">Edit account</string>
+    <string name="users_you">%1$s (you)</string>
+    <string name="users_active">Active</string>
+    <string name="users_inactive">Inactive: cannot sign in to LUMA</string>
+    <string name="users_create_note">To add a person, their account is created in Keycloak and enabled in LUMA. Here you can change their role or health site, or deactivate them.</string>
+    <string name="users_role">Role</string>
+    <string name="users_account_active">Active account</string>
+    <string name="users_can_sign_in">Can sign in to LUMA</string>
+    <string name="users_cannot_sign_in">Will not be able to sign in to LUMA</string>
+    <string name="users_own_account">This is your account: you cannot remove your Administrator role or deactivate it.</string>
+    <string name="users_saving">Saving…</string>
+    <string name="users_save">Save</string>
+    <string name="users_site">Health site</string>
+    <string name="users_site_required">Required for health promoters</string>
+    <string name="users_site_search">Search site or municipality</string>
+    <string name="users_site_none">No results in the catalog.</string>
+
+    <!-- Administrador: conteos -->
+    <plurals name="count_results">
+        <item quantity="one">%1$d result</item>
+        <item quantity="other">%1$d results</item>
+    </plurals>
+    <plurals name="count_accounts">
+        <item quantity="one">%1$d account</item>
+        <item quantity="other">%1$d accounts</item>
+    </plurals>
+    <plurals name="count_active">
+        <item quantity="one">%1$d active</item>
+        <item quantity="other">%1$d active</item>
+    </plurals>
+    <plurals name="count_inactive">
+        <item quantity="one">%1$d inactive</item>
+        <item quantity="other">%1$d inactive</item>
+    </plurals>
+    <plurals name="count_cases">
+        <item quantity="one">%1$d case</item>
+        <item quantity="other">%1$d cases</item>
+    </plurals>
+    <plurals name="count_sites">
+        <item quantity="one">%1$d site</item>
+        <item quantity="other">%1$d sites</item>
+    </plurals>
+    <plurals name="count_received">
+        <item quantity="one">%1$d received</item>
+        <item quantity="other">%1$d received</item>
+    </plurals>
+    <plurals name="count_pending">
+        <item quantity="one">%1$d pending</item>
+        <item quantity="other">%1$d pending</item>
+    </plurals>
+    <plurals name="count_validated">
+        <item quantity="one">%1$d validated</item>
+        <item quantity="other">%1$d validated</item>
+    </plurals>
+    <plurals name="sites_reviewed_progress">
+        <item quantity="one">%1$d of %2$d case has been validated</item>
+        <item quantity="other">%1$d of %2$d cases have been validated</item>
+    </plurals>
+
+    <!-- Administrador: puestos de salud -->
+    <string name="sites_title">Health sites</string>
+    <string name="sites_filter_dates">Dates</string>
+    <string name="sites_filter_municipality">Municipality</string>
+    <string name="sites_all_municipalities">All municipalities</string>
+    <string name="sites_unknown_municipality">Municipality not identified</string>
+    <string name="sites_no_cases">No cases received between these dates.</string>
+    <string name="sites_no_cases_in">No cases from %1$s between these dates.</string>
+    <string name="sites_sites_of">Sites in %1$s</string>
+    <string name="sites_top_municipalities">Municipalities with the most cases</string>
+    <string name="sites_by_municipality">By municipality</string>
+    <string name="sites_show_top">Show only the top %1$d</string>
+    <string name="sites_show_all">Show all %1$d municipalities</string>
+    <string name="sites_received">Cases received</string>
+    <string name="sites_pending_review">Pending review</string>
+    <string name="sites_validated">Validated by dermatologist</string>
+    <string name="sites_people">People seen: %1$s</string>
+    <string name="sites_people_note">A case is not the same as a person: one person can have several cases. It will be shown once an approved anonymized method exists.</string>
+    <string name="sites_validated_description">%1$d of %2$d cases validated</string>
+    <string name="sites_hide">Hide sites</string>
+    <string name="sites_show">Show sites</string>
+    <string name="sites_reps_code">REPS code %1$s</string>
+    <string name="sites_confirmed_corrected">The dermatologist confirmed the model result in %1$s and corrected it in %2$s.</string>
+    <string name="sites_pending_of_review">%1$s review · %2$s</string>
+    <string name="sites_filter_description">%1$s: %2$s. Tap to change.</string>
+    <string name="date_apply">Apply</string>
+    <string name="date_pick_range">Choose the start and end dates</string>
+    <string name="date_pick_start">Choose the start date</string>
+    <string name="date_pick_end">%1$s – choose the end date</string>
+
+    <!-- Administrador: versiones del modelo -->
+    <string name="versions_cards_missing">The installed model cards were not found.</string>
+    <string name="versions_card_invalid">A model card is not valid: %1$s</string>
+    <string name="versions_title">Model versions</string>
+    <string name="versions_loading">Loading…</string>
+    <string name="versions_in_use">In use in the app</string>
+    <string name="versions_in_use_note">These are the models the phone uses to analyze photos, without internet.</string>
+    <string name="versions_history">Equity Gate history</string>
+    <string name="versions_history_note">Before use, every model is reviewed: it is only approved if it detects at least 75 out of every 100 malignant lesions in each skin tone and the difference between tones does not exceed 10 points.</string>
+    <string name="versions_kind_classifier">Lesion classifier</string>
+    <string name="versions_kind_detector">Skin detector</string>
+    <string name="versions_gate_approved">Approved by the Gate</string>
+    <string name="versions_gate_blocked">Blocked by the Gate</string>
+    <string name="versions_date">Date: %1$s</string>
+    <string name="versions_size">Size: %1$s MB</string>
+    <string name="versions_outputs">Possible results:</string>
+    <string name="versions_tag_in_use">In use</string>
+    <string name="versions_approved">Approved</string>
+    <string name="versions_blocked">Blocked</string>
+    <string name="versions_detects_per_100">Out of every 100 malignant lesions, it detects:</string>
+    <string name="versions_gap">Difference between tones: %1$s points (limit 10)</string>
+    <string name="versions_evaluation">Evaluation: %1$s</string>
+    <string name="versions_tone_value">%1$s: %2$d out of 100</string>
+    <string name="versions_pending_publication">Publishing new versions from the server will be available with the Huawei Cloud deployment. Meanwhile, the approved model ships inside the app.</string>
+
+    <!-- Administrador: panel de equidad -->
+    <string name="skin_light">Light skin</string>
+    <string name="skin_medium">Medium skin</string>
+    <string name="skin_dark">Dark skin</string>
+    <string name="skin_light_short">light</string>
+    <string name="skin_medium_short">medium</string>
+    <string name="skin_dark_short">dark</string>
+    <string name="skin_group">Group %1$s</string>
+    <string name="panel_card_missing">No Equity Card is installed.</string>
+    <string name="panel_card_invalid">The Equity Card is not valid: %1$s</string>
+    <string name="panel_title">Equity panel</string>
+    <string name="panel_loading">Loading metrics…</string>
+    <string name="panel_back">Back</string>
+    <string name="panel_question">Does the model work equally well across all skin tones?</string>
+    <string name="panel_verdict_yes">Yes, it meets the equity rules</string>
+    <string name="panel_verdict_no">It does not meet the equity rules yet</string>
+    <string name="panel_detects_range">It detects between %1$d and %2$d out of every 100 malignant lesions, depending on skin tone.</string>
+    <string name="panel_detection_title">Out of every 100 malignant lesions, how many does it detect?</string>
+    <string name="panel_detection_body">The bar shows how many the model detects in each skin tone. The dotted line is the required minimum: %1$d out of 100.</string>
+    <string name="panel_group_description">%1$s: detects %2$d out of every 100 malignant lesions. %3$s</string>
+    <string name="panel_meets_minimum_sentence">Meets the minimum.</string>
+    <string name="panel_misses_minimum_sentence">Does not meet the minimum.</string>
+    <string name="panel_fitzpatrick">Fitzpatrick %1$s</string>
+    <string name="panel_per_100">out of 100</string>
+    <string name="panel_meets_minimum">Meets the minimum</string>
+    <string name="panel_misses_minimum">Below the minimum</string>
+    <string name="panel_minimum">Minimum %1$d</string>
+    <string name="panel_gap_title">Is there a difference between skin tones?</string>
+    <string name="panel_gap_body">There is a %1$s-point difference between the tone with the highest detection and the lowest. The allowed limit is %2$s.</string>
+    <string name="panel_gap_line">Dotted line: limit of %1$s points</string>
+    <string name="panel_gap_within">Within the limit</string>
+    <string name="panel_gap_over">Over the limit</string>
+    <string name="panel_gap_warning">Note: the %1$s skin group has fewer cases, so the real difference could be as high as %2$s points. More cases from that group are needed to confirm it.</string>
+    <string name="panel_hide_details">Hide technical details</string>
+    <string name="panel_show_details">Show technical details</string>
+    <string name="panel_sensitivity_line">Sensitivity %1$s (95%% CI: %2$s – %3$s) · %4$s of %5$s malignant detected, %6$s missed</string>
+    <string name="panel_specificity_line">Specificity %1$s · Inconclusive %2$s · %3$s images</string>
+    <string name="panel_gap_ci">Gap %1$s points (95%% CI: %2$s – %3$s). Gate: %4$s.</string>
+    <string name="panel_model_line">Model: %1$s · %2$s.</string>
+    <string name="panel_validation_note">These are model validation metrics, not field results.</string>
 </resources>

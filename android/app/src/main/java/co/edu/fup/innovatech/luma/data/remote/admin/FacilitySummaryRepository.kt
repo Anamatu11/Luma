@@ -1,5 +1,7 @@
 package co.edu.fup.innovatech.luma.data.remote.admin
 
+import androidx.annotation.StringRes
+import co.edu.fup.innovatech.luma.R
 import co.edu.fup.innovatech.luma.BuildConfig
 import co.edu.fup.innovatech.luma.data.remote.AccessTokenProvider
 import com.google.gson.Gson
@@ -23,7 +25,7 @@ data class FacilitySummary(
     val confirmed: Int,
     val corrected: Int,
     /** La API no cuenta personas únicas hasta que exista un método anonimizado aprobado. */
-    val uniquePeopleLabel: String,
+    val uniquePeopleLabel: String?,
 )
 
 sealed interface FacilitySummaryResult {
@@ -35,7 +37,7 @@ sealed interface FacilitySummaryResult {
     /** La cuenta no tiene el rol de Administrador en LUMA. */
     data object Forbidden : FacilitySummaryResult
 
-    data class Unavailable(val message: String) : FacilitySummaryResult
+    data class Unavailable(@StringRes val message: Int, val httpCode: Int? = null) : FacilitySummaryResult
 }
 
 internal interface FacilitySummaryHttpApi {
@@ -65,7 +67,7 @@ internal data class FacilitySummaryDto(
         reviewed = reviewedCount,
         confirmed = confirmedCount,
         corrected = correctedCount,
-        uniquePeopleLabel = uniquePeopleLabel ?: "No disponible",
+        uniquePeopleLabel = uniquePeopleLabel,
     )
 }
 
@@ -89,10 +91,10 @@ class FacilitySummaryRepository internal constructor(
             when (error.code()) {
                 401 -> FacilitySummaryResult.SignInRequired
                 403 -> FacilitySummaryResult.Forbidden
-                else -> FacilitySummaryResult.Unavailable("La API respondió con un error (${error.code()}).")
+                else -> FacilitySummaryResult.Unavailable(R.string.auth_error_api_http, error.code())
             }
         } catch (error: IOException) {
-            FacilitySummaryResult.Unavailable("No fue posible conectar con la API de LUMA.")
+            FacilitySummaryResult.Unavailable(R.string.admin_error_api_unreachable)
         }
     }
 
