@@ -1,5 +1,11 @@
 package co.edu.fup.innovatech.luma.ui.admin
 
+import co.edu.fup.innovatech.luma.ui.panel.skinToneShortName
+import co.edu.fup.innovatech.luma.ui.i18n.rememberCardTexts
+import co.edu.fup.innovatech.luma.ui.i18n.CardTexts
+import androidx.annotation.StringRes
+import co.edu.fup.innovatech.luma.R
+import androidx.compose.ui.res.stringResource
 import co.edu.fup.innovatech.luma.ui.components.LumaCard
 import co.edu.fup.innovatech.luma.ui.components.LumaPalette
 import co.edu.fup.innovatech.luma.ui.components.LumaSectionTitle
@@ -69,18 +75,20 @@ private val StatusGood = Color(0xFF0AAC23)
 private val StatusCritical = Color(0xFFDC3C3D)
 private val CardOutline = Color(0xFFE1E4E8)
 private val SwatchOutline = Color(0xFFB9C0C6)
-private val SpanishCo: Locale = Locale.forLanguageTag("es-CO")
 
 private sealed interface VersionsState {
     data object Loading : VersionsState
     data class Loaded(val installed: List<InstalledModel>, val history: ModelHistory) : VersionsState
-    data class Failed(val message: String) : VersionsState
+    data class Failed(@StringRes val message: Int, val detail: String? = null) : VersionsState
 }
 
 /** Versiones del modelo: lo que usa la app y el historial de la Compuerta. */
 @Composable
 fun VersionsScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current
+    val cardTexts = rememberCardTexts()
+    val classifierKind = stringResource(R.string.versions_kind_classifier)
+    val detectorKind = stringResource(R.string.versions_kind_detector)
     var state by remember { mutableStateOf<VersionsState>(VersionsState.Loading) }
     LaunchedEffect(Unit) {
         state = try {
@@ -88,16 +96,16 @@ fun VersionsScreen(modifier: Modifier = Modifier) {
                 fun read(name: String) = context.assets.open(name).bufferedReader(Charsets.UTF_8).use { it.readText() }
                 VersionsState.Loaded(
                     installed = listOf(
-                        parseInstalledModel("Clasificador de lesiones", read("model_card.json")),
-                        parseInstalledModel("Detector de piel", read("skin_detector_card.json")),
+                        parseInstalledModel(classifierKind, read("model_card.json")),
+                        parseInstalledModel(detectorKind, read("skin_detector_card.json")),
                     ),
                     history = parseModelHistory(read("model_history.json")),
                 )
             }
         } catch (error: IOException) {
-            VersionsState.Failed("No se encontraron las tarjetas de los modelos instalados.")
+            VersionsState.Failed(R.string.versions_cards_missing)
         } catch (error: InvalidModelCardException) {
-            VersionsState.Failed("Una tarjeta de modelo no es válida: ${error.message}")
+            VersionsState.Failed(R.string.versions_card_invalid, error.message.orEmpty())
         }
     }
 
@@ -109,36 +117,40 @@ fun VersionsScreen(modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         LumaHeaderTitle(
-            title = "Versiones del modelo",
+            title = stringResource(R.string.versions_title),
             modifier = Modifier.bleedHorizontal(20.dp),
             extendBelow = 0.dp,
             bottomPadding = 26.dp,
         )
         when (val current = state) {
-            VersionsState.Loading -> Text("Cargando…", color = LumaPalette.Muted)
-            is VersionsState.Failed -> LumaCard { Text(current.message, color = MaterialTheme.colorScheme.error) }
+            VersionsState.Loading -> Text(stringResource(R.string.versions_loading), color = LumaPalette.Muted)
+            is VersionsState.Failed -> LumaCard {
+                Text(
+                    current.detail?.let { stringResource(current.message, it) } ?: stringResource(current.message),
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
             is VersionsState.Loaded -> {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    LumaSectionTitle("En uso en la app")
+                    LumaSectionTitle(stringResource(R.string.versions_in_use))
                     Text(
-                        "Estos son los modelos con los que el celular analiza las fotos, sin internet.",
+                        stringResource(R.string.versions_in_use_note),
                         style = MaterialTheme.typography.bodyMedium,
                         color = LumaPalette.Muted,
                     )
                 }
-                current.installed.forEach { InstalledModelCard(it) }
+                current.installed.forEach { InstalledModelCard(it, cardTexts) }
 
-                LumaSectionTitle("Historial de la Compuerta de equidad", modifier = Modifier.padding(top = 8.dp))
+                LumaSectionTitle(stringResource(R.string.versions_history), modifier = Modifier.padding(top = 8.dp))
                 Text(
-                    "Antes de usarse, cada modelo se revisa: solo se aprueba si detecta al menos 75 de cada 100 " +
-                        "lesiones malignas en cada tono de piel y la diferencia entre tonos no supera 10 puntos.",
+                    stringResource(R.string.versions_history_note),
                     style = MaterialTheme.typography.bodyMedium,
                     color = LumaPalette.Muted,
                 )
                 current.history.note?.let { note ->
-                    Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(cardTexts.translate(note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                current.history.versions.forEach { HistoryCard(it) }
+                current.history.versions.forEach { HistoryCard(it, cardTexts) }
                 PendingPublicationNote()
             }
         }
@@ -159,19 +171,19 @@ private fun WhiteCard(content: @Composable () -> Unit) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun InstalledModelCard(model: InstalledModel) {
+private fun InstalledModelCard(model: InstalledModel, cardTexts: CardTexts) {
     WhiteCard {
         Text(model.kind, style = MaterialTheme.typography.labelMedium, color = LumaPalette.Muted)
-        Text(model.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = LumaPalette.Navy)
+        Text(cardTexts.translate(model.name), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = LumaPalette.Navy)
         LumaStatusChip(
-            text = if (model.approved) "Aprobado por la Compuerta" else "Bloqueado por la Compuerta",
+            text = stringResource(if (model.approved) R.string.versions_gate_approved else R.string.versions_gate_blocked),
             good = model.approved,
         )
-        Text(model.gateReason, style = MaterialTheme.typography.bodySmall)
+        Text(cardTexts.translate(model.gateReason), style = MaterialTheme.typography.bodySmall)
         Text(
             listOfNotNull(
-                "Fecha: ${dateLabel(model.date)}",
-                model.sizeMb?.let { "Tamaño: ${decimal(it)} MB" },
+                stringResource(R.string.versions_date, dateLabel(model.date)),
+                model.sizeMb?.let { stringResource(R.string.versions_size, decimal(it)) },
             ).joinToString(" · "),
             style = MaterialTheme.typography.bodySmall,
             color = LumaPalette.Muted,
@@ -181,26 +193,29 @@ private fun InstalledModelCard(model: InstalledModel) {
             verticalArrangement = Arrangement.spacedBy(6.dp),
             itemVerticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("Resultados posibles:", style = MaterialTheme.typography.bodySmall, color = LumaPalette.Muted)
-            model.outputs.forEach { LumaTag(it) }
+            Text(stringResource(R.string.versions_outputs), style = MaterialTheme.typography.bodySmall, color = LumaPalette.Muted)
+            model.outputs.forEach { LumaTag(cardTexts.translate(it)) }
         }
     }
 }
 
 @Composable
-private fun HistoryCard(version: ModelVersion) {
+private fun HistoryCard(version: ModelVersion, cardTexts: CardTexts) {
     WhiteCard {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(version.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = LumaPalette.Navy)
+                Text(cardTexts.translate(version.name), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = LumaPalette.Navy)
                 Text(dateLabel(version.date), style = MaterialTheme.typography.bodySmall, color = LumaPalette.Muted)
             }
-            if (version.inUse) LumaTag("En uso")
+            if (version.inUse) LumaTag(stringResource(R.string.versions_tag_in_use))
         }
-        LumaStatusChip(text = if (version.approved) "Aprobado" else "Bloqueado", good = version.approved)
-        Text(version.plainReason, style = MaterialTheme.typography.bodyMedium)
+        LumaStatusChip(
+            text = stringResource(if (version.approved) R.string.versions_approved else R.string.versions_blocked),
+            good = version.approved,
+        )
+        Text(cardTexts.translate(version.plainReason), style = MaterialTheme.typography.bodyMedium)
         Text(
-            "De cada 100 lesiones malignas, detecta:",
+            stringResource(R.string.versions_detects_per_100),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -209,13 +224,13 @@ private fun HistoryCard(version: ModelVersion) {
         }
         version.gap?.let {
             Text(
-                "Diferencia entre tonos: ${decimal(it * 100)} puntos (límite 10)",
+                stringResource(R.string.versions_gap, decimal(it * 100)),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         Text(
-            "Evaluación: ${version.evaluation}",
+            stringResource(R.string.versions_evaluation, cardTexts.translate(version.evaluation)),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -224,8 +239,10 @@ private fun HistoryCard(version: ModelVersion) {
 
 @Composable
 private fun ToneValue(group: String, value: Float, modifier: Modifier = Modifier) {
+    val toneName = skinToneName(group)
+    val description = stringResource(R.string.versions_tone_value, toneName, perHundred(value))
     Row(
-        modifier = modifier.semantics { contentDescription = "${skinToneName(group)}: ${perHundred(value)} de cada 100" },
+        modifier = modifier.semantics { contentDescription = description },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -237,7 +254,7 @@ private fun ToneValue(group: String, value: Float, modifier: Modifier = Modifier
         )
         Column {
             Text("${perHundred(value)}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = LumaPalette.Navy)
-            Text(skinToneName(group).removePrefix("Piel "), style = MaterialTheme.typography.labelSmall)
+            Text(skinToneShortName(group), style = MaterialTheme.typography.labelSmall)
         }
     }
 }
@@ -258,20 +275,19 @@ private fun GateStatus(approved: Boolean, label: String) {
 @Composable
 private fun PendingPublicationNote() {
     LumaInfoNote(
-        "La publicación de nuevas versiones desde el servidor estará disponible con el despliegue en " +
-            "Huawei Cloud. Mientras tanto, el modelo aprobado viaja dentro de la app.",
+        stringResource(R.string.versions_pending_publication),
     )
 }
 
-/** "2026-12-14" → "14 dic 2026". */
-internal fun dateLabel(isoDate: String): String = try {
-    LocalDate.parse(isoDate).format(DateTimeFormatter.ofPattern("d MMM yyyy", SpanishCo)).replace(".", "")
+/** "2026-12-14" → "14 dic 2026" (o "14 Dec 2026" en inglés). */
+internal fun dateLabel(isoDate: String, locale: Locale = Locale.getDefault()): String = try {
+    LocalDate.parse(isoDate).format(DateTimeFormatter.ofPattern("d MMM yyyy", locale)).replace(".", "")
 } catch (error: DateTimeParseException) {
     isoDate
 }
 
 private fun decimal(value: Float): String =
-    NumberFormat.getNumberInstance(SpanishCo).apply {
+    NumberFormat.getNumberInstance(Locale.getDefault()).apply {
         minimumFractionDigits = 1
         maximumFractionDigits = 1
     }.format(value)

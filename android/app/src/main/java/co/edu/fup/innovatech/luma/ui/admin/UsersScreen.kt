@@ -1,5 +1,10 @@
 package co.edu.fup.innovatech.luma.ui.admin
 
+import co.edu.fup.innovatech.luma.ui.i18n.labelRes
+import androidx.annotation.StringRes
+import androidx.compose.ui.res.pluralStringResource
+import co.edu.fup.innovatech.luma.R
+import androidx.compose.ui.res.stringResource
 import co.edu.fup.innovatech.luma.ui.components.LumaCard
 import co.edu.fup.innovatech.luma.ui.components.LumaPalette
 import co.edu.fup.innovatech.luma.ui.components.LumaSectionTitle
@@ -97,7 +102,7 @@ private const val MAX_FACILITY_LENGTH = 120
 private sealed interface UsersState {
     data object Loading : UsersState
     data class Loaded(val users: List<AdminUser>) : UsersState
-    data class Message(val text: String, val canRetry: Boolean) : UsersState
+    data class Message(@StringRes val text: Int, val canRetry: Boolean, val httpCode: Int? = null) : UsersState
 }
 
 /** Gestión de usuarios del Administrador: ver cuentas, cambiar rol, sede y estado. */
@@ -116,20 +121,16 @@ fun UsersScreen(
 
     LaunchedEffect(reloads, repository) {
         if (repository == null) {
-            state = UsersState.Message("Configura la URL de la API para ver los usuarios.", false)
+            state = UsersState.Message(R.string.admin_error_api_not_configured_users, false)
             return@LaunchedEffect
         }
         state = UsersState.Loading
         state = when (val result = repository.users()) {
             is AdminUsersResult.Success -> UsersState.Loaded(result.value)
-            AdminUsersResult.SignInRequired -> UsersState.Message(
-                "Inicia sesión con una cuenta de Administrador para ver los usuarios. " +
-                    "Los perfiles de prueba no consultan la API.",
-                canRetry = false,
-            )
-            AdminUsersResult.Forbidden -> UsersState.Message("Tu cuenta no tiene permiso de Administrador en LUMA.", false)
+            AdminUsersResult.SignInRequired -> UsersState.Message(R.string.admin_error_sign_in_users, canRetry = false)
+            AdminUsersResult.Forbidden -> UsersState.Message(R.string.admin_error_not_admin, false)
             is AdminUsersResult.Rejected -> UsersState.Message(result.message, true)
-            is AdminUsersResult.Unavailable -> UsersState.Message(result.message, true)
+            is AdminUsersResult.Unavailable -> UsersState.Message(result.message, true, result.httpCode)
         }
     }
 
@@ -141,7 +142,7 @@ fun UsersScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         LumaHeaderTitle(
-            title = "Usuarios",
+            title = stringResource(R.string.users_title),
             modifier = Modifier.bleedHorizontal(20.dp),
             extendBelow = 40.dp,
             bottomPadding = 44.dp,
@@ -153,9 +154,13 @@ fun UsersScreen(
             }
             is UsersState.Message -> {
                 LumaCard(modifier = Modifier.pullUp(44.dp)) {
-                    Text(current.text, style = MaterialTheme.typography.bodyMedium, color = LumaPalette.Muted)
+                    Text(
+                        current.httpCode?.let { stringResource(current.text, it) } ?: stringResource(current.text),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = LumaPalette.Muted,
+                    )
                     if (current.canRetry) {
-                        LumaPrimaryButton("Reintentar", onClick = { reloads++ }, height = 46.dp)
+                        LumaPrimaryButton(stringResource(R.string.admin_retry), onClick = { reloads++ }, height = 46.dp)
                     }
                 }
             }
@@ -165,12 +170,12 @@ fun UsersScreen(
                 OutlinedTextField(
                     value = query,
                     onValueChange = { query = it },
-                    placeholder = { Text("Buscar por nombre", color = LumaPalette.Muted) },
+                    placeholder = { Text(stringResource(R.string.users_search), color = LumaPalette.Muted) },
                     leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null, tint = LumaPalette.Muted) },
                     trailingIcon = {
                         if (query.isNotEmpty()) {
                             IconButton(onClick = { query = "" }) {
-                                Icon(Icons.Outlined.Close, contentDescription = "Borrar búsqueda")
+                                Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.users_clear_search))
                             }
                         }
                     },
@@ -205,9 +210,13 @@ fun UsersScreen(
                 }
                 LumaSectionTitle(
                     when {
-                        query.isNotBlank() -> "${plural(matches.size, "resultado", "resultados")} para \"${query.trim()}\""
-                        showAll || matches.size <= RECENT_USERS -> "Cuentas"
-                        else -> "Cuentas más recientes"
+                        query.isNotBlank() -> stringResource(
+                            R.string.users_results_for,
+                            pluralStringResource(R.plurals.count_results, matches.size, matches.size),
+                            query.trim(),
+                        )
+                        showAll || matches.size <= RECENT_USERS -> stringResource(R.string.users_accounts)
+                        else -> stringResource(R.string.users_recent_accounts)
                     },
                 )
                 visible.forEach { user ->
@@ -215,7 +224,7 @@ fun UsersScreen(
                 }
                 if (matches.isEmpty()) {
                     Text(
-                        if (query.isNotBlank()) "No hay cuentas con ese nombre." else "No hay cuentas con este rol.",
+                        stringResource(if (query.isNotBlank()) R.string.users_none_with_name else R.string.users_none_with_role),
                         style = MaterialTheme.typography.bodyMedium,
                         color = LumaPalette.Muted,
                     )
@@ -223,15 +232,18 @@ fun UsersScreen(
                 if (query.isBlank() && matches.size > RECENT_USERS) {
                     TextButton(onClick = { showAll = !showAll }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
                         Text(
-                            if (showAll) "Ver solo las $RECENT_USERS más recientes"
-                            else "Ver las ${matches.size} cuentas",
+                            if (showAll) {
+                                stringResource(R.string.users_show_recent, RECENT_USERS)
+                            } else {
+                                stringResource(R.string.users_show_all, matches.size)
+                            },
                             color = LumaPalette.Navy,
                             fontWeight = FontWeight.SemiBold,
                         )
                     }
                 }
                 CreateAccountNote()
-                LumaSecondaryButton("Actualizar", onClick = { reloads++ }, height = 46.dp, modifier = Modifier.fillMaxWidth())
+                LumaSecondaryButton(stringResource(R.string.admin_refresh), onClick = { reloads++ }, height = 46.dp, modifier = Modifier.fillMaxWidth())
             }
         }
     }
@@ -277,6 +289,8 @@ private fun normalizeName(value: String): String =
 @Composable
 private fun RoleFilter(selected: UserRole?, onSelect: (UserRole?) -> Unit, modifier: Modifier = Modifier) {
     var open by remember { mutableStateOf(false) }
+    val roleName = selected?.let { stringResource(it.labelRes()) } ?: stringResource(R.string.users_all)
+    val roleDescription = stringResource(R.string.users_role_filter_description, roleName)
     Box(modifier = modifier) {
         Surface(
             onClick = { open = true },
@@ -286,7 +300,7 @@ private fun RoleFilter(selected: UserRole?, onSelect: (UserRole?) -> Unit, modif
             border = BorderStroke(1.dp, LumaPalette.Outline),
             shadowElevation = 1.dp,
             modifier = Modifier.semantics {
-                contentDescription = "Rol: ${selected?.displayName ?: "Todos"}. Toca para cambiar."
+                contentDescription = roleDescription
             },
         ) {
             Row(
@@ -295,7 +309,7 @@ private fun RoleFilter(selected: UserRole?, onSelect: (UserRole?) -> Unit, modif
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(
-                    "Rol: ${selected?.displayName ?: "Todos"}",
+                    stringResource(R.string.users_role_filter, roleName),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
                 )
@@ -303,9 +317,9 @@ private fun RoleFilter(selected: UserRole?, onSelect: (UserRole?) -> Unit, modif
             }
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = Color.White) {
-            DropdownMenuItem(text = { Text("Todos") }, onClick = { open = false; onSelect(null) })
+            DropdownMenuItem(text = { Text(stringResource(R.string.users_all)) }, onClick = { open = false; onSelect(null) })
             UserRole.entries.forEach { role ->
-                DropdownMenuItem(text = { Text(role.displayName) }, onClick = { open = false; onSelect(role) })
+                DropdownMenuItem(text = { Text(stringResource(role.labelRes())) }, onClick = { open = false; onSelect(role) })
             }
         }
     }
@@ -316,13 +330,14 @@ private fun UserCounts(users: List<AdminUser>, modifier: Modifier = Modifier) {
     val active = users.count { it.isActive }
     Column(modifier = modifier, horizontalAlignment = Alignment.End) {
         Text(
-            "${plural(users.size, "cuenta", "cuentas")}",
+            pluralStringResource(R.plurals.count_accounts, users.size, users.size),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
             color = LumaPalette.Navy,
         )
         Text(
-            "${plural(active, "activa", "activas")} · ${plural(users.size - active, "inactiva", "inactivas")}",
+            pluralStringResource(R.plurals.count_active, active, active) + " · " +
+                pluralStringResource(R.plurals.count_inactive, users.size - active, users.size - active),
             style = MaterialTheme.typography.bodySmall,
             color = LumaPalette.Muted,
         )
@@ -331,6 +346,7 @@ private fun UserCounts(users: List<AdminUser>, modifier: Modifier = Modifier) {
 
 @Composable
 private fun UserCard(user: AdminUser, isCurrentUser: Boolean, onClick: () -> Unit) {
+    val editLabel = stringResource(R.string.users_edit_account)
     Card(
         shape = LumaCardShape,
         colors = CardDefaults.cardColors(containerColor = Color.White),
@@ -339,7 +355,7 @@ private fun UserCard(user: AdminUser, isCurrentUser: Boolean, onClick: () -> Uni
     ) {
         Row(
             modifier = Modifier
-                .clickable(onClickLabel = "Editar cuenta", onClick = onClick)
+                .clickable(onClickLabel = editLabel, onClick = onClick)
                 .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -358,7 +374,7 @@ private fun UserCard(user: AdminUser, isCurrentUser: Boolean, onClick: () -> Uni
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        user.displayName + if (isCurrentUser) " (tú)" else "",
+                        if (isCurrentUser) stringResource(R.string.users_you, user.displayName) else user.displayName,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = LumaPalette.Navy,
@@ -385,7 +401,7 @@ private fun UserCard(user: AdminUser, isCurrentUser: Boolean, onClick: () -> Uni
 
 @Composable
 private fun RoleBadge(role: UserRole) {
-    LumaTag(role.displayName)
+    LumaTag(stringResource(role.labelRes()))
 }
 
 @Composable
@@ -398,7 +414,7 @@ private fun ActiveStatus(isActive: Boolean) {
             modifier = Modifier.size(18.dp),
         )
         Text(
-            if (isActive) "Activa" else "Inactiva: no puede entrar a LUMA",
+            stringResource(if (isActive) R.string.users_active else R.string.users_inactive),
             style = MaterialTheme.typography.bodySmall,
             fontWeight = FontWeight.SemiBold,
             color = if (isActive) StatusGood else LumaPalette.Muted,
@@ -409,8 +425,7 @@ private fun ActiveStatus(isActive: Boolean) {
 @Composable
 private fun CreateAccountNote() {
     LumaInfoNote(
-        "Para agregar una persona, se crea su cuenta en Keycloak y se habilita en LUMA. " +
-            "Aquí puedes cambiar su rol, su Puesto de Salud o desactivarla.",
+        stringResource(R.string.users_create_note),
     )
 }
 
@@ -429,6 +444,8 @@ private fun EditUserDialog(
     var active by remember(user.id) { mutableStateOf(user.isActive) }
     var saving by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    // Textos que se usan dentro de la corrutina de guardado.
+    val resources = LocalContext.current.resources
     var catalog by remember { mutableStateOf<List<HealthFacility>>(emptyList()) }
     LaunchedEffect(Unit) {
         catalog = runCatching { withContext(Dispatchers.IO) { loadCaucaHealthFacilities(context) } }.getOrDefault(emptyList())
@@ -445,7 +462,7 @@ private fun EditUserDialog(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Text("Rol", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.users_role), style = MaterialTheme.typography.titleSmall)
                 UserRole.entries.forEach { option ->
                     Row(
                         modifier = Modifier
@@ -459,7 +476,7 @@ private fun EditUserDialog(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         RadioButton(selected = role == option, onClick = null, enabled = !isCurrentUser)
-                        Text(option.displayName, modifier = Modifier.padding(start = 8.dp))
+                        Text(stringResource(option.labelRes()), modifier = Modifier.padding(start = 8.dp))
                     }
                 }
                 if (needsFacility) {
@@ -468,9 +485,9 @@ private fun EditUserDialog(
                 HorizontalDivider()
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Cuenta activa", style = MaterialTheme.typography.titleSmall)
+                        Text(stringResource(R.string.users_account_active), style = MaterialTheme.typography.titleSmall)
                         Text(
-                            if (active) "Puede entrar a LUMA" else "No podrá entrar a LUMA",
+                            stringResource(if (active) R.string.users_can_sign_in else R.string.users_cannot_sign_in),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -479,7 +496,7 @@ private fun EditUserDialog(
                 }
                 if (isCurrentUser) {
                     Text(
-                        "Es tu cuenta: no puedes quitarte el rol de Administrador ni desactivarla.",
+                        stringResource(R.string.users_own_account),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -501,17 +518,19 @@ private fun EditUserDialog(
                         )
                         when (val result = repository.update(user.id, changes)) {
                             is AdminUsersResult.Success -> onSaved()
-                            is AdminUsersResult.Rejected -> error = result.message
-                            is AdminUsersResult.Unavailable -> error = result.message
-                            AdminUsersResult.Forbidden -> error = "Tu cuenta no tiene permiso de Administrador."
-                            AdminUsersResult.SignInRequired -> error = "La sesión terminó. Inicia sesión de nuevo."
+                            is AdminUsersResult.Rejected -> error = resources.getString(result.message)
+                            is AdminUsersResult.Unavailable -> error = result.httpCode
+                                ?.let { resources.getString(result.message, it) }
+                                ?: resources.getString(result.message)
+                            AdminUsersResult.Forbidden -> error = resources.getString(R.string.admin_error_not_admin_short)
+                            AdminUsersResult.SignInRequired -> error = resources.getString(R.string.admin_error_session_ended)
                         }
                         saving = false
                     }
                 },
-            ) { Text(if (saving) "Guardando…" else "Guardar") }
+            ) { Text(stringResource(if (saving) R.string.users_saving else R.string.users_save)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss, enabled = !saving) { Text("Cancelar") } },
+        dismissButton = { TextButton(onClick = onDismiss, enabled = !saving) { Text(stringResource(R.string.admin_cancel)) } },
     )
 }
 
@@ -520,16 +539,16 @@ private fun EditUserDialog(
 private fun FacilityPicker(value: String, catalog: List<HealthFacility>, onChange: (String) -> Unit) {
     var query by remember { mutableStateOf("") }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text("Puesto de Salud", style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(R.string.users_site), style = MaterialTheme.typography.titleSmall)
         if (value.isNotBlank()) {
             Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
         } else {
-            Text("Obligatorio para el Promotor", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            Text(stringResource(R.string.users_site_required), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
         }
         OutlinedTextField(
             value = query,
             onValueChange = { query = it },
-            label = { Text("Buscar sede o municipio") },
+            label = { Text(stringResource(R.string.users_site_search)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
@@ -553,7 +572,7 @@ private fun FacilityPicker(value: String, catalog: List<HealthFacility>, onChang
                     HorizontalDivider()
                 }
                 if (matches.isEmpty()) {
-                    Text("Sin resultados en el catálogo.", style = MaterialTheme.typography.bodySmall)
+                    Text(stringResource(R.string.users_site_none), style = MaterialTheme.typography.bodySmall)
                 }
             }
         }
