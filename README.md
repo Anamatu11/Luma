@@ -7,9 +7,9 @@ Apoyo al tamizaje de lesiones cutáneas con compuerta de equidad. Prototipo acad
 | android/ | App móvil de los tres roles: Promotor, Especialista y Administrador | Kotlin, Jetpack Compose, MindSpore Lite |
 | api/ | JWT OIDC, casos, revisión clínica y métricas por sede | FastAPI, SQLAlchemy, PostgreSQL |
 | pipeline/ | Canalización de datos: auditoría, armonización a 3 clases y división por paciente | Python |
-| ml/ | Entrenamiento, evaluación y exportación de los modelos A y B | MindSpore, ModelArts |
+| ml/ | Entrenamiento, evaluación y exportación de los modelos A y B | MindSpore (Google Colab); ModelArts planeado |
 | gate/ | Compuerta de equidad: sensibilidad por grupo Fitzpatrick (Wilson 95 %) y decisión | Python |
-| infra/ | Keycloak local y configuración de Huawei Cloud | ECS, OBS, RDS, ModelArts |
+| infra/ | Keycloak local (en uso hoy) y configuración de Huawei Cloud (planeada) | Keycloak; ECS, OBS, RDS y ModelArts planeados |
 | storage/ | Datos locales (fuera de Git) | |
 | docs/ | Documentación | |
 | web/ | Sin uso por ahora | |
@@ -58,6 +58,11 @@ tarjeta conservando los nombres, y agregar la versión a `model_history.json` (v
 
 La librería **MindSpore Lite 2.9.0** no está en el repositorio: cada integrante descarga el `.aar`
 siguiendo [android/app/libs/README.md](android/app/libs/README.md). Sin ella, la app no compila.
+
+El clasificador se ajustó con DDI (Stanford), un dataset solo para investigación no comercial. Este
+repositorio no incluye imágenes ni listados de imágenes de ningún dataset.
+Por eso luma.ms no se incluye en el repositorio. Sin ese archivo, la
+app no puede analizar fotos.
 
 ### Variantes de compilación
 | Variante | Uso |
