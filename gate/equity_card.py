@@ -8,20 +8,21 @@ import pandas as pd
 import yaml
 
 from gate.decision import decide
-from gate.metrics import by_group
+from gate.metrics import by_group, z_value
 
 
 def build(predictions, tau, name, threshold=None):
     cfg = yaml.safe_load((Path(__file__).parent / "thresholds.yaml").read_text())
-    m = by_group(predictions, tau, cfg["groups"], threshold)
+    z = z_value(cfg.get("confidence_level", 0.95))
+    m = by_group(predictions, tau, cfg["groups"], threshold, z)
     rule = ("argmax y max p >= τ" if threshold is None
             else f"maligno si p(maligno) >= {threshold:.4g}; si no, no concluyente si max p < τ")
     card = {"model": name, "date": datetime.date.today().isoformat(), "tau": tau, "threshold": threshold,
             "decision_rule": rule, "thresholds": cfg, "gate": decide(m, cfg), "groups": m,
-            "label_sources": predictions.label_source.value_counts().to_dict(),
-            "datasets": predictions.source.value_counts().to_dict()}
+            "label_sources": predictions.label_source.value_counts().to_dict() if "label_source" in predictions else {},
+            "datasets": predictions.source.value_counts().to_dict() if "source" in predictions else {}}
     if "source" in predictions:
-        card["by_source"] = {("ddi" if s else "interna"): by_group(d, tau, cfg["groups"], threshold)
+        card["by_source"] = {("ddi" if s else "interna"): by_group(d, tau, cfg["groups"], threshold, z)
                              for s, d in predictions.groupby(predictions.source == "ddi")}
     return card
 
