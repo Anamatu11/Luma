@@ -30,3 +30,12 @@ storage/api/*
 # Reportes de fallo de Java (JVM)
 hs_err_pid*.log
 replay_pid*.log
+
+# Resultados con rutas o IDs de imágenes y pacientes: nunca se suben
+resultados_auditoria/
+entrega/
+predictions*.csv
+manifest*.csv
+ddi_folds.csv
+leakage.csv
+label_conflicts.csv
