@@ -1,5 +1,5 @@
 """Compuerta: publishable | blocked | inconclusive."""
-from gate.metrics import newcombe, z_value
+from gate.metrics import newcombe
 
 
 def decide(m, cfg):
@@ -10,8 +10,7 @@ def decide(m, cfg):
     best = max(m, key=lambda g: m[g]["sensitivity"])
     worst = min(m, key=lambda g: m[g]["sensitivity"])
     gap = m[best]["sensitivity"] - m[worst]["sensitivity"]
-    ci = newcombe(m[best]["detected"], m[best]["n_malignant"], m[worst]["detected"], m[worst]["n_malignant"],
-                  z_value(cfg.get("confidence_level", 0.95)))
+    ci = newcombe(m[best]["detected"], m[best]["n_malignant"], m[worst]["detected"], m[worst]["n_malignant"])
     fails = []
     if gap > cfg["max_sensitivity_gap"] + 1e-9:
         fails.append(f"brecha de {gap * 100:.1f} puntos")
