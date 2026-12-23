@@ -15,3 +15,6 @@ Para actualizar un modelo, reemplazar su `.ms` y su tarjeta conservando estos no
 modelo con la compuerta `publishable` puede usarse.
 
 Versiones actuales: Modelo A mnv3l_v2_ddi v0.1 y Detector piel v0.1, ambos `publishable`.
+
+Por eso luma.ms no se incluye en el repositorio. Sin ese archivo, la
+app no puede analizar fotos.

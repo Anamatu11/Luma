@@ -61,6 +61,8 @@ siguiendo [android/app/libs/README.md](android/app/libs/README.md). Sin ella, la
 
 El clasificador se ajustó con DDI (Stanford), un dataset solo para investigación no comercial. Este
 repositorio no incluye imágenes ni listados de imágenes de ningún dataset.
+Por eso luma.ms no se incluye en el repositorio. Sin ese archivo, la
+app no puede analizar fotos.
 
 ### Variantes de compilación
 | Variante | Uso |
