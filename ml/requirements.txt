@@ -1,3 +1,9 @@
-# Fijar versiones según lo disponible en ModelArts
-mindspore
-mindcv
+mindspore==2.9.0
+numpy<2
+pandas
+scikit-learn
+scipy
+pillow
+pyyaml
+mindcv==0.3.0
+tqdm
